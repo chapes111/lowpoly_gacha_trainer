@@ -8,11 +8,11 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 |---|---|
 | W A S D | Move (relative to camera) |
 | Space | Jump |
+| Click in the game | Mouse look: the pointer locks and the camera follows the mouse; walking turns the character |
 | Hold right mouse | Orbit camera and steer the character to face it (WoW style) |
-| Hold left mouse | Orbit camera only |
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
 | E / F | Interact (slot machines, shrine) |
-| Esc | Close an open menu |
+| Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, save wipe) |
 
 ## Run in the browser
@@ -28,7 +28,7 @@ Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/work
 exports and publishes it. The workflow pins `barichello/godot-ci:4.7.2`; change the tag if you use another Godot version.
 
 Web notes: saves persist in the browser (per site). Click the canvas first so it gets keyboard and pointer lock.
-Esc releases the pointer in browsers; right-click-drag re-captures it. The game also autosaves when the tab loses focus.
+Esc releases the pointer; click the game to lock it again. The game also autosaves when the tab loses focus.
 
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.

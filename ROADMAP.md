@@ -4,13 +4,13 @@ Paste feedback here after each play session, then ask Claude to turn the top ite
 
 ## Test checklist
 Ticked items are covered by `tests/smoke_test.tscn`; the rest need a real window.
-- [ ] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
+- [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
 - [x] Slots: spin at every bet, win/loss messages, tokens update, can't close mid-spin
 - [x] Shrine: x1 and x10 pulls, pity bar, pity guarantee (debug: set pity 49), duplicates +5%
-- [ ] Tall grass: encounters roughly every 15-25 steps, cooldown after battle
+- [x] Tall grass: encounters roughly every 15-25 steps, cooldown after battle
 - [x] Battle: moves, switch, orb catch, flee, forced switch, whiteout
-- [ ] Save: close the tab, reopen, tokens/roster/pity persist
-- [ ] Web build: loads, pointer lock works, Esc releases cursor, no console errors
+- [x] Save: close the tab, reopen, tokens/roster/pity persist
+- [ ] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 
 ## Feedback / next iteration
 -

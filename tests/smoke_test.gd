@@ -244,6 +244,35 @@ func _test_scene_ui() -> void:
 	await _frames(10)
 	_check(GameManager.is_input_locked == false, "no UI lock at start")
 
+	# Click-to-lock mouse look.
+	var rig := main.get_node("Player/CameraRig") as CameraRig
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	rig._unhandled_input(click)
+	var release := click.duplicate() as InputEventMouseButton
+	release.pressed = false
+	rig._unhandled_input(release)
+	_check(rig.is_mouse_look(), "left click turns on mouse look and it stays on after release")
+	var yaw_before: float = rig.yaw
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(120.0, 0.0)
+	rig._unhandled_input(motion)
+	_check(not is_equal_approx(rig.yaw, yaw_before), "mouse look turns the camera without holding a button")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	rig._unhandled_input(esc)
+	_check(not rig.is_mouse_look(), "Esc frees the mouse")
+	rig._unhandled_input(click)
+	var slot_ui := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
+	slot_ui.open()
+	_check(not rig.is_mouse_look() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "opening a menu frees the mouse")
+	slot_ui.close()
+	rig._unhandled_input(click)
+	_check(rig.is_mouse_look(), "click after closing a menu locks again")
+	rig.set_mouse_look(false)
+
 	# Slots: every bet, one spin each.
 	var slot := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
 	slot.open()
