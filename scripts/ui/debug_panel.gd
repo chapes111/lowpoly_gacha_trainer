@@ -100,6 +100,17 @@ func _build_ui() -> void:
 	_add_button(right, "Force encounter in nearest zone", _on_force_nearest)
 	_add_button(right, "Print zone spawn table (50 per zone)", _on_print_spawn_table)
 
+	# Shop and economy.
+	var item_row := HBoxContainer.new()
+	item_row.add_theme_constant_override("separation", 8)
+	right.add_child(item_row)
+	for spec: Array in [["+10 of every item", _on_add_items], ["Clear inventory", _on_clear_items]]:
+		var b := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(spec[1] as Callable)
+		item_row.add_child(b)
+	_add_button(right, "Print economy report", _on_print_economy)
+
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
 	_add_button(root, "Close (F1)", close)
@@ -282,6 +293,27 @@ func _on_print_spawn_table() -> String:
 	var report: String = "\n".join(lines)
 	print(report)
 	GameManager.toast("Spawn table printed to the Output panel / browser console.")
+	return report
+
+
+func _on_add_items() -> void:
+	for item: ItemData in CreatureDB.get_items():
+		GameManager.add_item(item.id, 10)
+	GameManager.save_game()
+	GameManager.toast("+10 of every item.")
+
+
+func _on_clear_items() -> void:
+	GameManager.clear_inventory()
+	GameManager.save_game()
+	GameManager.toast("Inventory cleared.")
+
+
+## Prints Economy.report() to the Output panel (browser console on web).
+func _on_print_economy() -> String:
+	var report: String = Economy.report()
+	print(report)
+	GameManager.toast("Economy report printed to the Output panel / browser console.")
 	return report
 
 

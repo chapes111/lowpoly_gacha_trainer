@@ -7,10 +7,12 @@ extends RefCounted
 const CREATURE_DIR: String = "res://resources/creatures/"
 const MOVE_DIR: String = "res://resources/moves/"
 const ZONE_DIR: String = "res://resources/zones/"
+const ITEM_DIR: String = "res://resources/items/"
 
 static var _creatures: Dictionary = {}
 static var _moves: Dictionary = {}
 static var _zones: Array[WildZoneData] = []
+static var _items: Array[ItemData] = []
 static var _loaded: bool = false
 
 
@@ -52,6 +54,19 @@ static func get_wild_pool() -> Array[CreatureData]:
 static func get_zones() -> Array[WildZoneData]:
 	_ensure_loaded()
 	return _zones.duplicate()
+
+
+## Every shop item, in shop order (orbs, then heals, then revives; cheapest first).
+static func get_items() -> Array[ItemData]:
+	_ensure_loaded()
+	return _items.duplicate()
+
+
+static func get_item(id: StringName) -> ItemData:
+	for item: ItemData in get_items():
+		if item.id == id:
+			return item
+	return null
 
 
 static func get_zone(id: StringName) -> WildZoneData:
@@ -124,6 +139,12 @@ static func _ensure_loaded() -> void:
 		if zone != null:
 			_zones.append(zone)
 	_zones.sort_custom(func(a: WildZoneData, b: WildZoneData) -> bool: return String(a.id) < String(b.id))
+	for res: Resource in _load_dir(ITEM_DIR):
+		var item := res as ItemData
+		if item != null:
+			_items.append(item)
+	_items.sort_custom(func(a: ItemData, b: ItemData) -> bool:
+		return a.price < b.price if a.kind == b.kind else a.kind < b.kind)
 
 
 static func _load_dir(path: String) -> Array[Resource]:

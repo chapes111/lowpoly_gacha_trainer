@@ -51,9 +51,15 @@ func _set_area(area_name: String, subtitle: String, zone: WildZoneData) -> void:
 		return
 	_area = area_name
 	_hud.show_zone_banner(area_name, subtitle)
-	if zone != null and not _visited_zones.has(zone.id):
+	if zone == null:
+		return
+	var bonus: int = GameManager.visit_zone(zone.id)  # once per save
+	if bonus > 0 or not _visited_zones.has(zone.id):
 		_visited_zones[zone.id] = true
-		GameManager.toast("Entered %s: wild creatures %s" % [zone.display_name, zone.level_text()])
+		var text: String = "Entered %s: wild creatures %s" % [zone.display_name, zone.level_text()]
+		if bonus > 0:
+			text += "  (+%d tokens, first visit!)" % bonus
+		GameManager.toast(text)
 
 
 ## The tall-grass patch (with zone data) the player is standing in, if any.

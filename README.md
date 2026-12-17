@@ -11,10 +11,10 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Click in the game | Mouse look: the pointer locks and the camera follows the mouse; walking turns the character |
 | Hold right mouse | Orbit camera and steer the character to face it (WoW style) |
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
-| E / F | Interact (slot machines, shrine) |
+| E / F | Interact (slot machines, shrine, merchant) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -34,6 +34,7 @@ Esc releases the pointer; click the game to lock it again. The game also autosav
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
+- **Merchant** (plaza, west of the fountain): buy orbs and potions, sell items back at half price.
 - **Wild areas** (east gate, follow the dirt path): Goldmeadow Grass (Lv 3-7), then Whisperwood (Lv 8-14),
   then Thornreach (Lv 12-20). A sign marks each one; walk through its tall grass to trigger battles.
 
@@ -42,15 +43,17 @@ Esc releases the pointer; click the game to lock it again. The game also autosav
 res://
 ├── project.godot
 ├── autoload/
-│   └── game_manager.gd            # Autoload: tokens, pity, roster, save/load, UI input lock, event signals
+│   └── game_manager.gd            # Autoload: tokens, inventory, pity, roster, save/load, UI input lock, event signals
 ├── resources/
 │   ├── creature_data.gd           # CreatureData  (species .tres)
 │   ├── creature_instance.gd       # CreatureInstance (owned creature: level, XP, HP, duplicates)
 │   ├── move_data.gd               # MoveData (.tres)
+│   ├── item_data.gd               # ItemData: shop item (orb / heal / revive)
 │   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves
+│   ├── items/*.tres               # 6 shop items
 │   └── zones/*.tres               # goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web export preset
 ├── .github/workflows/deploy-web.yml  # auto-publish to GitHub Pages
@@ -61,15 +64,18 @@ res://
 │   ├── props/lowpoly_tree.tscn
 │   ├── interactables/slot_machine_station.tscn
 │   ├── interactables/gacha_shrine.tscn
+│   ├── interactables/merchant.tscn
 │   ├── world/tall_grass_zone.tscn
-│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,debug_panel}.tscn
+│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,shop_ui,debug_panel}.tscn
 ├── scripts/
 │   ├── data/creature_db.gd        # scans resources/ for creatures + moves
+│   ├── data/economy.gd            # Economy: pull cost, rewards, bonuses, starter kit, economy report
 │   ├── data/leveling.gd           # Leveling: XP curve, rewards, tuning constants
 │   ├── player/{player_controller,camera_rig}.gd
 │   ├── interaction/interactable.gd
 │   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station}.gd
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
+│   ├── shop/{merchant,shop_ui}.gd
 │   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel}.gd
 │   └── world/main.gd
@@ -137,11 +143,29 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
 - **Slots**: weights 32/24/18/13/8/5, triple payouts x8/14/28/55/130/350, pair on reels 1-2 pays x0.5.
   Theoretical return is about 93% (the game prints the exact RTP at startup). Bets 10/20/50/100.
-- **Gacha**: 10 tokens per pull. Rates Common 60 / Rare 28 / Epic 9 / Legendary 3. The pity counter counts pulls
+- **Gacha**: 50 tokens per pull (x10 = 500). Rates Common 60 / Rare 28 / Epic 9 / Legendary 3. The pity counter counts pulls
   since the last Legendary; pull #50 is a guaranteed Legendary. New creatures start at Lv 5/10/15/20 by tier.
 - **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,
-  same-element bonus. Orbs cost 5 tokens, and the catch chance rises as the wild creature's HP drops.
+  same-element bonus. Orbs come from your inventory (Basic x1.0, Great x1.5, Ultra x2.2 catch chance), and the
+  catch chance rises as the wild creature's HP drops. Items (Potion, Super Potion, Revive Herb) cost your turn.
   Winning pays tokens; losing the whole team costs 20 tokens and sends you back to town (team healed).
+- **Shop and inventory** (`Merchant`, `ShopUI`, `ItemData`): counts are saved in `SaveData.inventory`.
+
+  | Item | Effect | Price | Sells for |
+  |---|---|---|---|
+  | Basic Orb | catch x1.0 | 8 | 4 |
+  | Great Orb | catch x1.5 | 20 | 10 |
+  | Ultra Orb | catch x2.2 | 45 | 22 |
+  | Potion | +40 HP (not fainted) | 12 | 6 |
+  | Super Potion | +120 HP (not fainted) | 30 | 15 |
+  | Revive Herb | fainted only, back at 50% HP | 40 | 20 |
+
+  New games start with 250 tokens, 5 Basic Orbs and 2 Potions (old saves keep what they have; no kit).
+  Heal items also work from the party screen (P > select > Use item). The HUD shows orb and potion counts.
+- **Economy** (`Economy`, scripts/data/economy.gd): a win pays `round((8 + 1.25 * wild level) * tier)` + 0-4
+  tokens (Common 1 / Rare 1.25 / Epic 1.6). The first visit to each wild zone pays 25 / 50 / 100 once per save.
+  With casual item use that is a summon every ~4 battles (Goldmeadow 4.5, Whisperwood 3.9, Thornreach 3.7);
+  F1 > Print economy report shows the full table and the assumptions. Slots are unchanged (RTP about 93%).
 - **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
   Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
   selection to slot 1. The first conscious party member leads each battle.
@@ -175,7 +199,9 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 - New wild zone: duplicate a `resources/zones/*.tres`, give it a new `id`, `display_name` and entries, then add its
   area (x range, colours, patches) to `ZONES` in `tools/generate_world.py` and rerun the generator.
 - New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
-- Tune the economy in `GachaSystem` (rates, cost, pity) and `SlotMachineLogic` (weights, payouts).
+- Tune the economy in `Economy` (pull cost, rewards, bonuses), `GachaSystem` (rates, pity), item prices in
+  `resources/items/*.tres`, and `SlotMachineLogic` (weights, payouts).
+- New item: duplicate a `resources/items/*.tres` and give it a new `id`; it appears in the shop automatically.
 
 ## Testing
 Tested headless on Godot 4.7.2: no errors or GDScript warnings.

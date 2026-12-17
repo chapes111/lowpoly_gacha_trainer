@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"ultra_orb"
+display_name = "Ultra Orb"
+description = "Catch chance x2.2. For rare and epic finds."
+price = 45
+kind = 0
+power = 2.2
+tier_color = Color(1.0, 0.8, 0.25, 1)

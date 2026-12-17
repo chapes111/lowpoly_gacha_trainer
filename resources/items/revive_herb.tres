@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"revive_herb"
+display_name = "Revive Herb"
+description = "Revives a fainted creature with half its HP."
+price = 40
+kind = 2
+power = 0.5
+tier_color = Color(0.95, 0.55, 0.8, 1)

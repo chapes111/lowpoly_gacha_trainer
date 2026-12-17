@@ -29,6 +29,7 @@ func _run() -> void:
 	await _test_party()
 	await _test_leveling()
 	await _test_zones()
+	await _test_shop()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -202,9 +203,10 @@ func _test_battles() -> void:
 	if s.phase == BattleState.Phase.CAUGHT:
 		_check(GameManager.has_species(&"leafkit"), "caught creature joins roster")
 	_fresh_game(0)
+	GameManager.clear_inventory()
 	var s2 := BattleState.new(GameManager.get_party(), CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 3))
 	_check(s2.player_throw_orb().size() == 1 and s2.phase == BattleState.Phase.PLAYER_INPUT,
-		"orb with no tokens is refused without using the turn")
+		"orb with no orbs owned is refused without using the turn")
 
 
 # --- Save / load ------------------------------------------------------------
@@ -383,6 +385,269 @@ func _test_scene_ui() -> void:
 	await _frames(2)
 
 
+# --- Shop, inventory, economy -------------------------------------------------
+
+const ITEM_TABLE: Dictionary = {  # id: [price, kind, power]
+	"basic_orb": [8, ItemData.Kind.ORB, 1.0], "great_orb": [20, ItemData.Kind.ORB, 1.5],
+	"ultra_orb": [45, ItemData.Kind.ORB, 2.2], "potion": [12, ItemData.Kind.HEAL, 40.0],
+	"super_potion": [30, ItemData.Kind.HEAL, 120.0], "revive_herb": [40, ItemData.Kind.REVIVE, 0.5],
+}
+
+
+func _test_shop() -> void:
+	seed(4242)
+	# Item data.
+	var items := CreatureDB.get_items()
+	var table_ok: bool = items.size() == ITEM_TABLE.size()
+	for item: ItemData in items:
+		var row: Array = ITEM_TABLE.get(String(item.id), [])
+		table_ok = table_ok and row.size() == 3 and item.price == row[0] and item.kind == row[1] \
+			and is_equal_approx(item.power, row[2]) and not item.description.is_empty()
+	_check(table_ok, "six shop items with the planned prices, kinds and power")
+
+	# New game kit; inventory basics.
+	_fresh_game(1000)
+	_check(GameManager.get_item_count(&"basic_orb") == 5 and GameManager.get_item_count(&"potion") == 2
+		and GameManager.save_data.inventory.size() == 2, "new game starts with 5 Basic Orbs and 2 Potions")
+	_check(GameManager.get_tokens() == 1000 and Economy.STARTING_TOKENS == 250 and GachaSystem.PULL_COST == 50,
+		"pull costs 50 and new games start with 250 tokens")
+	var changes: Array[int] = [0]
+	var on_change := func() -> void: changes[0] += 1
+	GameManager.inventory_changed.connect(on_change)
+	GameManager.add_item(&"great_orb", 2)
+	var used: bool = GameManager.use_item(&"great_orb") and GameManager.use_item(&"great_orb")
+	_check(used and not GameManager.use_item(&"great_orb") and GameManager.get_item_count(&"great_orb") == 0
+		and not GameManager.save_data.inventory.has("great_orb"), "use_item stops at 0 and never goes negative")
+	_check(changes[0] == 3, "inventory_changed fires on add/use (%d)" % changes[0])
+	GameManager.add_item(&"no_such_item", 3)
+	_check(not GameManager.save_data.inventory.has("no_such_item"), "unknown items are ignored")
+	GameManager.inventory_changed.disconnect(on_change)
+
+	# Buying and selling.
+	_fresh_game(100)
+	_check(GameManager.buy_item(&"great_orb", 1) and GameManager.get_tokens() == 80 and GameManager.get_item_count(&"great_orb") == 1,
+		"buy 1 Great Orb: -20 tokens")
+	_check(GameManager.buy_item(&"basic_orb", 5) and GameManager.get_tokens() == 40 and GameManager.get_item_count(&"basic_orb") == 10,
+		"buy 5 Basic Orbs: -40 tokens")
+	_check(not GameManager.buy_item(&"ultra_orb", 1) and GameManager.get_tokens() == 40 and GameManager.get_item_count(&"ultra_orb") == 0,
+		"can't buy what you can't afford")
+	_check(GameManager.sell_item(&"great_orb") and GameManager.get_tokens() == 50, "selling pays 50% (Great Orb +10)")
+	_check(not GameManager.sell_item(&"great_orb") and GameManager.get_tokens() == 50 and GameManager.get_item_count(&"great_orb") == 0,
+		"can't sell below 0 owned")
+
+	# Saves: inventory and visited zones persist; old saves get no starter kit.
+	_fresh_game(0)
+	GameManager.add_item(&"ultra_orb", 3)
+	GameManager.visit_zone(&"whisperwood")
+	GameManager.save_game()
+	GameManager.new_game()
+	GameManager.load_game()
+	_check(GameManager.get_item_count(&"ultra_orb") == 3 and GameManager.get_item_count(&"basic_orb") == 5
+		and GameManager.save_data.visited_zones == ["whisperwood"], "inventory and visited zones persist through save/load")
+	_check(GameManager.visit_zone(&"whisperwood") == 0 and GameManager.get_tokens() == 50, "first-visit bonus is paid only once, even after reload")
+	_check(GameManager.visit_zone(&"thornreach") == 100 and GameManager.visit_zone(&"goldmeadow_grass") == 25, "first-visit bonuses 25/50/100")
+	GameManager.save_path = OLD_SAVE_FIXTURE
+	GameManager.load_game()  # read only
+	GameManager.save_path = TEST_SAVE
+	_check(GameManager.save_data.inventory.is_empty() and GameManager.save_data.visited_zones.is_empty()
+		and GameManager.save_data.tokens == 321, "old save loads with an empty inventory (no starter kit)")
+
+	# Catching: orbs are consumed, tokens untouched, better orbs catch more.
+	_fresh_game(500)
+	var target := CreatureInstance.create(CreatureDB.get_creature(&"duskwolf"), 18)
+	target.current_hp = target.get_max_hp() / 2
+	var state := BattleState.new(GameManager.get_party(), target)
+	var expect: float = clampf(target.data.catch_rate * (0.5 + 1.5 * (1.0 - target.get_hp_ratio())) * 1.5, 0.03, 0.95)
+	_check(is_equal_approx(state.catch_chance(1.5), expect), "catch_chance(1.5) matches the formula (%.2f)" % expect)
+	GameManager.add_item(&"great_orb", 1)
+	var lines := state.player_throw_orb(&"great_orb")
+	_check(GameManager.get_item_count(&"great_orb") == 0 and GameManager.get_tokens() == 500 and lines[0].contains("Great Orb"),
+		"a throw uses one orb and no tokens")
+	if state.phase == BattleState.Phase.PLAYER_INPUT:
+		var hp_before: int = state.active.current_hp
+		var refused := state.player_throw_orb(&"great_orb")
+		_check(refused.size() == 1 and refused[0].contains("merchant") and state.active.current_hp == hp_before
+			and state.phase == BattleState.Phase.PLAYER_INPUT, "no Great Orbs: refused with a shop hint, turn not used")
+	var rates: Array[float] = []
+	for orb_id: StringName in [&"basic_orb", &"great_orb", &"ultra_orb"]:
+		var caught: int = 0
+		for i: int in 300:
+			_fresh_game(0)
+			GameManager.add_item(orb_id, 1)
+			var foe := CreatureInstance.create(CreatureDB.get_creature(&"duskwolf"), 18)
+			foe.current_hp = foe.get_max_hp() / 2
+			var st := BattleState.new(GameManager.get_party(), foe)
+			st.player_throw_orb(orb_id)
+			if st.phase == BattleState.Phase.CAUGHT:
+				caught += 1
+		rates.append(float(caught) / 300.0)
+	print("      measured catch rate vs half-HP Duskwolf: Basic %.0f%%, Great %.0f%%, Ultra %.0f%%" % [rates[0] * 100, rates[1] * 100, rates[2] * 100])
+	_check(rates[0] < rates[1] and rates[1] < rates[2], "Great and Ultra Orbs measurably catch more")
+
+	# Items in battle.
+	_fresh_game(0)
+	GameManager.save_data.roster.clear()
+	var lead := CreatureInstance.create(CreatureDB.get_creature(&"thornstag"), 30)
+	var down := CreatureInstance.create(CreatureDB.get_creature(&"voltlynx"), 30)
+	down.current_hp = 0
+	GameManager.save_data.roster.append_array([lead, down])
+	lead.current_hp = lead.get_max_hp() - 25
+	GameManager.add_item(&"potion", 2)
+	GameManager.add_item(&"revive_herb", 1)
+	var wild := CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 2)
+	state = BattleState.new(GameManager.get_party(), wild)
+	var refuse_dead := state.player_use_item(&"potion", 1)
+	_check(refuse_dead.size() == 1 and down.current_hp == 0 and GameManager.get_item_count(&"potion") == 4,
+		"Potion can't be used on a fainted creature (turn and item kept)")
+	var refuse_alive := state.player_use_item(&"revive_herb", 0)
+	_check(refuse_alive.size() == 1 and GameManager.get_item_count(&"revive_herb") == 1, "Revive Herb only works on fainted creatures")
+	lines = state.player_use_item(&"potion", 0)
+	_check(lines[0] == "Potion: Thornstag recovered 25 HP!" and lead.current_hp <= lead.get_max_hp()
+		and GameManager.get_item_count(&"potion") == 3, "Potion heals, capped at max HP")
+	_check(lines.size() > 1 and lines[1].begins_with(wild.get_display_name() + " used "), "using an item costs the turn (the wild creature acts)")
+	lines = state.player_use_item(&"revive_herb", 1)
+	_check(down.current_hp == roundi(down.get_max_hp() * 0.5) and GameManager.get_item_count(&"revive_herb") == 0,
+		"Revive Herb revives at 50%% HP (%d/%d)" % [down.current_hp, down.get_max_hp()])
+	lead.current_hp = lead.get_max_hp()
+	var potions_left: int = GameManager.get_item_count(&"potion")
+	var full_lines := state.player_use_item(&"potion", 0)
+	_check(state.phase == BattleState.Phase.PLAYER_INPUT and full_lines.size() == 1 and full_lines[0].contains("won't have any effect")
+		and GameManager.get_item_count(&"potion") == potions_left, "Potion refused at full HP (item and turn kept)")
+
+	# Economy numbers.
+	var reward_ok: bool = true
+	for i: int in 200:
+		var foe := CreatureInstance.create(CreatureDB.get_creature(&"cinderfox"), 12)
+		var r: int = Economy.win_reward(foe)
+		var base: int = roundi(Economy.base_win_reward(CreatureData.Tier.RARE, 12))
+		reward_ok = reward_ok and r >= base and r <= base + Economy.WIN_VARIANCE
+	_check(reward_ok, "win reward stays within the formula range")
+	var pace_ok: bool = true
+	var pace: Array[String] = []
+	for zone: WildZoneData in CreatureDB.get_zones():
+		var bpp: float = Economy.battles_per_pull(zone)
+		pace.append("%s %.1f" % [zone.id, bpp])
+		pace_ok = pace_ok and bpp >= 3.0 and bpp <= 5.0
+	_check(pace_ok, "casual player affords a pull every 3-5 battles (%s)" % ", ".join(pace))
+	var report: String = Economy.report()
+	_check(CreatureDB.get_zones().all(func(z: WildZoneData) -> bool: return report.contains(z.display_name.left(11)))
+		and report.contains("Ultra Orb"), "economy report covers every zone and orb")
+
+	# UI: merchant shop, HUD, battle menus, party Use item, debug buttons.
+	_fresh_game(200)
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var merchant := main.get_node("Town/Merchant") as Merchant
+	var hud := main.get_node("HUD") as GameHUD
+	var player := main.get_node("Player") as PlayerController
+	_check(merchant != null and merchant.get_prompt() == "[E] Shop at the Merchant", "merchant stands in town")
+	merchant.interact(player)
+	await _frames(2)
+	var shop := merchant.get_shop()
+	_check(shop.is_open and GameManager.is_input_locked, "talking to the merchant opens the shop")
+	var basic_row := shop._list.get_node("basic_orb")
+	var ultra_row := shop._list.get_node("ultra_orb")
+	(basic_row.get_node("Buy5") as Button).pressed.emit()
+	await _frames(1)
+	_check(GameManager.get_tokens() == 160 and GameManager.get_item_count(&"basic_orb") == 10
+		and hud.get_items_text().begins_with("Orbs B 10 · G 0 · U 0"), "Buy 5 in the shop updates tokens and HUD counts")
+	GameManager.save_data.tokens = 40
+	GameManager.tokens_changed.emit(40)
+	await _frames(1)
+	ultra_row = shop._list.get_node("ultra_orb")
+	_check((ultra_row.get_node("Buy1") as Button).disabled and not (shop._list.get_node("basic_orb/Buy1") as Button).disabled,
+		"Buy buttons are disabled when unaffordable")
+	shop.show_tab(ShopUI.Tab.SELL)
+	await _frames(1)
+	_check(shop._list.get_node_or_null("ultra_orb") == null and shop._list.get_node_or_null("potion") != null, "Sell tab lists only owned items")
+	(shop._list.get_node("potion/Sell1") as Button).pressed.emit()
+	await _frames(1)
+	_check(GameManager.get_tokens() == 46 and GameManager.get_item_count(&"potion") == 1, "Sell 1 in the shop pays half price")
+	shop.close()
+	await _frames(1)
+
+	# Battle menus: no orbs -> disabled + hint; Great Orb through the UI; Item heals.
+	var battle := main.get_node("BattleUI") as BattleUI
+	GameManager.clear_inventory()
+	GameManager.request_wild_battle(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 3))
+	await _seconds(2.0)
+	var orb_btn := battle._menu_box.find_child("OrbButton", true, false) as Button
+	_check(orb_btn != null and orb_btn.disabled and battle._hint_label.text.contains("merchant"),
+		"no orbs: Orb is disabled and the hint points to the merchant")
+	battle._state.phase = BattleState.Phase.FLED
+	battle._finish()
+	await _frames(2)
+	GameManager.add_item(&"great_orb", 1)
+	GameManager.add_item(&"potion", 1)
+	var hurt: CreatureInstance = GameManager.get_party()[0]
+	hurt.level = 30
+	hurt.heal_full()
+	hurt.current_hp -= 30
+	var easy := CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 3)
+	easy.current_hp = 1
+	GameManager.request_wild_battle(easy)
+	await _seconds(2.0)
+	_check(battle._hint_label.text.begins_with("Catch chance with Great Orb: ~"), "battle hint shows catch chance with the orb ('%s')" % battle._hint_label.text)
+	(battle._menu_box.find_child("ItemButton", true, false) as Button).pressed.emit()
+	await _frames(1)
+	(battle._menu_box.find_child("potion", true, false) as Button).pressed.emit()
+	await _frames(1)
+	var target_btn := battle._menu_box.get_child(0).get_child(0) as Button
+	var before_ui: int = hurt.current_hp
+	var hp_at_heal: Array[int] = [-1]
+	var spy := func() -> void:
+		if hp_at_heal[0] == -1:
+			hp_at_heal[0] = hurt.current_hp  # apply_item emits roster_changed right after healing
+	GameManager.roster_changed.connect(spy)
+	target_btn.pressed.emit()
+	while battle._busy:
+		await _seconds(0.2)
+	GameManager.roster_changed.disconnect(spy)
+	_check(GameManager.get_item_count(&"potion") == 0 and hp_at_heal[0] == mini(hurt.get_max_hp(), before_ui + 40),
+		"Item menu: Potion heals the chosen creature (%d -> %d)" % [before_ui, hp_at_heal[0]])
+	if battle._state.phase == BattleState.Phase.PLAYER_INPUT:
+		(battle._menu_box.find_child("OrbButton", true, false) as Button).pressed.emit()
+		await _frames(1)
+		var great := battle._menu_box.find_child("great_orb", true, false) as Button
+		var basic := battle._menu_box.find_child("basic_orb", true, false) as Button
+		_check(great != null and not great.disabled and basic.disabled, "Orb submenu: owned orbs enabled, empty ones disabled")
+		great.pressed.emit()
+		while battle._busy:
+			await _seconds(0.2)
+		_check(GameManager.get_item_count(&"great_orb") == 0, "throwing through the UI uses the chosen Great Orb")
+	if battle.is_open:
+		battle._finish()
+	await _frames(2)
+
+	# Party screen: Use item outside battle.
+	var party := main.get_node("PartyUI") as PartyUI
+	GameManager.add_item(&"super_potion", 1)
+	hurt.current_hp = 1
+	party.open()
+	await _frames(2)
+	party._on_row_pressed(0)
+	await _frames(2)
+	var sp_btn := party._detail_box.find_child("super_potion", true, false) as Button
+	_check(sp_btn != null and not sp_btn.disabled, "party details offer the Super Potion")
+	sp_btn.pressed.emit()
+	await _frames(2)
+	_check(hurt.current_hp == mini(hurt.get_max_hp(), 121) and GameManager.get_item_count(&"super_potion") == 0,
+		"party Use item heals outside battle")
+	party.close()
+
+	# Debug buttons.
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	dbg._on_add_items()
+	_check(CreatureDB.get_items().all(func(it: ItemData) -> bool: return GameManager.get_item_count(it.id) >= 10), "debug: +10 of every item")
+	dbg._on_clear_items()
+	_check(GameManager.save_data.inventory.is_empty(), "debug: clear inventory")
+	_check(dbg._on_print_economy().begins_with("ECONOMY REPORT"), "debug: print economy report")
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after shop tests")
+
+
 # --- Wild zones -----------------------------------------------------------------
 
 const ZONE_IDS: Array[StringName] = [&"goldmeadow_grass", &"thornreach", &"whisperwood"]
@@ -485,8 +750,10 @@ func _test_zones() -> void:
 		_check(hud.get_banner_text() == stop[1] and hud.get_banner_subtitle() == stop[2],
 			"banner inside %s: '%s' / '%s'" % [stop[0].get_file(), hud.get_banner_text(), hud.get_banner_subtitle()])
 	var entered: Array = toasts.filter(func(m: String) -> bool: return m.begins_with("Entered "))
-	_check(entered == ["Entered Goldmeadow Grass: wild creatures Lv 3-7", "Entered Whisperwood: wild creatures Lv 8-14",
-		"Entered Thornreach: wild creatures Lv 12-20"], "first-entry toast once per zone (%d)" % entered.size())
+	_check(entered == ["Entered Goldmeadow Grass: wild creatures Lv 3-7  (+25 tokens, first visit!)",
+		"Entered Whisperwood: wild creatures Lv 8-14  (+50 tokens, first visit!)",
+		"Entered Thornreach: wild creatures Lv 12-20  (+100 tokens, first visit!)"],
+		"first-entry toast (with first-visit bonus) once per zone (%d)" % entered.size())
 	player.global_position = Vector3(60.0, 0.6, 0.0)  # on the path between areas
 	await _seconds(0.5)
 	_check(hud.get_banner_text() == "Whisperwood", "banner holds briefly on the path (no flicker)")

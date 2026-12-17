@@ -3,15 +3,18 @@ extends RefCounted
 ## Pure turn-based battle logic (no UI). Every player action returns the log lines
 ## describing what happened so BattleUI can play them back one by one.
 ##
-## Round order: both sides act, faster creature first. Switching, orbs and fleeing
-## cost your turn (the wild creature gets a free attack).
+## Round order: both sides act, faster creature first. Switching, orbs, items and fleeing
+## cost your turn (the wild creature gets a free attack). Orbs and items come from the
+## inventory (GameManager.use_item / apply_item); tokens are never spent here.
 ##
 ## XP (see Leveling): every creature that was active at any point (participants) gets the full reward
 ## on a win and CAPTURE_SHARE of it on a capture, fainted or not. Fleeing or losing gives nothing.
 
 enum Phase { PLAYER_INPUT, FORCED_SWITCH, WON, LOST, CAUGHT, FLED }
 
-const ORB_COST: int = 5
+const CATCH_MIN: float = 0.03
+const CATCH_MAX: float = 0.95
+const DEFAULT_ORB: StringName = &"basic_orb"
 
 var phase: Phase = Phase.PLAYER_INPUT
 var party: Array[CreatureInstance] = []
@@ -43,9 +46,15 @@ func get_active_moves() -> Array[MoveData]:
 
 
 ## Orb success chance, grows as the wild creature's HP drops.
-func catch_chance() -> float:
-	var missing: float = 1.0 - wild.get_hp_ratio()
-	return clampf(wild.data.catch_rate * (0.5 + 1.5 * missing), 0.03, 0.95)
+## Chance that an orb with catch multiplier `multiplier` captures the wild creature right now.
+func catch_chance(multiplier: float = 1.0) -> float:
+	return catch_chance_for(wild.data.catch_rate, wild.get_hp_ratio(), multiplier)
+
+
+## The catch formula on its own (also used by Economy.report()).
+static func catch_chance_for(catch_rate: float, hp_ratio: float, multiplier: float = 1.0) -> float:
+	var missing: float = 1.0 - hp_ratio
+	return clampf(catch_rate * (0.5 + 1.5 * missing) * multiplier, CATCH_MIN, CATCH_MAX)
 
 
 # --- Player actions ---------------------------------------------------------
@@ -87,15 +96,21 @@ func player_switch(party_index: int) -> Array[String]:
 	return lines
 
 
-func player_throw_orb() -> Array[String]:
+## Throws one orb of `item_id` from the inventory. With none owned, returns one line and the
+## turn is not used.
+func player_throw_orb(item_id: StringName = DEFAULT_ORB) -> Array[String]:
 	var lines: Array[String] = []
 	if phase != Phase.PLAYER_INPUT:
 		return lines
-	if not GameManager.spend_tokens(ORB_COST):
-		lines.append("Not enough tokens for a Capture Orb (%d)!" % ORB_COST)
+	var orb := CreatureDB.get_item(item_id)
+	if orb == null or orb.kind != ItemData.Kind.ORB:
+		lines.append("That is not an orb!")
 		return lines
-	lines.append("You hurl a Capture Orb at %s!" % wild.get_display_name())
-	if randf() < catch_chance():
+	if not GameManager.use_item(item_id):
+		lines.append("You have no %ss! Buy orbs from the merchant in town." % orb.display_name)
+		return lines
+	lines.append("You hurl a %s at %s!" % [orb.display_name, wild.get_display_name()])
+	if randf() < catch_chance(orb.power):
 		var was_owned: bool = GameManager.has_species(wild.data.id)
 		caught_instance = GameManager.add_creature(wild.data, wild.level)
 		phase = Phase.CAUGHT
@@ -107,6 +122,27 @@ func player_throw_orb() -> Array[String]:
 		lines.append("%s broke free!" % wild.get_display_name())
 		_attack(wild, active, _pick_wild_move(), lines)
 		_resolve_round(lines)
+	return lines
+
+
+## Uses a heal/revive item on party member `party_index`. If it can't help that creature,
+## returns one line and the turn is not used; otherwise the wild creature attacks.
+func player_use_item(item_id: StringName, party_index: int) -> Array[String]:
+	var lines: Array[String] = []
+	if phase != Phase.PLAYER_INPUT or party_index < 0 or party_index >= party.size():
+		return lines
+	var item := CreatureDB.get_item(item_id)
+	var target: CreatureInstance = party[party_index]
+	if item == null or GameManager.get_item_count(item_id) <= 0:
+		lines.append("You don't have that item.")
+		return lines
+	var result: String = GameManager.apply_item(item_id, target)
+	if result.is_empty():
+		lines.append("%s won't have any effect on %s." % [item.display_name, target.get_display_name()])
+		return lines
+	lines.append(result)
+	_attack(wild, active, _pick_wild_move(), lines)
+	_resolve_round(lines)
 	return lines
 
 
@@ -158,7 +194,7 @@ func _attack(attacker: CreatureInstance, defender: CreatureInstance, move: MoveD
 func _resolve_round(lines: Array[String]) -> void:
 	if wild.is_fainted():
 		phase = Phase.WON
-		token_reward = 5 + wild.level * 2 + randi_range(0, 5)
+		token_reward = Economy.win_reward(wild)
 		GameManager.add_tokens(token_reward)
 		lines.append("Victory! You earned %d tokens." % token_reward)
 		_award_xp(1.0, lines)
