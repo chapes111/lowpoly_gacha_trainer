@@ -1,4 +1,4 @@
-[gd_scene load_steps=226 format=3]
+[gd_scene load_steps=227 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/tall_grass_zone.tscn" id="ext_9"]
 [ext_resource type="PackedScene" path="res://scenes/props/lowpoly_tree.tscn" id="ext_10"]
 [ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="ext_11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/party_ui.tscn" id="ext_12"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.42, 0.78, 1)
@@ -3587,3 +3588,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 [node name="BattleUI" parent="." instance=ExtResource("ext_5")]
 
 [node name="DebugPanel" parent="." instance=ExtResource("ext_6")]
+
+[node name="PartyUI" parent="." instance=ExtResource("ext_12")]

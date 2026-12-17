@@ -74,11 +74,14 @@ func _build_ui() -> void:
 	var heal_btn := UIKit.make_button("Bless Team (free)", Vector2(170.0, 42.0))
 	heal_btn.pressed.connect(_on_heal)
 	row_misc.add_child(heal_btn)
+	var party_btn := UIKit.make_button("Manage Party", Vector2(140.0, 42.0))
+	party_btn.pressed.connect(_open_party)
+	row_misc.add_child(party_btn)
 	_close_button = UIKit.make_button("Leave", Vector2(110.0, 42.0))
 	_close_button.pressed.connect(close)
 	row_misc.add_child(_close_button)
 
-	_buttons = [pull1, pull10, roster_btn, heal_btn, _close_button]
+	_buttons = [pull1, pull10, roster_btn, heal_btn, party_btn, _close_button]
 
 	GameManager.tokens_changed.connect(_refresh_tokens)
 	GameManager.pity_changed.connect(_refresh_pity)
@@ -171,6 +174,17 @@ func _on_heal() -> void:
 	GameManager.heal_all()
 	GameManager.save_game()
 	_message_label.text = "A warm light restores your team."
+
+
+## Closes the shrine, then opens the party screen (only one menu is ever open).
+func _open_party() -> void:
+	if _busy:
+		return
+	var party := get_tree().get_first_node_in_group(&"party_ui") as PartyUI
+	if party == null:
+		return
+	close()
+	party.open.call_deferred()
 
 
 func _set_buttons_disabled(disabled: bool) -> void:

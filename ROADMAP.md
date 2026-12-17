@@ -9,6 +9,7 @@ Slots, shrine and battle are re-checked automatically by `tests/smoke_test.tscn`
 - [x] Shrine: x1 and x10 pulls, pity bar, pity guarantee (debug: set pity 49), duplicates +5%
 - [x] Tall grass: encounters roughly every 15-25 steps, cooldown after battle
 - [x] Battle: moves, switch, orb catch, flee, forced switch, whiteout
+- [ ] Party: reorder, swap with storage, make lead, order used in next battle, persists after reload (desktop + web)
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
 - [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 
@@ -17,7 +18,6 @@ Slots, shrine and battle are re-checked automatically by `tests/smoke_test.tscn`
 
 ## Ideas backlog
 - Creature levelling and XP
-- Party management screen (choose the 6)
 - More wild zones with different species and level ranges
 - Shop for orbs and healing items; daily token reward
 - Slot machine win animations and sound; shrine summon cinematic

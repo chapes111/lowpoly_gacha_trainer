@@ -20,6 +20,7 @@ const _KEY_BINDINGS: Dictionary = {
 	&"move_right": [KEY_D],
 	&"jump": [KEY_SPACE],
 	&"interact": [KEY_E, KEY_F],
+	&"party": [KEY_P],
 }
 
 var save_data: SaveData
@@ -139,14 +140,40 @@ func heal_all() -> void:
 	roster_changed.emit()
 
 
-## Swap a roster entry to the front slot (lead creature in battle).
-func make_lead(index: int) -> void:
+## Roster entries after the party (index MAX_PARTY_SIZE and up).
+func get_storage() -> Array[CreatureInstance]:
+	var storage: Array[CreatureInstance] = []
+	for i: int in range(MAX_PARTY_SIZE, save_data.roster.size()):
+		storage.append(save_data.roster[i])
+	return storage
+
+
+## Swaps two roster entries (party order = roster order). Saves. No-op if out of range or a == b.
+func swap_roster(a: int, b: int) -> void:
+	var n: int = save_data.roster.size()
+	if a == b or a < 0 or b < 0 or a >= n or b >= n:
+		return
+	var tmp: CreatureInstance = save_data.roster[a]
+	save_data.roster[a] = save_data.roster[b]
+	save_data.roster[b] = tmp
+	roster_changed.emit()
+	save_game()
+
+
+## Moves a roster entry to slot 1 (the battle lead); everything before it shifts down one. Saves.
+func move_roster_to_front(index: int) -> void:
 	if index <= 0 or index >= save_data.roster.size():
 		return
 	var inst: CreatureInstance = save_data.roster[index]
 	save_data.roster.remove_at(index)
 	save_data.roster.push_front(inst)
 	roster_changed.emit()
+	save_game()
+
+
+## Kept for older callers: same as move_roster_to_front().
+func make_lead(index: int) -> void:
+	move_roster_to_front(index)
 
 
 # --- UI input lock ----------------------------------------------------------
