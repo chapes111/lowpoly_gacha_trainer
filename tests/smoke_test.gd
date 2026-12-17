@@ -7,9 +7,12 @@ const TEST_SAVE: String = "user://smoke_test_save.tres"
 
 var _failures: int = 0
 var _checks: int = 0
+## Contents of the player's real save when the test started ("" = none), to prove it is untouched.
+var _real_save_before: String = ""
 
 
 func _ready() -> void:
+	_real_save_before = _read_real_save()
 	GameManager.save_path = TEST_SAVE
 	GameManager.new_game()
 	_run.call_deferred()
@@ -290,6 +293,11 @@ func _test_scene_ui() -> void:
 	GameManager.heal_all()
 	GameManager.request_wild_battle(CreatureInstance.create(CreatureDB.pick_weighted_wild(), 4))
 	_check(battle.is_open and not battle.can_close, "battle UI opens on request")
+	await _frames(2)
+	_check(battle._player_view.has_model() and battle._enemy_view.has_model(), "battle shows both creature models")
+	var p_anim := battle._player_view._anim
+	_check(p_anim != null and p_anim.is_playing(), "battle creature model animates (%s)" % (p_anim.current_animation if p_anim else "none"))
+	_check(battle._player_view._model.rotation.y > 0.0 and battle._enemy_view._model.rotation.y < 0.0, "creature models turn towards each other")
 	await _seconds(2.0)
 	var guard: int = 0
 	while battle._state.is_over() == false and guard < 60:
@@ -390,6 +398,19 @@ func _test_models() -> void:
 		else:
 			inst.free()
 	_check(missing.is_empty(), "every creature has a model_scene %s" % str(missing))
+	var view := CreatureView.new()
+	add_child(view)
+	var bad: Array[String] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		view.show_creature(CreatureInstance.create(data, 5))
+		var box := _world_aabb(view._model)
+		# Unturned, scaled size: the 40-degree turn would inflate an axis-aligned world box.
+		var fitted: Vector3 = view._local_aabb(view._model).size * view._model.scale.x
+		var tallest: float = maxf(fitted.y, maxf(fitted.x, fitted.z))
+		if not view.has_model() or absf(box.position.y) > 0.02 or tallest > CreatureView.FIT_SIZE + 0.02 or tallest < 1.0:
+			bad.append("%s(bottom %.2f, size %.2f)" % [data.id, box.position.y, tallest])
+	_check(bad.is_empty(), "every creature model fits the battle stage %s" % str(bad))
+	view.queue_free()
 	main.queue_free()
 	await _frames(2)
 
@@ -412,4 +433,10 @@ func _world_aabb(n: Node) -> AABB:
 func _cleanup() -> void:
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(TEST_SAVE)
-	_check(not FileAccess.file_exists(SaveData.SAVE_PATH), "real savegame.tres untouched (none created)")
+	_check(_read_real_save() == _real_save_before, "real savegame.tres untouched")
+
+
+func _read_real_save() -> String:
+	if not FileAccess.file_exists(SaveData.SAVE_PATH):
+		return ""
+	return FileAccess.get_file_as_string(SaveData.SAVE_PATH)

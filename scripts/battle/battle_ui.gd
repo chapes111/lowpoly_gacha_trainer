@@ -1,8 +1,8 @@
 class_name BattleUI
 extends ModalUI
 ## Pokemon-style battle screen driven by BattleState. Listens for GameManager.wild_battle_requested.
-## Creatures are drawn as coloured placeholder panels - swap _make_creature_panel() to show a
-## SubViewport with your .glb (CreatureData.model_scene) later.
+## Each creature panel is tinted with its placeholder_color and shows its 3D model
+## (CreatureData.model_scene) through a CreatureView; without a model only the tint and name show.
 
 const LINE_DELAY: float = 0.75
 
@@ -12,9 +12,11 @@ var _busy: bool = false
 var _enemy_name: Label
 var _enemy_bar: ProgressBar
 var _enemy_art: PanelContainer
+var _enemy_view: CreatureView
 var _player_name: Label
 var _player_bar: ProgressBar
 var _player_art: PanelContainer
+var _player_view: CreatureView
 var _log_label: Label
 var _hint_label: Label
 var _menu_box: VBoxContainer
@@ -51,6 +53,8 @@ func _build_ui() -> void:
 	_player_bar = _make_hp_bar()
 	player_col.add_child(_player_bar)
 	_player_art = _make_creature_panel()
+	_player_view = _player_art.get_child(0) as CreatureView
+	_player_view.faces_right = true
 	player_col.add_child(_player_art)
 
 	var enemy_col := VBoxContainer.new()
@@ -61,6 +65,8 @@ func _build_ui() -> void:
 	_enemy_bar = _make_hp_bar()
 	enemy_col.add_child(_enemy_bar)
 	_enemy_art = _make_creature_panel()
+	_enemy_view = _enemy_art.get_child(0) as CreatureView
+	_enemy_view.faces_right = false
 	enemy_col.add_child(_enemy_art)
 
 	# Log + menu
@@ -227,6 +233,8 @@ func _refresh_panels() -> void:
 		return
 	_apply_creature(_player_name, _player_bar, _player_art, _state.active)
 	_apply_creature(_enemy_name, _enemy_bar, _enemy_art, _state.wild)
+	_player_view.show_creature(_state.active)
+	_enemy_view.show_creature(_state.wild)
 
 
 func _apply_creature(name_label: Label, bar: ProgressBar, art: PanelContainer, inst: CreatureInstance) -> void:
@@ -245,9 +253,12 @@ func _apply_creature(name_label: Label, bar: ProgressBar, art: PanelContainer, i
 	bar.add_theme_stylebox_override("fill", UIKit.make_flat_style(fill_color, 4))
 	var style := art.get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:
-		style.bg_color = inst.data.placeholder_color
-	var label := art.get_child(0) as Label
+		# Full colour when there is no model; a soft tint behind a model.
+		var bg: Color = inst.data.placeholder_color
+		style.bg_color = bg if inst.data.model_scene == null else bg.lerp(Color(0.12, 0.16, 0.1), 0.6)
+	var label := art.get_child(1) as Label
 	label.text = inst.data.display_name.to_upper()
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if inst.data.model_scene == null else VERTICAL_ALIGNMENT_BOTTOM
 
 
 func _make_hp_bar() -> ProgressBar:
@@ -260,9 +271,11 @@ func _make_hp_bar() -> ProgressBar:
 
 func _make_creature_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0.0, 150.0)
+	panel.custom_minimum_size = Vector2(0.0, 220.0)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Each panel needs its own StyleBox: _apply_creature recolours it per creature.
 	panel.add_theme_stylebox_override("panel", UIKit.make_flat_style(Color.WHITE, 12))
+	panel.add_child(CreatureView.new())
 	var label := UIKit.make_label("", 26, Color.WHITE, true)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_outline_color", Color.BLACK)

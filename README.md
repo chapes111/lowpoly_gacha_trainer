@@ -135,8 +135,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 ## Swapping in your own art
 See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edit `assets/asset_manifest.json`.
 - **Player / stations / trees**: handled by `ModelSlot` nodes + the manifest (no scene editing needed).
-- **Creatures**: set `model_scene` on a creature `.tres`. The battle UI currently draws colour panels from
-  `placeholder_color`; replace `BattleUI._make_creature_panel()` with a `SubViewportContainer` showing the model.
+- **Creatures**: set `model_scene` on a creature `.tres`; the battle screen shows it (`CreatureView`).
 - **UI look**: all code-built menus share `scripts/ui/ui_kit.gd`. Assign a `Theme` there or on the CanvasLayers' children.
 
 ## Adding content

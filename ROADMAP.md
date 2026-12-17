@@ -23,4 +23,4 @@ Ticked items are covered by `tests/smoke_test.tscn`; the rest need a real window
 - Slot machine win animations and sound; shrine summon cinematic
 - Day/night cycle and weather
 - NPCs and quests in the tavern
-- Real creature models in battle (SubViewport)
+- [x] Real creature models in battle (SubViewport, scripts/battle/creature_view.gd)
