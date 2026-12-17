@@ -12,7 +12,7 @@ Slots, shrine, battle, party and levelling are re-checked automatically by `test
 - [x] Party: reorder, swap with storage, make lead, order used in next battle, persists after reload (desktop + web)
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
 - [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
-- [ ] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
+- [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
 
 ## Feedback / next iteration
 -
