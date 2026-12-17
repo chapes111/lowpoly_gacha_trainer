@@ -7,7 +7,8 @@ Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done;
 - [ ] Make the lever and screen effects work on the real slot machine model (they currently target the
   placeholder nodes, which `slot_machine.glb` replaces, so nothing visible moves in the tavern)
 - [ ] Stop the hidden reel SubViewports from redrawing every frame (set them to update only while the slot UI is open)
-- [ ] Test the web build in a browser and tick the roadmap item
+- [x] Test the web build in a browser (2026-12-17, Godot 4.7.2, Safari): sound was silent on the web because
+  the SFX/Music buses were created at runtime; fixed by shipping `default_bus_layout.tres`
 - [ ] Plan the shrine summon cinematic
 
 ## Test checklist
@@ -19,7 +20,8 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Battle: moves, switch, orb catch, flee, forced switch, whiteout
 - [x] Party: reorder, swap with storage, make lead, order used in next battle, persists after reload (desktop + web)
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
-- [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
+- [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, sound plays, no console errors
+  (harmless: `WEBGL_polygon_mode` warning; Safari's pointer-lock "window to have focus" error after clicking back from DevTools)
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
 - [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
 - [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)

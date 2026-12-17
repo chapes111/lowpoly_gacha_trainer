@@ -402,6 +402,11 @@ func _test_scene_ui() -> void:
 
 func _test_audio() -> void:
 	_check(AudioServer.get_bus_index(&"SFX") >= 0 and AudioServer.get_bus_index(&"Music") >= 0, "SFX and Music buses exist")
+	# The web build (Sample playback) only knows buses from the startup layout, not ones added at runtime.
+	var layout_path: String = ProjectSettings.get_setting("audio/buses/default_bus_layout", "")
+	var layout := load(layout_path) as AudioBusLayout if ResourceLoader.exists(layout_path) else null
+	_check(layout != null and layout.get("bus/1/name") == &"SFX" and layout.get("bus/2/name") == &"Music"
+		and AudioServer.bus_count == 3, "SFX and Music come from default_bus_layout.tres (web needs them at startup)")
 	var missing: Array[StringName] = SFX_IDS.filter(func(id: StringName) -> bool: return not AudioManager.has_sfx(id))
 	_check(missing.is_empty(), "all %d sound ids load from assets/audio/sfx (missing: %s)" % [SFX_IDS.size(), str(missing)])
 	AudioManager.play_sfx(&"no_such_sound")
