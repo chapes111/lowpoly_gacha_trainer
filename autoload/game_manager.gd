@@ -41,6 +41,12 @@ func _ready() -> void:
 	load_game()
 
 
+## Autoloads leave the tree while the game shuts down, before the renderer does: release the cached
+## creature models now so they are freed while the renderer still exists (see CreatureDB.unload()).
+func _exit_tree() -> void:
+	CreatureDB.unload()
+
+
 func _notification(what: int) -> void:
 	# Also autosave when the window loses focus (tabbing over to another game / browser tab).
 	match what:

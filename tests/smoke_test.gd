@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_leveling()
 	await _test_zones()
 	await _test_shop()
+	await _test_reels()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -438,6 +439,80 @@ func _test_audio() -> void:
 	button.free()
 	AudioManager.set_volume(&"SFX", 0.8)
 	AudioManager.set_volume(&"Music", 0.5)
+
+
+# --- 3D reels -------------------------------------------------------------------
+
+func _test_reels() -> void:
+	seed(9001)
+	var rtp: float = SlotMachineLogic.theoretical_rtp()
+	_check(rtp > 0.92 and rtp < 0.94, "slot RTP unchanged (%.3f)" % rtp)
+	_fresh_game(5000)
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var station := main.get_node("Town/Tavern/SlotMachine0") as SlotMachineStation
+	var slot := station.get_ui()
+	var reels := slot.get_reels_3d()
+	_check(reels != null and not slot._reels_box_2d.visible, "slot UI uses the 3D reels")
+	_check(reels.displayed_symbols() == ([0, 2, 4] as Array[int]), "3D reels start on the idle symbols")
+
+	# 100 sped-up spins through the same spin_to() path (the F1 button), every landing checked.
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var mismatches: Array[String] = await dbg._on_slot_landing_test()
+	_check(mismatches.is_empty(), "100 spins land exactly on the rolled symbols (%d mismatches)" % mismatches.size())
+
+	# A real spin through the UI: forced triple, payout exactly as SlotMachineLogic says.
+	slot.open()
+	var forced: Array[int] = [SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.GEM]
+	slot.forced_reels = forced.duplicate()
+	var bet: int = SlotMachineUI.BETS[slot._bet_index]
+	var expected := SlotMachineLogic.evaluate(forced.duplicate(), bet)
+	var tokens_before: int = GameManager.get_tokens()
+	slot._on_spin_pressed()
+	await _seconds(0.25)
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	slot._unhandled_input(esc)
+	_check(slot.is_open and slot._close_button.disabled and slot.is_spinning(), "mid-spin: Leave disabled and Esc ignored")
+	var pivot := station.get_lever_pivot()
+	_check(pivot != null and pivot.rotation.x < -0.2, "world lever swings down when the spin starts")
+	_check(station.get_screen_energy() > SlotMachineStation.SCREEN_IDLE, "world screen pulses while spinning")
+	while slot.is_spinning():
+		await _seconds(0.1)
+	_check(reels.displayed_symbols() == forced, "UI spin lands on the pre-rolled result")
+	var recent: Array[StringName] = AudioManager.recent_ids.slice(-3)
+	_check(&"win_big" in recent and &"coin" in recent, "triple plays win_big and coin (%s)" % str(recent))
+	_check(reels.is_glowing(), "winning reels glow after a triple")
+	_check(GameManager.get_tokens() == tokens_before - bet + expected.payout and slot.last_result.payout == expected.payout,
+		"payout credited exactly as SlotMachineLogic rolled it (+%d)" % expected.payout)
+	await _seconds(0.7)
+	_check(is_equal_approx(pivot.rotation.x, 0.0) and is_equal_approx(station.get_screen_energy(), SlotMachineStation.SCREEN_IDLE),
+		"lever and screen settle after the spin")
+	slot.close()
+	_check(not reels.is_glowing(), "closing the slot UI clears the glow")
+	main.queue_free()
+	await _frames(2)
+
+	# 2D fallback.
+	SlotMachineUI.force_2d = true
+	var flat := (load("res://scenes/ui/slot_machine_ui.tscn") as PackedScene).instantiate() as SlotMachineUI
+	add_child(flat)
+	SlotMachineUI.force_2d = false
+	flat.open()
+	flat.forced_reels = [SlotMachineLogic.Symbol.BELL, SlotMachineLogic.Symbol.BELL, SlotMachineLogic.Symbol.ORB] as Array[int]
+	flat._on_spin_pressed()
+	while flat.is_spinning():
+		await _seconds(0.1)
+	var texts: Array = flat._reel_labels.map(func(l: Label) -> String: return l.text)
+	_check(flat.get_reels_3d() == null and flat._reels_box_2d.visible and texts == [SlotMachineLogic.LABELS[1], SlotMachineLogic.LABELS[1], SlotMachineLogic.LABELS[3]],
+		"2D reel fallback still works (%s)" % str(texts))
+	_check(&"win_small" in AudioManager.recent_ids.slice(-3), "a pair plays win_small (2D reels too)")
+	flat.close()
+	flat.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after reel tests")
 
 
 # --- Shop, inventory, economy -------------------------------------------------

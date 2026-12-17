@@ -122,6 +122,17 @@ static func pick_weighted_wild() -> CreatureData:
 	return pool[0]
 
 
+## Drops every cached resource (creature models included). GameManager calls this on exit: static vars
+## are released after the renderer shuts down, which reports the models' GPU buffers as leaked.
+## The next lookup reloads everything, so it is safe to call at any time.
+static func unload() -> void:
+	_creatures.clear()
+	_moves.clear()
+	_zones.clear()
+	_items.clear()
+	_loaded = false
+
+
 static func _ensure_loaded() -> void:
 	if _loaded:
 		return

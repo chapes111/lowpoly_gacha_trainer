@@ -112,6 +112,7 @@ func _build_ui() -> void:
 		b.pressed.connect(spec[1] as Callable)
 		item_row.add_child(b)
 	_add_button(right, "Print economy report", _on_print_economy)
+	_add_button(right, "Run 100 slot spins (assert landing)", _on_slot_landing_test)
 
 	# Audio: SFX / Music volume and mute (saved to user://settings.cfg).
 	for bus: StringName in [AudioManager.BUS_SFX, AudioManager.BUS_MUSIC]:
@@ -347,6 +348,24 @@ func _on_print_economy() -> String:
 	print(report)
 	GameManager.toast("Economy report printed to the Output panel / browser console.")
 	return report
+
+
+## Spins the first slot machine's 3D reels 100 times (visual only, sped up) and checks each landing.
+## Returns the mismatches (empty = all landed); also prints a summary.
+func _on_slot_landing_test() -> Array[String]:
+	var station := get_tree().get_first_node_in_group(&"slot_station") as SlotMachineStation
+	var reels: SlotReels3D = station.get_ui().get_reels_3d() if station != null else null
+	if reels == null:
+		GameManager.toast("No 3D slot reels in this scene.")
+		return ["no reels"]
+	GameManager.toast("Spinning 100 times...")
+	var mismatches: Array[String] = await reels.run_landing_test(100)
+	for line: String in mismatches:
+		print("Slot landing mismatch: ", line)
+	var summary: String = "Slot landing test: %d/100 landed on the rolled symbols." % (100 - mismatches.size())
+	print(summary)
+	GameManager.toast(summary)
+	return mismatches
 
 
 func _on_save() -> void:
