@@ -322,7 +322,9 @@ func _test_scene_ui() -> void:
 		slot._on_spin_pressed()
 		slot.close()  # must be ignored mid-spin
 		_check(slot.is_open, "slot UI can't close mid-spin (bet %d)" % SlotMachineUI.BETS[i])
-		await _seconds(2.0)
+		var spin_limit: int = Time.get_ticks_msec() + 5000  # a teased spin takes up to 3.3 s
+		while slot._spinning and Time.get_ticks_msec() < spin_limit:
+			await _frames(1)
 		_check(not slot._spinning, "spin finished (bet %d)" % SlotMachineUI.BETS[i])
 		slot._change_bet(1)
 	slot.close()
@@ -740,6 +742,48 @@ func _cine_restored(cine: SummonCinematic, gacha: GachaUI, rig_cam: Camera3D, pl
 		and gacha.visible and GameManager._input_locks == locks and not cine.get_camera().current
 
 
+## Every tier through the F1 preview: completes on time, one soft flash, within the particle and light budgets.
+func _test_summon_tiers(main: Node3D, cine: SummonCinematic, rig_cam: Camera3D, player: Node3D) -> void:
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var expected_durations: Array[float] = [2.0, 3.0, 4.5, 7.0]
+	var roster_before: int = GameManager.get_roster().size()
+	var tokens_before: int = GameManager.get_tokens()
+	var pity_before: int = GameManager.get_pity()
+	_check(cine.lights_on() == 0, "flash and beam lights are invisible when idle")
+	for tier: CreatureData.Tier in GachaSystem.TIER_ORDER:
+		var style := cine.get_style(tier)
+		var tname: String = CreatureData.tier_name(tier)
+		_check(is_equal_approx(style.duration, expected_durations[tier]) and style.particle_budget() <= SummonCinematic.MAX_PARTICLES,
+			"%s style loads (%.1f s, %d particles <= %d)" % [tname, style.duration, style.particle_budget(), SummonCinematic.MAX_PARTICLES])
+		var started: int = Time.get_ticks_msec()
+		_check(dbg._on_preview_summon(tier, CINE_SPEED) and cine.is_playing(), "F1 preview plays the %s cinematic" % tname)
+		var peak_lights: int = 0
+		var peak_particles: int = 0
+		var gap_ok: bool = true
+		var limit: int = Time.get_ticks_msec() + 15000
+		while cine.is_playing() and Time.get_ticks_msec() < limit:
+			peak_lights = maxi(peak_lights, cine.lights_on())
+			peak_particles = maxi(peak_particles, cine.live_particles())
+			if cine.flash_log.size() == 1 and gap_ok:
+				# A second flash inside MIN_FLASH_GAP is refused.
+				cine._flash_event(cine.flash_log[0] + SummonCinematic.MIN_FLASH_GAP * 0.5, Color.WHITE, 0.5, 1.0)
+				gap_ok = cine.flash_log.size() == 1
+			await _frames(1)
+		var took: float = (Time.get_ticks_msec() - started) / 1000.0
+		var planned: float = style.duration / CINE_SPEED
+		_check(not cine.is_playing() and took >= planned * 0.9 and took < planned + 1.0,
+			"%s cinematic completes on its own (%.2f s, planned %.2f s)" % [tname, took, planned])
+		_check(cine.flash_log.size() == 1 and gap_ok, "%s: exactly one soft flash, a second inside %.2f s is refused" % [tname, SummonCinematic.MIN_FLASH_GAP])
+		_check(peak_particles > 0 and peak_particles <= mini(style.particle_budget(), SummonCinematic.MAX_PARTICLES)
+			and peak_lights <= SummonCinematic.MAX_LIGHTS and (peak_lights == 2) == (style.beam_at >= 0.0),
+			"%s stays in budget (particles %d, lights %d)" % [tname, peak_particles, peak_lights])
+		_check(cine.last_fx_report.begins_with("SummonFX %s" % tname.to_lower()), "%s prints a SummonFX line" % tname)
+		_check(get_viewport().get_camera_3d() == rig_cam and player.visible and cine.lights_on() == 0 and cine.live_particles() == 0
+			and GameManager._input_locks == 0, "%s: camera, Player, lights and lock restored" % tname)
+	_check(GameManager.get_roster().size() == roster_before and GameManager.get_tokens() == tokens_before
+		and GameManager.get_pity() == pity_before, "previews change no roster, tokens or pity")
+
+
 ## CamStart and CamClose must not sit inside or right next to world geometry, and must see the crystal.
 func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node3D) -> void:
 	var space := shrine.get_world_3d().direct_space_state
@@ -796,6 +840,20 @@ func _summon_snapshots(_main: Node3D, shrine: GachaShrine, cine: SummonCinematic
 		prev.make_current()
 	for h: Node in get_tree().get_nodes_in_group(&"hud"):
 		(h as CanvasLayer).visible = true
+	# Each tier at full speed: the flash moment and the reveal shot.
+	var dbg := _main.get_node("DebugPanel") as DebugPanel
+	for tier: CreatureData.Tier in GachaSystem.TIER_ORDER:
+		var style := cine.get_style(tier)
+		var tname: String = CreatureData.tier_name(tier).to_lower()
+		dbg._on_preview_summon(tier)
+		await _seconds(style.flash_at - 0.25)
+		get_viewport().get_texture().get_image().save_png(dir.path_join("tier_%s_charge.png" % tname))
+		await _seconds(0.35)
+		get_viewport().get_texture().get_image().save_png(dir.path_join("tier_%s_flash.png" % tname))
+		await _seconds(style.duration - style.flash_at - 0.3)
+		get_viewport().get_texture().get_image().save_png(dir.path_join("tier_%s_reveal.png" % tname))
+		while cine.is_playing():
+			await _frames(1)
 
 
 func _test_summon_cinematic() -> void:
@@ -812,8 +870,12 @@ func _test_summon_cinematic() -> void:
 	_check(cine != null and gacha.cinematic == cine, "shrine owns a SummonCinematic wired into GachaUI")
 	_check_cine_points(shrine, cine, player)
 	await _summon_snapshots(main, shrine, cine)
+	await _test_summon_tiers(main, cine, rig_cam, player)
 	gacha.cinematic_speed = CINE_SPEED
 	gacha.open()
+	_check(cine.is_warmed_up(), "first shrine open warms up the cinematic effects")
+	await _frames(4)
+	_check(cine.lights_on() == 0 and cine.live_particles() == 0, "warm-up leaves no light or particle on")
 	var locks_open: int = GameManager._input_locks
 
 	# Full run.

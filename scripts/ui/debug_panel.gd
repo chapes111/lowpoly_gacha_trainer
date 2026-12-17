@@ -113,6 +113,15 @@ func _build_ui() -> void:
 		b.pressed.connect(spec[1] as Callable)
 		item_row.add_child(b)
 	_add_button(right, "Print economy report", _on_print_economy)
+	var preview_row := HBoxContainer.new()
+	preview_row.add_theme_constant_override("separation", 6)
+	right.add_child(preview_row)
+	preview_row.add_child(UIKit.make_label("Preview summon:", 15))
+	for tier: CreatureData.Tier in GachaSystem.TIER_ORDER:
+		var pb := UIKit.make_button(CreatureData.tier_name(tier), Vector2(0.0, 36.0))
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pb.pressed.connect(_on_preview_summon.bind(tier))
+		preview_row.add_child(pb)
 	var slot_row := HBoxContainer.new()
 	slot_row.add_theme_constant_override("separation", 8)
 	right.add_child(slot_row)
@@ -384,6 +393,23 @@ func _on_slot_landing_test() -> Array[String]:
 	print(summary)
 	GameManager.toast(summary)
 	return mismatches
+
+
+## Plays the shrine cinematic for a random creature of `tier` without pulling: nothing is spent, added or
+## saved. Closes this panel first. Returns false when there is no shrine in the scene.
+func _on_preview_summon(tier: CreatureData.Tier, speed: float = 1.0) -> bool:
+	var shrine := get_tree().get_first_node_in_group(&"gacha_shrine") as GachaShrine
+	var pool := CreatureDB.get_gacha_pool(tier)
+	if shrine == null or shrine.get_cinematic() == null or pool.is_empty():
+		GameManager.toast("No shrine to preview.")
+		return false
+	var preview := GachaSystem.PullResult.new()
+	preview.data = pool[randi() % pool.size()]
+	preview.instance = CreatureInstance.create(preview.data, GachaSystem.TIER_START_LEVEL[tier])
+	preview.is_new = not GameManager.has_species(preview.data.id)
+	close()
+	shrine.get_cinematic().play([preview] as Array[GachaSystem.PullResult], speed)
+	return true
 
 
 ## Every slot machine's next spin lands SEVEN-SEVEN-SEVEN (real bet and payout), for testing the jackpot

@@ -97,6 +97,8 @@ func _build_ui() -> void:
 
 
 func _on_opened() -> void:
+	if cinematic != null:
+		cinematic.warm_up()  # first open only: compiles the effect shaders now, not mid-summon
 	_message_label.text = "Offer tokens to the shrine..."
 	_refresh_tokens(GameManager.get_tokens())
 	_refresh_pity(GameManager.get_pity())

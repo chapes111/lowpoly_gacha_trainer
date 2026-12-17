@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SummonStyle" format=3]
+
+[ext_resource type="Script" path="res://resources/summon_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+tier = 1
+duration = 3.0
+color = Color(0.35, 0.62, 1, 1)
+flash_at = 1.2
+reveal_at = 1.4
+reveal_time = 0.4
+pullback_at = 1.8
+dolly_time = 1.2
+dolly_amount = 1.0
+flash_alpha = 0.55
+light_energy = 4.0
+motes = 12
+ring = 32
+burst = 20
+reduced_duration = 1.6
+flash_sound = &"summon_flash_rare"
+reveal_sound = &"reveal_rare"

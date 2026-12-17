@@ -5,25 +5,39 @@ extends Node3D
 ##
 ## While playing: a dedicated camera at the shrine is current, the Player node, the HUD and GachaUI are hidden, and
 ## Esc / Space / click are consumed in _input() (before ModalUI or any Control sees them) and skip.
-## _finish() is the single, idempotent exit: it restores the camera, Player, GachaUI and crystal, clears
+## _finish() is the single, idempotent exit: it restores the camera, Player, HUD, GachaUI and crystal, clears
 ## every effect and pops the lock exactly once. It runs on completion, skip, the watchdog (duration + margin,
 ## in case a timeline callback errors and never completes) and when the node leaves the tree.
 ##
-## The timeline is built from Tweens (one per track, all scaled by `speed`); sound cues are tween callbacks.
+## Staging per tier comes from resources/summon/<tier>.tres (SummonStyle). The timeline is built from Tweens
+## (one per track, all scaled by the play speed); sound cues are tween callbacks. The camera follows four
+## animated values (_cam_pos, _look, _orbit, _shake) applied in _process().
+##
+## Budgets (web build): at most MAX_PARTICLES live particles and MAX_LIGHTS extra lights (flash + beam),
+## both invisible when idle. Every flash is one soft pulse, at least MIN_FLASH_GAP seconds apart (< 3 per second).
 
 signal finished
 signal skipped
 
 ## Extra seconds (at speed 1) the watchdog waits past the planned duration before forcing _finish().
 const WATCHDOG_MARGIN: float = 3.0
-const PLACEHOLDER_DURATION: float = 2.0
+const MAX_PARTICLES: int = 140
+const MAX_LIGHTS: int = 2
+const MIN_FLASH_GAP: float = 0.34
+const STYLE_DIR: String = "res://resources/summon/"
+const CRYSTAL_LIFT: float = 1.0
 
 ## Test hook: when true, play() builds no timeline, so only the watchdog can end the sequence.
 var test_stall: bool = false
+## Timeline times (seconds, speed 1) of every flash in the current/last sequence.
+var flash_log: Array[float] = []
+## The last "SummonFX ..." frame report line.
+var last_fx_report: String = ""
 
 var _shrine: Node3D
 var _ui: CanvasLayer
 var _crystal: Node3D
+var _crystal_light: OmniLight3D
 var _cam_start: Marker3D
 var _cam_close: Marker3D
 var _pedestal: Marker3D
@@ -33,12 +47,25 @@ var _overlay: CanvasLayer
 var _flash: ColorRect
 var _skip_button: Button
 var _stage: Node3D
+var _fx: Node3D
+var _flash_light: OmniLight3D
+var _beam_light: OmniLight3D
+var _beam: MeshInstance3D
+var _beam_mat: StandardMaterial3D
+var _motes: CPUParticles3D
+var _ring: CPUParticles3D
+var _vortex: CPUParticles3D
+var _burst: CPUParticles3D
+var _beam_motes: CPUParticles3D
+var _particle_until: Dictionary = {}  # emitter -> seconds when its last particle dies (INF while emitting)
+var _styles: Dictionary = {}  # tier -> SummonStyle
 
 var _playing: bool = false
 var _lock_held: bool = false
 var _run_id: int = 0
 var _speed: float = 1.0
 var _duration: float = 0.0
+var _style_name: String = ""
 var _tweens: Array[Tween] = []
 var _prev_camera: Camera3D = null
 var _player: Node3D = null
@@ -47,6 +74,23 @@ var _ui_was_visible: bool = true
 var _hidden_huds: Array[CanvasLayer] = []
 var _crystal_y: float = 0.0
 var _crystal_scale: Vector3 = Vector3.ONE
+var _crystal_light_energy: float = 0.0
+var _crystal_light_color: Color = Color.WHITE
+var _warmed_up: bool = false
+var _fx_home: Transform3D = Transform3D.IDENTITY
+
+# Camera rig values, animated by the timeline and applied in _process().
+var _cam_pos: Vector3 = Vector3.ZERO
+var _look: Vector3 = Vector3.ZERO
+var _orbit: float = 0.0
+var _shake: float = 0.0
+
+# SummonFX frame stats.
+var _fx_frames: int = 0
+var _fx_time: float = 0.0
+var _fx_worst: float = 0.0
+var _fx_peak_particles: int = 0
+var _fx_peak_lights: int = 0
 
 
 ## Call once, after adding this node under the shrine.
@@ -54,6 +98,7 @@ func setup(shrine: Node3D, ui: CanvasLayer) -> void:
 	_shrine = shrine
 	_ui = ui
 	_crystal = shrine.get_node_or_null("Crystal") as Node3D
+	_crystal_light = shrine.get_node_or_null("Crystal/CrystalLight") as OmniLight3D
 	_cam_start = shrine.get_node_or_null("CinePoints/CamStart") as Marker3D
 	_cam_close = shrine.get_node_or_null("CinePoints/CamClose") as Marker3D
 	_pedestal = shrine.get_node_or_null("CinePoints/Pedestal") as Marker3D
@@ -64,11 +109,14 @@ func setup(shrine: Node3D, ui: CanvasLayer) -> void:
 	_stage = Node3D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
-	if _pedestal != null:
-		_stage.position = _pedestal.position
+	_stage.position = _pedestal.position if _pedestal != null else Vector3(0, 0.5, 0)
+	_build_fx()
 	_build_overlay()
+	for tier: CreatureData.Tier in GachaSystem.TIER_ORDER:
+		_styles[tier] = _load_style(tier)
 	tree_exiting.connect(_finish)
 	set_process_input(false)
+	set_process(false)
 
 
 func is_playing() -> bool:
@@ -80,9 +128,28 @@ func get_camera() -> Camera3D:
 	return _camera
 
 
-## Planned length of the current/last sequence at speed 1 (seconds).
+## Planned length of the current/last sequence (seconds at speed 1).
 func get_duration() -> float:
 	return _duration
+
+
+func get_style(tier: CreatureData.Tier) -> SummonStyle:
+	return _styles.get(tier, SummonStyle.new())
+
+
+## Extra lights currently on (flash + beam). Both are visible = false when idle.
+func lights_on() -> int:
+	return int(_flash_light.visible) + int(_beam_light.visible)
+
+
+## Upper bound on particles alive right now (an emitter counts fully until its last particle dies).
+func live_particles() -> int:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var total: int = 0
+	for p: CPUParticles3D in _particle_until:
+		if p.emitting or now < float(_particle_until[p]):
+			total += p.amount
+	return total
 
 
 ## Starts the sequence for `results` (already resolved and saved). Returns at once; await `finished`
@@ -92,13 +159,21 @@ func play(results: Array[GachaSystem.PullResult], play_speed: float = 1.0) -> vo
 		return
 	_speed = maxf(play_speed, 0.01)
 	_run_id += 1
+	flash_log.clear()
+	var best: GachaSystem.PullResult = results[0]
+	for r: GachaSystem.PullResult in results:
+		if r.data.tier > best.data.tier:
+			best = r
+	var style: SummonStyle = get_style(best.data.tier)
+	_style_name = CreatureData.tier_name(style.tier).to_lower()
 	_begin()
-	_duration = PLACEHOLDER_DURATION
+	_duration = style.duration
 	var token: int = _run_id
 	get_tree().create_timer((_duration + WATCHDOG_MARGIN) / _speed).timeout.connect(_on_watchdog.bind(token))
 	if test_stall:
 		return
-	_build_placeholder_timeline()
+	var end: float = _build_sequence(style, best, 1.0)
+	_at(end, _finish)
 
 
 ## Ends the sequence now (button, Esc, Space, click). The results UI then appears immediately.
@@ -107,6 +182,40 @@ func skip() -> void:
 		return
 	skipped.emit()
 	_finish()
+
+
+## Draws every effect once (transparent, in front of the current camera) so WebGL compiles their shaders
+## now instead of stalling the first summon. GachaUI calls this the first time the shrine menu opens.
+func warm_up() -> void:
+	if _warmed_up or _playing:
+		return
+	_warmed_up = true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_fx.global_transform = Transform3D(Basis.IDENTITY, cam.global_transform * Vector3(0, -0.5, -3.0))
+	for p: CPUParticles3D in _emitters():
+		p.amount = 4
+		p.color = Color(1, 1, 1, 0)
+		p.one_shot = true
+		p.restart()
+		p.emitting = true
+	_flash_light.light_energy = 0.002
+	_flash_light.visible = true
+	_beam_light.light_energy = 0.002
+	_beam_light.visible = true
+	_beam_mat.albedo_color.a = 0.0
+	_beam.visible = true
+	for n: int in 3:
+		await get_tree().process_frame
+	if _playing:
+		return  # play() already moved the effects home and reset them
+	_fx.transform = _fx_home
+	_reset_fx()
+
+
+func is_warmed_up() -> bool:
+	return _warmed_up
 
 
 func _input(event: InputEvent) -> void:
@@ -121,6 +230,24 @@ func _input(event: InputEvent) -> void:
 	if wants_skip:
 		get_viewport().set_input_as_handled()
 		skip()
+
+
+func _process(delta: float) -> void:
+	if not _playing:
+		set_process(false)
+		return
+	var pivot: Vector3 = _shrine.global_position if _shrine != null else global_position
+	var pos: Vector3 = pivot + (_cam_pos - pivot).rotated(Vector3.UP, deg_to_rad(_orbit))
+	_camera.global_position = pos
+	if not pos.is_equal_approx(_look):
+		_camera.look_at(_look, Vector3.UP)
+	_camera.h_offset = randf_range(-_shake, _shake)
+	_camera.v_offset = randf_range(-_shake, _shake)
+	_fx_frames += 1
+	_fx_time += delta
+	_fx_worst = maxf(_fx_worst, delta)
+	_fx_peak_particles = maxi(_fx_peak_particles, live_particles())
+	_fx_peak_lights = maxi(_fx_peak_lights, lights_on())
 
 
 # --- Begin / finish -------------------------------------------------------------
@@ -146,13 +273,27 @@ func _begin() -> void:
 	if _crystal != null:
 		_crystal_y = _crystal.position.y
 		_crystal_scale = _crystal.scale
-	if _cam_start != null:
-		_camera.global_position = _cam_start.global_position
-		_camera.look_at(_crystal_target(), Vector3.UP)
+	if _crystal_light != null:
+		_crystal_light_energy = _crystal_light.light_energy
+		_crystal_light_color = _crystal_light.light_color
+	_cam_pos = _cam_start_pos()
+	_look = _crystal_target()
+	_orbit = 0.0
+	_shake = 0.0
+	_camera.global_position = _cam_pos
+	_camera.look_at(_look, Vector3.UP)
 	_camera.make_current()
 	_overlay.visible = true
 	_flash.color.a = 0.0
+	_fx.transform = _fx_home  # a warm-up may still be running
+	_reset_fx()
+	_fx_frames = 0
+	_fx_time = 0.0
+	_fx_worst = 0.0
+	_fx_peak_particles = 0
+	_fx_peak_lights = 0
 	set_process_input(true)
+	set_process(true)
 
 
 ## Single exit. Safe to call any number of times, from any path.
@@ -161,11 +302,14 @@ func _finish() -> void:
 		return
 	_playing = false
 	set_process_input(false)
+	set_process(false)
 	for t: Tween in _tweens:
 		if t != null and t.is_valid():
 			t.kill()
 	_tweens.clear()
 	_camera.current = false
+	_camera.h_offset = 0.0
+	_camera.v_offset = 0.0
 	if is_instance_valid(_prev_camera) and _prev_camera.is_inside_tree():
 		_prev_camera.make_current()
 	elif is_instance_valid(_player) and _player.is_inside_tree():
@@ -185,10 +329,15 @@ func _finish() -> void:
 	if is_instance_valid(_crystal):
 		_crystal.position.y = _crystal_y
 		_crystal.scale = _crystal_scale
+	if is_instance_valid(_crystal_light):
+		_crystal_light.light_energy = _crystal_light_energy
+		_crystal_light.light_color = _crystal_light_color
 	for child: Node in _stage.get_children():
 		child.queue_free()
+	_reset_fx()
 	_overlay.visible = false
 	_flash.color.a = 0.0
+	_report_fx()
 	if _lock_held:
 		_lock_held = false
 		GameManager.pop_ui_lock()
@@ -202,6 +351,207 @@ func _on_watchdog(token: int) -> void:
 		else:
 			push_warning("SummonCinematic: watchdog ended a sequence that did not complete.")
 		_finish()
+
+
+func _report_fx() -> void:
+	if _fx_frames == 0:
+		return
+	last_fx_report = "SummonFX %s: %.1f s, avg %.0f fps, worst frame %.0f ms, peak particles %d, lights %d, reduced=%s" % [
+		_style_name, _fx_time, float(_fx_frames) / maxf(_fx_time, 0.001), _fx_worst * 1000.0, _fx_peak_particles,
+		_fx_peak_lights, str(FxSettings.is_reduced())]
+	print(last_fx_report)
+
+
+# --- Sequence -----------------------------------------------------------------------
+
+## Schedules one tier's build-up, flash and reveal of `result` with every time multiplied by `k`.
+## Returns the end time (timeline seconds).
+func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: float) -> float:
+	var start: Vector3 = _cam_start_pos()
+	var close: Vector3 = _cam_close_pos()
+	var crystal: Vector3 = _crystal_target()
+	var reveal_look: Vector3 = _pedestal_world() + Vector3(0, 0.8, 0)
+	var reveal_pos: Vector3 = start.lerp(close, 0.3) + Vector3(0, -0.5, 0)
+	var flash_t: float = style.flash_at * k
+	var end: float = style.duration * k
+
+	# Camera: dolly (and orbit) in during the charge, pull back for the reveal.
+	_track(0.0).tween_property(self, "_cam_pos", start.lerp(close, style.dolly_amount), style.dolly_time * k) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not is_zero_approx(style.orbit_degrees):
+		_track(0.0).tween_property(self, "_orbit", style.orbit_degrees, flash_t).set_trans(Tween.TRANS_SINE)
+	var pull_t: float = style.pullback_at * k
+	_track(pull_t).tween_property(self, "_cam_pos", reveal_pos, end - pull_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_track(pull_t).tween_property(self, "_look", reveal_look, (end - pull_t) * 0.6).set_trans(Tween.TRANS_SINE)
+	_track(pull_t).tween_property(self, "_orbit", style.orbit_degrees * 0.5, end - pull_t).set_trans(Tween.TRANS_SINE)
+
+	# Charge: particles, crystal glow, rising sound, optional sky beam.
+	_at(0.0, _start_charge.bind(style))
+	_at(0.0, AudioManager.play_sfx.bind(style.charge_sound, -2.0, 1.0))
+	if style.rising_pitch:
+		_at(flash_t * 0.4, AudioManager.play_sfx.bind(style.charge_sound, -3.0, 1.15))
+		_at(flash_t * 0.75, AudioManager.play_sfx.bind(style.charge_sound, -3.0, 1.35))
+	if _crystal_light != null:
+		var glow := _track(0.0)
+		glow.tween_property(_crystal_light, "light_color", style.color, flash_t * 0.5)
+		glow.parallel().tween_property(_crystal_light, "light_energy", _crystal_light_energy + style.light_energy * 0.5, flash_t)
+	if style.beam_at >= 0.0 and style.beam_at < style.flash_at:
+		var beam_t: float = style.beam_at * k
+		_at(beam_t, _start_beam.bind(style))
+		_track(beam_t).tween_property(_beam_mat, "albedo_color:a", 0.55, flash_t - beam_t)
+		_track(beam_t).tween_property(_beam_light, "light_energy", style.light_energy * 0.6, flash_t - beam_t)
+		if style.sky_tilt:
+			var half: float = (flash_t - beam_t) * 0.5
+			var tilt := _track(beam_t)
+			tilt.tween_property(self, "_look", crystal + Vector3(0, 3.5, 0), half).set_trans(Tween.TRANS_SINE)
+			tilt.tween_property(self, "_look", crystal, half).set_trans(Tween.TRANS_SINE)
+
+	# After the flash the beam and the crystal glow fade, so the reveal is not washed out.
+	if style.beam_at >= 0.0 and style.beam_at < style.flash_at:
+		var fade := _track(flash_t)
+		fade.tween_property(_beam_mat, "albedo_color:a", 0.0, 1.2 * k)
+		fade.parallel().tween_property(_beam_light, "light_energy", 0.0, 1.2 * k)
+		fade.tween_callback(_beam_light.set_visible.bind(false))
+		fade.tween_callback(_beam.set_visible.bind(false))
+	if _crystal_light != null:
+		_track(flash_t + 0.2 * k).tween_property(_crystal_light, "light_energy", _crystal_light_energy, 0.8 * k)
+
+	# Flash: one soft pulse (screen + light), the burst, the flash sound and an optional shake.
+	_at(flash_t, _stop_charge)
+	_flash_event(flash_t, style.color, style.flash_alpha, style.light_energy)
+	_at(flash_t, AudioManager.play_sfx.bind(style.flash_sound, 0.0, 1.0))
+	_at(flash_t, _emit_burst.bind(style))
+	if style.shake_time > 0.0:
+		var shake := _track(flash_t)
+		shake.tween_property(self, "_shake", style.shake_strength, 0.02)
+		shake.tween_property(self, "_shake", 0.0, style.shake_time * k)
+
+	# Reveal: the crystal lifts out of the way, the creature arrives on the pedestal.
+	var reveal_t: float = style.reveal_at * k
+	if _crystal != null:
+		_track(maxf(reveal_t - 0.3 * k, 0.0)).tween_property(_crystal, "position:y", _crystal_y + CRYSTAL_LIFT, 0.4 * k) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var shown := _make_reveal_object(result, style)
+	_stage.add_child(shown)
+	var final_scale: Vector3 = shown.scale
+	shown.scale = final_scale * 0.01
+	shown.position.y = -0.4
+	_at(reveal_t, AudioManager.play_sfx.bind(style.reveal_sound, 0.0, 1.0))
+	var arrive := _track(reveal_t)
+	arrive.tween_property(shown, "scale", final_scale, style.reveal_time * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	arrive.parallel().tween_property(shown, "position:y", 0.0, style.reveal_time * k).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	return end
+
+
+## Stage (b): a glowing orb in the tier colour stands in for the creature.
+func _make_reveal_object(_result: GachaSystem.PullResult, style: SummonStyle) -> Node3D:
+	var orb := MeshInstance3D.new()
+	orb.name = "PlaceholderOrb"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.35
+	sphere.height = 0.7
+	orb.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = style.color
+	mat.emission_enabled = true
+	mat.emission = style.color
+	mat.emission_energy_multiplier = 1.5
+	orb.material_override = mat
+	var root := Node3D.new()
+	root.name = "Reveal"
+	orb.position.y = 0.6
+	root.add_child(orb)
+	return root
+
+
+## One flash: a single soft pulse of the screen overlay and the flash light together. Skipped when it would
+## come less than MIN_FLASH_GAP after the previous one, so flashes never exceed ~3 per second.
+func _flash_event(at: float, color: Color, alpha: float, energy: float) -> void:
+	if not flash_log.is_empty() and at - flash_log.back() < MIN_FLASH_GAP:
+		return
+	flash_log.append(at)
+	var tint: Color = color.lerp(Color.WHITE, 0.5)
+	var screen := _track(at)
+	screen.tween_callback(_set_flash_color.bind(tint))
+	screen.tween_property(_flash, "color:a", alpha, 0.08)
+	screen.tween_property(_flash, "color:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var light := _track(at)
+	light.tween_callback(_show_flash_light.bind(color))
+	light.tween_property(_flash_light, "light_energy", energy, 0.08)
+	light.tween_property(_flash_light, "light_energy", 0.0, 0.35)
+	light.tween_callback(_flash_light.set_visible.bind(false))
+
+
+func _set_flash_color(tint: Color) -> void:
+	_flash.color = Color(tint.r, tint.g, tint.b, _flash.color.a)
+
+
+func _show_flash_light(color: Color) -> void:
+	_flash_light.light_color = color
+	_flash_light.light_energy = 0.0
+	_flash_light.visible = true
+
+
+# --- Effects ------------------------------------------------------------------------
+
+func _start_charge(style: SummonStyle) -> void:
+	_emit(_motes, style.motes, style.color, false)
+	_emit(_ring, style.ring, style.color, false)
+	_emit(_vortex, style.vortex, style.color, false)
+
+
+func _stop_charge() -> void:
+	for p: CPUParticles3D in [_motes, _ring, _vortex, _beam_motes]:
+		if p.emitting:
+			p.emitting = false
+			_particle_until[p] = Time.get_ticks_msec() / 1000.0 + p.lifetime / _speed
+
+
+func _start_beam(style: SummonStyle) -> void:
+	_beam_mat.albedo_color = Color(style.color.r, style.color.g, style.color.b, 0.0)
+	_beam.visible = true
+	_beam_light.light_color = style.color
+	_beam_light.light_energy = 0.0
+	_beam_light.visible = true
+	_emit(_beam_motes, style.beam_motes, style.color.lerp(Color.WHITE, 0.4), false)
+
+
+func _emit_burst(style: SummonStyle) -> void:
+	_emit(_burst, style.burst, style.color.lerp(Color.WHITE, 0.3), true)
+
+
+## Starts `p` with `amount` particles (0 = stays off). One-shot bursts expire after their lifetime.
+func _emit(p: CPUParticles3D, amount: int, color: Color, one_shot: bool) -> void:
+	if amount <= 0:
+		return
+	p.amount = amount
+	p.color = color
+	p.one_shot = one_shot
+	p.speed_scale = _speed
+	p.restart()
+	p.emitting = true
+	_particle_until[p] = Time.get_ticks_msec() / 1000.0 + p.lifetime / _speed if one_shot else INF
+
+
+## Everything off and invisible: particles cleared, lights and beam hidden.
+func _reset_fx() -> void:
+	for p: CPUParticles3D in _emitters():
+		p.emitting = false
+		if p.is_inside_tree():
+			p.restart()  # clears live particles (needs the tree)
+			p.emitting = false
+		p.speed_scale = 1.0
+	_particle_until.clear()
+	_flash_light.visible = false
+	_flash_light.light_energy = 0.0
+	_beam_light.visible = false
+	_beam_light.light_energy = 0.0
+	_beam.visible = false
+	_beam_mat.albedo_color.a = 0.0
+
+
+func _emitters() -> Array[CPUParticles3D]:
+	return [_motes, _ring, _vortex, _burst, _beam_motes]
 
 
 # --- Timeline helpers -------------------------------------------------------------
@@ -221,18 +571,6 @@ func _at(at: float, callable: Callable) -> void:
 	_track(at).tween_callback(callable)
 
 
-## Moves the camera from `from` to `to` (world positions) over `duration`, always looking at `target`.
-func _camera_move(at: float, duration: float, from: Vector3, to: Vector3, target: Vector3) -> void:
-	_track(at).tween_method(_camera_step.bind(from, to, target), 0.0, 1.0, duration) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _camera_step(t: float, from: Vector3, to: Vector3, target: Vector3) -> void:
-	_camera.global_position = from.lerp(to, t)
-	if not _camera.global_position.is_equal_approx(target):
-		_camera.look_at(target, Vector3.UP)
-
-
 func _crystal_target() -> Vector3:
 	return _crystal.global_position if _crystal != null else global_position + Vector3(0, 2.3, 0)
 
@@ -241,34 +579,178 @@ func _pedestal_world() -> Vector3:
 	return _pedestal.global_position if _pedestal != null else global_position + Vector3(0, 0.5, 0)
 
 
-# --- Stage (a): placeholder sequence ----------------------------------------------
-
-func _build_placeholder_timeline() -> void:
-	var start: Vector3 = _cam_start.global_position if _cam_start != null else global_position + Vector3(0, 2.4, 6)
-	var close: Vector3 = _cam_close.global_position if _cam_close != null else global_position + Vector3(0, 2.5, 3.4)
-	var reveal_target: Vector3 = _pedestal_world() + Vector3(0, 0.6, 0)
-	_camera_move(0.0, 0.8, start, start.lerp(close, 0.5), _crystal_target())
-	var orb := MeshInstance3D.new()
-	orb.name = "PlaceholderOrb"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.35
-	sphere.height = 0.7
-	orb.mesh = sphere
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.8, 0.6, 1.0)
-	mat.emission_enabled = true
-	mat.emission = Color(0.8, 0.6, 1.0)
-	mat.emission_energy_multiplier = 1.5
-	orb.material_override = mat
-	orb.position = Vector3(0, 0.6, 0)
-	orb.scale = Vector3.ONE * 0.01
-	_stage.add_child(orb)
-	_track(0.9).tween_property(orb, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_camera_move(1.2, 0.7, start.lerp(close, 0.5), start.lerp(close, 0.25), reveal_target)
-	_at(PLACEHOLDER_DURATION, _finish)
+func _cam_start_pos() -> Vector3:
+	return _cam_start.global_position if _cam_start != null else global_position + Vector3(0, 2.4, 6.0)
 
 
-# --- Overlay ------------------------------------------------------------------------
+func _cam_close_pos() -> Vector3:
+	return _cam_close.global_position if _cam_close != null else global_position + Vector3(0, 2.4, 4.2)
+
+
+func _load_style(tier: CreatureData.Tier) -> SummonStyle:
+	var path: String = STYLE_DIR + CreatureData.tier_name(tier).to_lower() + ".tres"
+	var style := load(path) as SummonStyle if ResourceLoader.exists(path) else null
+	if style == null:
+		style = SummonStyle.new()
+		style.tier = tier
+		style.color = CreatureData.tier_color(tier)
+	return style
+
+
+# --- Building -------------------------------------------------------------------------
+
+func _build_fx() -> void:
+	_fx = Node3D.new()
+	_fx.name = "Fx"
+	add_child(_fx)
+	_fx_home = _fx.transform
+	var crystal_local := Vector3(0, 2.3, 0)
+	var pedestal_local: Vector3 = _stage.position
+
+	_flash_light = OmniLight3D.new()
+	_flash_light.name = "FlashLight"
+	_flash_light.position = pedestal_local + Vector3(0, 1.5, 1.2)
+	_flash_light.omni_range = 7.0
+	_fx.add_child(_flash_light)
+	_beam_light = OmniLight3D.new()
+	_beam_light.name = "BeamLight"
+	_beam_light.position = pedestal_local + Vector3(0, 3.0, 0)
+	_beam_light.omni_range = 8.0
+	_fx.add_child(_beam_light)
+
+	_beam = MeshInstance3D.new()
+	_beam.name = "Beam"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.7
+	cyl.bottom_radius = 0.45
+	cyl.height = 40.0
+	cyl.radial_segments = 16
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	_beam.mesh = cyl
+	_beam_mat = StandardMaterial3D.new()
+	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_beam_mat.albedo_color = Color(1, 0.8, 0.3, 0.0)
+	_beam.material_override = _beam_mat
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam.position = pedestal_local + Vector3(0, 20.0, 0)
+	_fx.add_child(_beam)
+
+	var soft := _particle_material()
+	_motes = _make_emitter("ChargeMotes", 0.8, soft)
+	_motes.position = crystal_local
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_motes.emission_sphere_radius = 2.2
+	_motes.radial_accel_min = -9.0
+	_motes.radial_accel_max = -7.0
+	_motes.gravity = Vector3.ZERO
+
+	_ring = _make_emitter("Ring", 1.0, soft)
+	_ring.position = pedestal_local + Vector3(0, 0.1, 0)
+	_ring.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_ring.emission_ring_axis = Vector3.UP
+	_ring.emission_ring_radius = 1.3
+	_ring.emission_ring_inner_radius = 1.15
+	_ring.emission_ring_height = 0.05
+	_ring.direction = Vector3.UP
+	_ring.spread = 5.0
+	_ring.initial_velocity_min = 0.8
+	_ring.initial_velocity_max = 1.4
+	_ring.gravity = Vector3.ZERO
+
+	_vortex = _make_emitter("Vortex", 1.4, soft)
+	_vortex.position = pedestal_local + Vector3(0, 0.2, 0)
+	_vortex.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_vortex.emission_ring_axis = Vector3.UP
+	_vortex.emission_ring_radius = 1.6
+	_vortex.emission_ring_inner_radius = 1.2
+	_vortex.emission_ring_height = 0.1
+	_vortex.direction = Vector3.UP
+	_vortex.spread = 10.0
+	_vortex.initial_velocity_min = 0.3
+	_vortex.initial_velocity_max = 0.6
+	_vortex.tangential_accel_min = 5.0
+	_vortex.tangential_accel_max = 7.0
+	_vortex.radial_accel_min = -2.2
+	_vortex.radial_accel_max = -1.6
+	_vortex.gravity = Vector3(0, 1.4, 0)
+
+	_burst = _make_emitter("Burst", 1.0, soft)
+	_burst.position = pedestal_local + Vector3(0, 0.8, 0)
+	_burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_burst.emission_sphere_radius = 0.3
+	_burst.explosiveness = 1.0
+	_burst.direction = Vector3.UP
+	_burst.spread = 180.0
+	_burst.initial_velocity_min = 2.5
+	_burst.initial_velocity_max = 4.5
+	_burst.gravity = Vector3(0, -3.0, 0)
+	_burst.damping_min = 1.5
+	_burst.damping_max = 2.5
+
+	_beam_motes = _make_emitter("BeamMotes", 1.6, soft)
+	_beam_motes.position = pedestal_local + Vector3(0, 5.0, 0)
+	_beam_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_beam_motes.emission_box_extents = Vector3(0.35, 4.0, 0.35)
+	_beam_motes.direction = Vector3.DOWN
+	_beam_motes.spread = 5.0
+	_beam_motes.initial_velocity_min = 2.0
+	_beam_motes.initial_velocity_max = 3.5
+	_beam_motes.gravity = Vector3.ZERO
+	_reset_fx()
+
+
+func _make_emitter(emitter_name: String, lifetime: float, mat: StandardMaterial3D) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = emitter_name
+	p.amount = 1
+	p.lifetime = lifetime
+	p.emitting = false
+	p.local_coords = false
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.14, 0.14)
+	quad.material = mat
+	p.mesh = quad
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.3
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.2))
+	p.scale_amount_curve = shrink
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.7, Color.WHITE)
+	p.color_ramp = fade
+	_fx.add_child(p)
+	return p
+
+
+## Soft round glow, tinted per particle by the emitter colour.
+func _particle_material() -> StandardMaterial3D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.35, Color(1, 1, 1, 0.8))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 32
+	tex.height = 32
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = tex
+	return m
+
 
 func _build_overlay() -> void:
 	_overlay = CanvasLayer.new()

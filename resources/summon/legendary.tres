@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SummonStyle" format=3]
+
+[ext_resource type="Script" path="res://resources/summon_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+tier = 3
+duration = 7.0
+color = Color(1, 0.78, 0.22, 1)
+flash_at = 3.2
+reveal_at = 3.6
+reveal_time = 1.2
+pullback_at = 4.8
+title_at = 5.0
+beam_at = 2.2
+dolly_time = 2.5
+dolly_amount = 1.0
+orbit_degrees = 15.0
+sky_tilt = true
+shake_time = 0.3
+shake_strength = 0.06
+flash_alpha = 0.7
+light_energy = 6.0
+motes = 0
+vortex = 50
+burst = 70
+beam_motes = 20
+rising_pitch = true
+reduced_duration = 3.5
+flash_sound = &"summon_flash_legendary"
+reveal_sound = &"reveal_legendary"
