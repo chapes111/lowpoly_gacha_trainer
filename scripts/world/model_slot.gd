@@ -57,12 +57,34 @@ func _ready() -> void:
 	model.position = Vector3(0.0, y_offset, 0.0) + offset
 	model.rotation.y = yaw
 	add_child(model)
+	bind_skins(model)
 
 	var parent_node := get_parent()
 	for placeholder_name: String in placeholder_names:
 		var placeholder := parent_node.get_node_or_null(placeholder_name)
 		if placeholder != null:
 			placeholder.queue_free()
+
+
+## Some glTF imports (Godot 4.7, Quaternius characters) leave a skinned mesh's `skeleton` path empty:
+## the bones animate but the mesh stays in its rest (T) pose. Point each such mesh at its nearest
+## Skeleton3D ancestor. Returns how many meshes were fixed.
+static func bind_skins(root: Node) -> int:
+	var fixed: int = 0
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.skin == null or mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+			continue
+		var up: String = ".."
+		var ancestor: Node = mi.get_parent()
+		while ancestor != null and ancestor != root.get_parent():
+			if ancestor is Skeleton3D:
+				mi.skeleton = NodePath(up)
+				fixed += 1
+				break
+			ancestor = ancestor.get_parent()
+			up += "/.."
+	return fixed
 
 
 static func _get_entry(id: StringName) -> Variant:

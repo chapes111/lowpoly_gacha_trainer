@@ -327,6 +327,10 @@ func _test_scene_ui() -> void:
 	_check(battle._player_view.has_model() and battle._enemy_view.has_model(), "battle shows both creature models")
 	var p_anim := battle._player_view._anim
 	_check(p_anim != null and p_anim.is_playing(), "battle creature model animates (%s)" % (p_anim.current_animation if p_anim else "none"))
+	await _frames(20)
+	_check(_skins_bound(battle._player_view._model) and _skins_bound(battle._enemy_view._model),
+		"battle creature meshes are attached to their skeletons (no T-pose)")
+	_check(_bones_posed(battle._player_view._model), "battle creature animation moves the bones")
 	_check(battle._player_view._model.rotation.y > 0.0 and battle._enemy_view._model.rotation.y < 0.0, "creature models turn towards each other")
 	await _seconds(2.0)
 	var guard: int = 0
@@ -564,6 +568,9 @@ func _test_models() -> void:
 		_check(h > 1.6 and h < 2.4, "player model height %.2f m fits the 1.8 m capsule" % h)
 		var anim := main.get_node("Player").get("_anim") as AnimationPlayer
 		_check(anim != null and anim.is_playing(), "player model animates (%s)" % (anim.current_animation if anim else "none"))
+		await _frames(20)
+		_check(_skins_bound(player_slot.get_child(0)), "player mesh is attached to its skeleton (no T-pose)")
+		_check(_bones_posed(player_slot.get_child(0)), "player animation moves the bones away from the rest pose")
 	var missing: Array[String] = []
 	for data: CreatureData in CreatureDB.get_all_creatures():
 		var inst: Node = data.model_scene.instantiate() if data.model_scene != null else null
@@ -587,6 +594,33 @@ func _test_models() -> void:
 	view.queue_free()
 	main.queue_free()
 	await _frames(2)
+
+
+## Every skinned mesh under `root` points at a Skeleton3D (else it renders in its rest/T pose).
+func _skins_bound(root: Node) -> bool:
+	var any: bool = false
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.skin == null:
+			continue
+		any = true
+		if not (mi.get_node_or_null(mi.skeleton) is Skeleton3D):
+			return false
+	return any
+
+
+## The first Skeleton3D under `root` has bones posed away from their rest transforms.
+func _bones_posed(root: Node) -> bool:
+	var skel: Skeleton3D = null
+	for node: Node in root.find_children("*", "Skeleton3D", true, false):
+		skel = node as Skeleton3D
+		break
+	if skel == null:
+		return false
+	for b: int in skel.get_bone_count():
+		if not skel.get_bone_pose(b).is_equal_approx(skel.get_bone_rest(b)):
+			return true
+	return false
 
 
 func _world_aabb(n: Node) -> AABB:
