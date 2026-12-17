@@ -3,7 +3,7 @@
 Paste feedback here after each play session, then ask Claude to turn the top items into the next iteration.
 
 ## Test checklist
-Ticked items are covered by `tests/smoke_test.tscn`; the rest need a real window.
+Slots, shrine and battle are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
 - [x] Slots: spin at every bet, win/loss messages, tokens update, can't close mid-spin
 - [x] Shrine: x1 and x10 pulls, pity bar, pity guarantee (debug: set pity 49), duplicates +5%
