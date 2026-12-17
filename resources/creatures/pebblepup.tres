@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CreatureData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+[ext_resource type="PackedScene" path="res://assets/models/monsters/Goleling.gltf" id="2_model"]
 
 [resource]
 script = ExtResource("1_cd")
+model_scene = ExtResource("2_model")
 id = &"pebblepup"
 display_name = "Pebblepup"
 tier = 0

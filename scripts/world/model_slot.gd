@@ -7,7 +7,9 @@ extends Node3D
 ## removed. If not, nothing happens and the primitives stay - so the game always runs.
 ##
 ## Manifest entry: either a path string, or
-##   {"path": "res://assets/models/x.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0}
+##   {"path": "res://assets/models/x.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0,
+##    "offset": [0.0, 0.0, 0.0]}
+## `offset` (optional) shifts an off-centre model pivot; it is added after scaling, in slot space.
 
 const MANIFEST_PATH: String = "res://assets/asset_manifest.json"
 
@@ -28,6 +30,7 @@ func _ready() -> void:
 	var scale_factor: float = 1.0
 	var y_offset: float = 0.0
 	var yaw: float = 0.0
+	var offset: Vector3 = Vector3.ZERO
 	if entry is String:
 		path = entry
 	elif entry is Dictionary:
@@ -36,6 +39,9 @@ func _ready() -> void:
 		scale_factor = float(d.get("scale", 1.0))
 		y_offset = float(d.get("y_offset", 0.0))
 		yaw = deg_to_rad(float(d.get("yaw_degrees", 0.0)))
+		var o: Variant = d.get("offset")
+		if o is Array and (o as Array).size() == 3:
+			offset = Vector3(float(o[0]), float(o[1]), float(o[2]))
 
 	if path == "" or not ResourceLoader.exists(path):
 		print_verbose("ModelSlot[%s]: '%s' not found, keeping placeholder." % [asset_id, path])
@@ -48,7 +54,7 @@ func _ready() -> void:
 		return
 
 	model.scale = Vector3.ONE * scale_factor
-	model.position = Vector3(0.0, y_offset, 0.0)
+	model.position = Vector3(0.0, y_offset, 0.0) + offset
 	model.rotation.y = yaw
 	add_child(model)
 

@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_gacha()
 	_test_battles()
 	_test_save_load()
+	await _test_models()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -336,6 +337,76 @@ func _test_scene_ui() -> void:
 
 	main.queue_free()
 	await _frames(2)
+
+
+# --- Models (assets/asset_manifest.json) -------------------------------------
+
+func _test_models() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var stats: Dictionary = {}
+	for node: Node in main.find_children("*", "ModelSlot", true, false):
+		var slot := node as ModelSlot
+		var id := String(slot.asset_id)
+		var entry: Variant = ModelSlot._get_entry(slot.asset_id)
+		var path: String = entry if entry is String else (String((entry as Dictionary).get("path", "")) if entry is Dictionary else "")
+		if path == "" or not ResourceLoader.exists(path):
+			continue  # no model for this id: placeholder stays by design
+		var st: Dictionary = stats.get(id, {"n": 0, "loaded": 0, "left": 0, "gap_lo": INF, "gap_hi": -INF, "off": 0.0})
+		st.n += 1
+		for ph_name: String in slot.placeholder_names:
+			var ph := slot.get_parent().get_node_or_null(ph_name)
+			if ph != null and not ph.is_queued_for_deletion():
+				st.left += 1
+		if slot.get_child_count() > 0:
+			st.loaded += 1
+			var box := _world_aabb(slot.get_child(0))
+			# The player sits mid-air before physics runs; measure it relative to its own origin.
+			var ground: float = slot.global_position.y if id == "player" else 0.0
+			st.gap_lo = minf(st.gap_lo, box.position.y - ground)
+			st.gap_hi = maxf(st.gap_hi, box.position.y - ground)
+			var c := box.get_center()
+			st.off = maxf(st.off, Vector2(c.x - slot.global_position.x, c.z - slot.global_position.z).length())
+		stats[id] = st
+	for id: String in stats:
+		var st: Dictionary = stats[id]
+		print("      %-13s x%-3d ground gap [%.2f, %.2f] m, max off-centre %.2f m" % [id, st.n, st.gap_lo, st.gap_hi, st.off])
+		_check(st.loaded == st.n and st.left == 0, "model '%s' loaded in all %d slots, placeholders removed" % [id, st.n])
+		# Banners hang 2.2 m up a pole; everything else must touch the ground (within 15 cm).
+		var expect: float = 2.2 if id == "banner" else 0.0
+		_check(absf(st.gap_lo - expect) < 0.15 and absf(st.gap_hi - expect) < 0.15, "model '%s' sits at the right height" % id)
+	var player_slot := main.get_node("Player/ModelPivot/ModelSlot")
+	if player_slot.get_child_count() > 0:
+		var h: float = _world_aabb(player_slot.get_child(0)).size.y
+		_check(h > 1.6 and h < 2.4, "player model height %.2f m fits the 1.8 m capsule" % h)
+		var anim := main.get_node("Player").get("_anim") as AnimationPlayer
+		_check(anim != null and anim.is_playing(), "player model animates (%s)" % (anim.current_animation if anim else "none"))
+	var missing: Array[String] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		var inst: Node = data.model_scene.instantiate() if data.model_scene != null else null
+		if inst == null:
+			missing.append(String(data.id))
+		else:
+			inst.free()
+	_check(missing.is_empty(), "every creature has a model_scene %s" % str(missing))
+	main.queue_free()
+	await _frames(2)
+
+
+func _world_aabb(n: Node) -> AABB:
+	var acc := AABB()
+	var has := false
+	var nodes: Array[Node] = [n]
+	nodes.append_array(n.find_children("*", "MeshInstance3D", true, false))
+	for m: Node in nodes:
+		var mi := m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var b := mi.global_transform * mi.get_aabb()
+		acc = acc.merge(b) if has else b
+		has = true
+	return acc
 
 
 func _cleanup() -> void:

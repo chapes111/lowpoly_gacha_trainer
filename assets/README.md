@@ -8,9 +8,28 @@ Delete the file (or its manifest entry) and the placeholders come back.
 "tree": {"path": "res://assets/models/tree.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0}
 ```
 If a model faces the wrong way, change `yaw_degrees` (try 180). If it floats or sinks, change `y_offset`.
+`offset` (optional `[x, y, z]`) recentres a model whose pivot is not in the middle (banner, wagon, cart stall).
 
-Current asset ids: `player`, `tree`, `slot_machine`, `gacha_shrine`. To add more, put a `ModelSlot` node
-(scripts/world/model_slot.gd) in a scene, set its `asset_id`, and list the sibling placeholder node names.
+Models face +Z in their slot. The player is the exception: its forward is -Z, so `player` uses yaw 180.
+
+## What is in assets/models/ (all CC0, about 17 MB)
+| Folder | Pack | Used for (asset ids) |
+|---|---|---|
+| `characters/` | Quaternius Ultimate Animated Character Pack | `player` (Elf; Idle/Run/Jump played by PlayerController) |
+| `props/` | Quaternius Fantasy Props MegaKit | `barrel`, `crate`, `banner`, `table`, `stool`, `bench`, `stall`, `stall_cart` |
+| `village/` | Quaternius Medieval Village MegaKit | `wagon`, `fence` |
+| `nature/` | Kenney Nature Kit | `tree`, `tree_alt`, `rock`, `log_stack`, `bush`, `flower_red/yellow/purple`, `mushrooms` |
+| `monsters/` | Quaternius Ultimate Monsters | `model_scene` of all 15 creatures (not drawn in battle yet) |
+
+Textures in `props/` and `village/` were downscaled from 2048 to 1024 px to keep the web build small.
+`slot_machine` and `gacha_shrine` still point at files that do not exist, so they keep their primitives.
+
+Where the slots are: `tools/generate_world.py` writes them into `scenes/main.tscn` (`model_slot`, `solid_prop`,
+`decor`, `village_dressing`). Edit it and run `python3 tools/generate_world.py`. The smoke test
+(`godot --headless res://tests/smoke_test.tscn`) checks every manifest model loads, replaces its placeholder,
+and touches the ground.
+
+Credits (not required by CC0, but appreciated): Quaternius (quaternius.com) and Kenney (kenney.nl).
 
 ## Free (CC0 / permissive) sources that fit a fantasy low-poly look
 Check each pack's license page before use. Names below are what I know of; availability can change.

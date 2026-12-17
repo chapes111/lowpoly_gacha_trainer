@@ -52,6 +52,13 @@ def xform_s(x, y, z, s):
     return "Transform3D(%s, 0, 0, 0, %s, 0, 0, 0, %s, %s, %s, %s)" % (f(s), f(s), f(s), f(x), f(y), f(z))
 
 
+def xform_rys(x, y, z, yaw_deg=0.0, s=1.0):
+    """Transform rotated yaw_deg about +Y and uniformly scaled (rows of the basis)."""
+    c, n = math.cos(math.radians(yaw_deg)) * s, math.sin(math.radians(yaw_deg)) * s
+    return "Transform3D(%s, 0, %s, 0, %s, 0, %s, 0, %s, %s, %s, %s)" % (
+        f(round(c, 6)), f(round(n, 6)), f(s), f(round(-n, 6)), f(round(c, 6)), f(x), f(y), f(z))
+
+
 def join(parent, name):
     return name if parent == "." else "%s/%s" % (parent, name)
 
@@ -164,6 +171,17 @@ class SceneBuilder:
             "font_size": str(size_px),
             "outline_size": "12"})
 
+    # --- model slots (assets/asset_manifest.json) ---
+    def model_slot(self, parent, asset_id, placeholders=(), pos=(0, 0, 0), yaw=0.0, scale=1.0, name="ModelSlot"):
+        props = {
+            "transform": xform_rys(pos[0], pos[1], pos[2], yaw, scale),
+            "script": 'ExtResource("%s")' % self.slot_res,
+            "asset_id": '&"%s"' % asset_id,
+        }
+        if placeholders:
+            props["placeholder_names"] = "PackedStringArray(%s)" % ", ".join('"%s"' % n for n in placeholders)
+        self.node(name, "Node3D", parent, props)
+
     def render(self):
         total = len(self.ext) + len(self.subs) + 1
         out = ["[gd_scene load_steps=%d format=3]\n" % total]
@@ -199,14 +217,17 @@ def banner(s, name, parent, x, z, cloth=CRIMSON):
     s.box("Cloth", p, (0, 3.0, 0.04), (0.95, 1.8, 0.04), cloth)
     s.box("Trim", p, (0, 3.85, 0.06), (0.95, 0.12, 0.05), GOLD)
     s.prism("Tip", p, (0, 2.0, 0.04), (0.95, 0.5, 0.04), cloth)
+    s.model_slot(p, "banner", ("Crossbar", "Cloth", "Trim", "Tip"), (0, 3.36, 0.04))
 
 
 def barrel(s, name, parent, x, z):
     s.solid_cyl(name, parent, (x, 0.45, z), 0.36, 0.4, 0.9, TIMBER, 8)
+    s.model_slot(join(parent, name), "barrel", ("Mesh",), (0, -0.45, 0))
 
 
 def crate(s, name, parent, x, z):
     s.solid_box(name, parent, (x, 0.45, z), (0.9, 0.9, 0.9), (0.55, 0.4, 0.22))
+    s.model_slot(join(parent, name), "crate", ("Mesh",), (0, -0.45, 0))
 
 
 def fence(s, prefix, parent, x0, x1, z, step=2.0):
@@ -215,6 +236,9 @@ def fence(s, prefix, parent, x0, x1, z, step=2.0):
         s.cyl("%sPost%d" % (prefix, i), parent, (x0 + i * step, 0.55, z), 0.07, 0.09, 1.1, TIMBER, 6)
     s.box("%sRailLow" % prefix, parent, ((x0 + x1) / 2, 0.45, z), (x1 - x0, 0.1, 0.08), TIMBER)
     s.box("%sRailHigh" % prefix, parent, ((x0 + x1) / 2, 0.85, z), (x1 - x0, 0.1, 0.08), TIMBER)
+    parts = ["%sPost%d" % (prefix, i) for i in range(n + 1)] + ["%sRailLow" % prefix, "%sRailHigh" % prefix]
+    for i in range(n):
+        s.model_slot(parent, "fence", parts, (x0 + (i + 0.5) * step, 0, z), name="%sSeg%d" % (prefix, i))
 
 
 def rock(s, name, parent, x, z, r):
@@ -224,6 +248,63 @@ def rock(s, name, parent, x, z, r):
     s._mesh_node("Mesh", path, (0, 0, 0), mesh, STONE)
     shape = s.sub("SphereShape3D", {"radius": f(r * 0.85)})
     s.node("CollisionShape3D", "CollisionShape3D", path, {"shape": 'SubResource("%s")' % shape})
+    s.model_slot(path, "rock", ("Mesh",), (0, -r * 0.35, 0), yaw=(x * 37 + z * 53) % 360, scale=r)
+
+
+def solid_prop(s, name, parent, x, z, yaw, asset_id, size, col):
+    """Box collider + box placeholder, replaced visually by a manifest model."""
+    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, size[1] / 2.0, z, yaw)})
+    path = join(parent, name)
+    s._mesh_node("Mesh", path, (0, 0, 0), s.sub("BoxMesh", {"size": vec3(*size)}), col)
+    s.node("CollisionShape3D", "CollisionShape3D", path, {
+        "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": vec3(*size)})})
+    s.model_slot(path, asset_id, ("Mesh",), (0, -size[1] / 2.0, 0))
+
+
+def decor(s, name, parent, x, z, asset_id, yaw=0.0, scale=1.0):
+    """Purely decorative model (no collider, no placeholder): absent file = nothing drawn."""
+    s.model_slot(parent, asset_id, (), (x, 0, z), yaw, scale, name=name)
+
+
+def village_dressing(s):
+    """Extra props that only exist as manifest models (warm village look)."""
+    rng = random.Random(77)  # separate stream so the original layout never shifts
+    t = "Town/Tavern"
+    # Tavern: long tables with stools instead of the round placeholder tables.
+    for i, (x, z) in enumerate([(-12.5, -8.5), (-12.5, -12.5), (-8.5, -8)]):
+        solid_prop(s, "Table%d" % i, t, x, z, 0, "table", (2.8, 0.8, 1.1), TIMBER)
+        for j, (dx, dz) in enumerate([(-0.7, -0.85), (0.7, -0.85), (-0.7, 0.85), (0.7, 0.85)]):
+            decor(s, "Stool%d_%d" % (i, j), t, x + dx, z + dz, "stool", rng.uniform(0, 90))
+    # Market stalls on the south edge of the plaza, facing north into it.
+    solid_prop(s, "MarketStallW", "Town", -9.5, 18, 180, "stall_cart", (3.0, 2.6, 1.05), TIMBER)
+    solid_prop(s, "MarketStallE", "Town", 9.5, 18, 180, "stall", (1.85, 2.6, 0.95), TIMBER)
+    # Benches around the fountain, a wagon by the tavern, firewood by two houses.
+    solid_prop(s, "BenchW", "Town", -5, 3, 90, "bench", (2.7, 0.5, 0.5), TIMBER)
+    solid_prop(s, "BenchE", "Town", 5, 3, 90, "bench", (2.7, 0.5, 0.5), TIMBER)
+    solid_prop(s, "Wagon", "Town", -2.5, -11, 0, "wagon", (1.9, 1.5, 4.0), TIMBER)
+    solid_prop(s, "LogStackA", "Town", 10.9, -17, 0, "log_stack", (1.25, 1.05, 2.1), TIMBER)
+    solid_prop(s, "LogStackC", "Town", -25.9, 9, 0, "log_stack", (1.25, 1.05, 2.1), TIMBER)
+    # Flower beds and bushes along the house fronts.
+    fronts = [  # (x centre, front z, half width, door half width)
+        (7, -14, 3, 0.6), (17, -10, 2.5, 0.6), (-22, 11.5, 3, 0.6), (-20, 20.5, 2.5, 0.6)]
+    k = 0
+    for cx, fz, hw, door in fronts:
+        for side in (-1, 1):
+            decor(s, "Bush%d" % k, "Town", cx + side * (hw + 0.5), fz + 0.5, "bush", rng.uniform(0, 360))
+            k += 1
+            x = cx + side * (door + 0.4)
+            while abs(x - cx) < hw - 0.2:
+                kind = rng.choice(("flower_red", "flower_yellow", "flower_purple"))
+                decor(s, "Flower%d" % k, "Town", x, fz + 0.45 + rng.uniform(-0.1, 0.1), kind, rng.uniform(0, 360))
+                k += 1
+                x += side * rng.uniform(0.45, 0.7)
+
+
+def tree_variant(s, tree_path, index):
+    """Every third tree uses the alternative tree model (overrides the instanced ModelSlot)."""
+    if index % 3 == 2:
+        s.node("ModelSlot", None, tree_path, {"asset_id": '&"tree_alt"'})
+        s.nodes[-1] = s.nodes[-1].replace("]\n", ' index="1"]\n', 1)
 
 
 def house(s, name, parent, x, z, w, h, d, wall, roof):
@@ -297,6 +378,7 @@ def build():
     r_shrine = s.ext_resource("PackedScene", "res://scenes/interactables/gacha_shrine.tscn")
     r_grass = s.ext_resource("PackedScene", "res://scenes/world/tall_grass_zone.tscn")
     r_tree = s.ext_resource("PackedScene", "res://scenes/props/lowpoly_tree.tscn")
+    s.slot_res = s.ext_resource("Script", "res://scripts/world/model_slot.gd")
     rng = random.Random(11)
 
     # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
@@ -369,8 +451,6 @@ def build():
     s.box("SignBoard", t, (-10, 4.9, -4.55), (4.2, 1.0, 0.15), GOLD)
     s.label3d("SignText", t, (-10, 4.9, -4.42), "THE GILDED GOBLIN", 56, (0.2, 0.08, 0.02), 0.011)
     s.solid_box("BarCounter", t, (-6.6, 0.6, -13), (1, 1.2, 6), TIMBER)
-    for i, pos in enumerate([(-12.5, -8.5), (-12.5, -12.5), (-8.5, -8)]):
-        s.solid_cyl("Table%d" % i, t, (pos[0], 0.45, pos[1]), 0.9, 0.7, 0.9, TIMBER, 8)
     for i, pos in enumerate([(-6.2, -17.6), (-5.9, -16.7), (-13.6, -6.2)]):
         barrel(s, "Barrel%d" % i, t, pos[0], pos[1])
     s.omni("LightA", t, (-10, 3.3, -9), (1.0, 0.72, 0.42), 1.4, 9.0)
@@ -397,6 +477,8 @@ def build():
     house(s, "HouseC", "Town", -22, 9, 6, 3.4, 5, PLASTER, ROOF_RED)
     house(s, "HouseD", "Town", -20, 18, 5, 3.2, 5, PLASTER, ROOF_THATCH)
     windmill(s, "Town", -24, -26, r_spin)
+
+    village_dressing(s)
 
     # Lamp posts
     for i, (x, z) in enumerate([(-6, 14), (6, 14), (-14, 6), (14, 6)]):
@@ -432,6 +514,7 @@ def build():
             continue
         sc = rng.uniform(0.9, 1.3)
         s.node("TownTree%d" % placed, None, "Town", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        tree_variant(s, "Town/TownTree%d" % placed, placed)
         placed += 1
 
     # Wild zone ---------------------------------------------------------------
@@ -461,6 +544,9 @@ def build():
             continue
         sc = rng.uniform(0.85, 1.6)
         s.node("WildTree%d" % placed, None, "WildZone", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        tree_variant(s, "WildZone/WildTree%d" % placed, placed)
+        if placed % 3 == 0:
+            decor(s, "Mushrooms%d" % placed, "WildZone", x + 1.1 * sc, z + 0.7, "mushrooms", (x * 31) % 360)
         placed += 1
 
     placed = attempts = 0

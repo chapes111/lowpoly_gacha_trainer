@@ -18,6 +18,9 @@ var spawn_position: Vector3 = Vector3(0.0, 1.0, 10.0)
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _nearby: Array[Interactable] = []
 var _current: Interactable = null
+## AnimationPlayer of the imported model (null while the placeholder capsule is shown).
+var _anim: AnimationPlayer = null
+var _anim_state: StringName = &""
 
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _model_pivot: Node3D = $ModelPivot
@@ -27,6 +30,7 @@ var _current: Interactable = null
 func _ready() -> void:
 	_sensor.area_entered.connect(_on_sensor_area_entered)
 	_sensor.area_exited.connect(_on_sensor_area_exited)
+	_setup_animations()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -57,6 +61,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_facing(move_dir, delta)
 	move_and_slide()
+	_update_animation()
 
 	if global_position.y < fall_respawn_y:
 		respawn()
@@ -66,6 +71,38 @@ func _physics_process(delta: float) -> void:
 func respawn() -> void:
 	global_position = spawn_position
 	velocity = Vector3.ZERO
+
+
+## Finds the model's AnimationPlayer (Quaternius-style clip names: Idle, Run, Jump) and loops
+## the locomotion clips, which glTF imports as play-once.
+func _setup_animations() -> void:
+	_anim = _model_pivot.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim == null:
+		return
+	for clip: StringName in [&"Idle", &"Run", &"Walk"]:
+		if _anim.has_animation(clip):
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_play(&"Idle")
+
+
+func _update_animation() -> void:
+	if _anim == null:
+		return
+	if not is_on_floor():
+		_play(&"Jump")
+	elif Vector2(velocity.x, velocity.z).length() > 0.5:
+		_play(&"Run")
+	else:
+		_play(&"Idle")
+
+
+## Tracks the state, not current_animation, so a finished one-shot (Jump) is not restarted mid-air.
+func _play(clip: StringName) -> void:
+	if _anim_state == clip:
+		return
+	_anim_state = clip
+	if _anim.has_animation(clip):
+		_anim.play(clip, 0.15)
 
 
 func _update_facing(move_dir: Vector3, delta: float) -> void:
