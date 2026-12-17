@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="WildZoneData" format=3]
+
+[ext_resource type="Script" path="res://resources/wild_zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://resources/wild_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://resources/creatures/cinderfox.tres" id="c_cinderfox"]
+[ext_resource type="Resource" path="res://resources/creatures/emberpup.tres" id="c_emberpup"]
+[ext_resource type="Resource" path="res://resources/creatures/pebblepup.tres" id="c_pebblepup"]
+[ext_resource type="Resource" path="res://resources/creatures/reefclaw.tres" id="c_reefclaw"]
+[ext_resource type="Resource" path="res://resources/creatures/sparkmouse.tres" id="c_sparkmouse"]
+[ext_resource type="Resource" path="res://resources/creatures/splashling.tres" id="c_splashling"]
+[ext_resource type="Resource" path="res://resources/creatures/thornstag.tres" id="c_thornstag"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="c_voltlynx"]
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("2_entry")
+species = ExtResource("c_emberpup")
+weight = 14.0
+min_level = 8
+max_level = 13
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+species = ExtResource("c_splashling")
+weight = 12.0
+min_level = 8
+max_level = 13
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+species = ExtResource("c_sparkmouse")
+weight = 10.0
+min_level = 8
+max_level = 13
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+species = ExtResource("c_pebblepup")
+weight = 8.0
+min_level = 9
+max_level = 14
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+species = ExtResource("c_cinderfox")
+weight = 2.5
+min_level = 10
+max_level = 14
+
+[sub_resource type="Resource" id="Entry_5"]
+script = ExtResource("2_entry")
+species = ExtResource("c_reefclaw")
+weight = 2.5
+min_level = 10
+max_level = 14
+
+[sub_resource type="Resource" id="Entry_6"]
+script = ExtResource("2_entry")
+species = ExtResource("c_thornstag")
+weight = 2.5
+min_level = 10
+max_level = 14
+
+[sub_resource type="Resource" id="Entry_7"]
+script = ExtResource("2_entry")
+species = ExtResource("c_voltlynx")
+weight = 2.5
+min_level = 10
+max_level = 14
+
+[resource]
+script = ExtResource("1_zone")
+id = &"whisperwood"
+display_name = "Whisperwood"
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_0"), SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7")])
+encounter_chance = 0.12
+step_distance = 2.5
+suggested_level = "Lv 8-14"

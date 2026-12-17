@@ -4,6 +4,9 @@ extends ModalUI
 ## Lets you skip the grind: tokens, pity, healing, forced battles, grant any creature.
 
 const TOKEN_GRANT: int = 100
+## Marker3Ds under the world's TeleportPoints node (tools/generate_world.py).
+const TELEPORTS: Array[String] = ["Town", "Goldmeadow", "Whisperwood", "Thornreach"]
+const SPAWN_TABLE_ROLLS: int = 50
 
 var _picker: OptionButton
 var _creatures: Array[CreatureData] = []
@@ -20,22 +23,34 @@ func _build_ui() -> void:
 	center.add_child(panel)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
-	root.custom_minimum_size = Vector2(420.0, 0.0)
+	root.custom_minimum_size = Vector2(860.0, 0.0)
 	panel.add_child(root)
 
 	root.add_child(UIKit.make_label("DEBUG PANEL", 24, Color(0.5, 0.9, 1.0), true))
 	_status = UIKit.make_label("", 14, Color(0.8, 0.8, 0.85), true)
 	root.add_child(_status)
+	# Two columns keep the panel inside a 720p screen.
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	root.add_child(cols)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
 
-	_add_button(root, "+%d tokens" % TOKEN_GRANT, _on_add_tokens)
-	_add_button(root, "Set pity to 49 (next pull = Legendary)", _on_pity_49)
-	_add_button(root, "Reset pity to 0", _on_pity_0)
-	_add_button(root, "Heal whole roster", _on_heal)
-	_add_button(root, "Start random wild battle (Lv5)", _on_wild_battle)
+	_add_button(left, "+%d tokens" % TOKEN_GRANT, _on_add_tokens)
+	_add_button(left, "Set pity to 49 (next pull = Legendary)", _on_pity_49)
+	_add_button(left, "Reset pity to 0", _on_pity_0)
+	_add_button(left, "Heal whole roster", _on_heal)
+	_add_button(left, "Start random wild battle (Lv5)", _on_wild_battle)
 
 	var grant_row := HBoxContainer.new()
 	grant_row.add_theme_constant_override("separation", 8)
-	root.add_child(grant_row)
+	left.add_child(grant_row)
 	_picker = OptionButton.new()
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_picker.focus_mode = Control.FOCUS_NONE
@@ -44,12 +59,12 @@ func _build_ui() -> void:
 	grant.pressed.connect(_on_grant)
 	grant_row.add_child(grant)
 
-	_add_button(root, "Grant 8 random creatures (new species)", _on_grant_eight)
+	_add_button(left, "Grant 8 random creatures (new species)", _on_grant_eight)
 
 	# Levelling (two rows to keep the panel inside a 720p screen).
 	var xp_row := HBoxContainer.new()
 	xp_row.add_theme_constant_override("separation", 8)
-	root.add_child(xp_row)
+	right.add_child(xp_row)
 	var xp_button := UIKit.make_button("+500 XP to lead", Vector2(0.0, 40.0))
 	xp_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	xp_button.pressed.connect(_on_lead_xp)
@@ -60,7 +75,7 @@ func _build_ui() -> void:
 	xp_row.add_child(curve_button)
 	var level_row := HBoxContainer.new()
 	level_row.add_theme_constant_override("separation", 8)
-	root.add_child(level_row)
+	right.add_child(level_row)
 	level_row.add_child(UIKit.make_label("Lead level", 16))
 	_level_spin = SpinBox.new()
 	_level_spin.min_value = 1
@@ -71,6 +86,20 @@ func _build_ui() -> void:
 	var set_button := UIKit.make_button("Set lead level", Vector2(150.0, 40.0))
 	set_button.pressed.connect(_on_set_lead_level)
 	level_row.add_child(set_button)
+	# Wild zones: teleports, forced encounter, spawn table.
+	right.add_child(UIKit.make_label("Teleport", 16))
+	var tp_row := HBoxContainer.new()
+	tp_row.add_theme_constant_override("separation", 6)
+	right.add_child(tp_row)
+	for point: String in TELEPORTS:
+		var tp := UIKit.make_button(point, Vector2(0.0, 40.0))
+		tp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tp.add_theme_font_size_override("font_size", 14)
+		tp.pressed.connect(teleport.bind(point))
+		tp_row.add_child(tp)
+	_add_button(right, "Force encounter in nearest zone", _on_force_nearest)
+	_add_button(right, "Print zone spawn table (50 per zone)", _on_print_spawn_table)
+
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
 	_add_button(root, "Close (F1)", close)
@@ -193,6 +222,66 @@ func _on_print_curve() -> String:
 	var report: String = Leveling.curve_report()
 	print(report)
 	GameManager.toast("XP curve printed to the Output panel / browser console.")
+	return report
+
+
+## Moves the player to a TeleportPoints marker and closes the panel. Returns false if it is missing.
+func teleport(point: String) -> bool:
+	var world := get_parent()
+	var marker := world.get_node_or_null("TeleportPoints/" + point) as Node3D
+	var player := world.get_node_or_null("Player") as PlayerController
+	if marker == null or player == null:
+		GameManager.toast("No teleport point '%s' in this scene." % point)
+		return false
+	player.global_position = marker.global_position
+	player.velocity = Vector3.ZERO
+	close()
+	GameManager.toast("Teleported to %s." % point)
+	return true
+
+
+## Starts an encounter from the tall-grass patch nearest the player. Returns the wild creature or null.
+func _on_force_nearest() -> CreatureInstance:
+	var player := get_parent().get_node_or_null("Player") as Node3D
+	var nearest: TallGrassZone = null
+	var best: float = INF
+	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
+		var zone := node as TallGrassZone
+		var d: float = zone.global_position.distance_squared_to(player.global_position) if player else 0.0
+		if d < best:
+			best = d
+			nearest = zone
+	if nearest == null:
+		GameManager.toast("No tall grass in this scene.")
+		return null
+	close()
+	var wild := nearest.trigger_encounter()
+	if wild != null:
+		print("Forced encounter in %s: %s Lv %d" % [
+			nearest.get_display_name() if nearest.zone_data else String(nearest.name), wild.data.display_name, wild.level])
+	return wild
+
+
+## Rolls SPAWN_TABLE_ROLLS encounters per zone and prints species counts and levels seen.
+func _on_print_spawn_table() -> String:
+	var lines: Array[String] = []
+	for zone: WildZoneData in CreatureDB.get_zones():
+		var counts: Dictionary = {}
+		var lo: int = 999
+		var hi: int = 0
+		for i: int in SPAWN_TABLE_ROLLS:
+			var wild := CreatureDB.roll_zone_encounter(zone)
+			counts[wild.data.display_name] = int(counts.get(wild.data.display_name, 0)) + 1
+			lo = mini(lo, wild.level)
+			hi = maxi(hi, wild.level)
+		var parts: Array[String] = []
+		for species: String in counts:
+			parts.append("%s %d" % [species, counts[species]])
+		parts.sort()
+		lines.append("%s (%s, levels seen %d-%d): %s" % [zone.display_name, zone.level_text(), lo, hi, ", ".join(parts)])
+	var report: String = "\n".join(lines)
+	print(report)
+	GameManager.toast("Spawn table printed to the Output panel / browser console.")
 	return report
 
 

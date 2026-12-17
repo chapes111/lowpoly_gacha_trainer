@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="WildZoneData" format=3]
+
+[ext_resource type="Script" path="res://resources/wild_zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://resources/wild_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://resources/creatures/cinderfox.tres" id="c_cinderfox"]
+[ext_resource type="Resource" path="res://resources/creatures/duskwolf.tres" id="c_duskwolf"]
+[ext_resource type="Resource" path="res://resources/creatures/magmadrake.tres" id="c_magmadrake"]
+[ext_resource type="Resource" path="res://resources/creatures/pebblepup.tres" id="c_pebblepup"]
+[ext_resource type="Resource" path="res://resources/creatures/reefclaw.tres" id="c_reefclaw"]
+[ext_resource type="Resource" path="res://resources/creatures/thornstag.tres" id="c_thornstag"]
+[ext_resource type="Resource" path="res://resources/creatures/tideserpent.tres" id="c_tideserpent"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="c_voltlynx"]
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("2_entry")
+species = ExtResource("c_cinderfox")
+weight = 22.0
+min_level = 12
+max_level = 18
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+species = ExtResource("c_reefclaw")
+weight = 22.0
+min_level = 12
+max_level = 18
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+species = ExtResource("c_thornstag")
+weight = 22.0
+min_level = 12
+max_level = 18
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+species = ExtResource("c_voltlynx")
+weight = 22.0
+min_level = 12
+max_level = 18
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+species = ExtResource("c_pebblepup")
+weight = 10.0
+min_level = 12
+max_level = 16
+
+[sub_resource type="Resource" id="Entry_5"]
+script = ExtResource("2_entry")
+species = ExtResource("c_duskwolf")
+weight = 0.7
+min_level = 17
+max_level = 20
+
+[sub_resource type="Resource" id="Entry_6"]
+script = ExtResource("2_entry")
+species = ExtResource("c_magmadrake")
+weight = 0.7
+min_level = 17
+max_level = 20
+
+[sub_resource type="Resource" id="Entry_7"]
+script = ExtResource("2_entry")
+species = ExtResource("c_tideserpent")
+weight = 0.6
+min_level = 17
+max_level = 20
+
+[resource]
+script = ExtResource("1_zone")
+id = &"thornreach"
+display_name = "Thornreach"
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_0"), SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7")])
+encounter_chance = 0.14
+step_distance = 2.5
+suggested_level = "Lv 12-20"

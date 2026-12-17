@@ -2,11 +2,14 @@ class_name TallGrassZone
 extends Area3D
 ## Wild encounter volume. While the player walks inside, every `step_distance` metres
 ## there is an `encounter_chance` roll to start a battle (GameManager.request_wild_battle).
-## Size, levels and encounter rate are exported so each patch of grass can differ.
+## With `zone_data` set, species, levels, chance and step distance come from that WildZoneData
+## (resources/zones/*.tres). Without it, the legacy exports below and the global wild pool are used.
 
 const LAYER_ENCOUNTER: int = 16  # bit value of layer 5
 const MASK_PLAYER: int = 2       # bit value of layer 2
 
+## Encounter table for this patch. Null = legacy behaviour (min/max_level, encounter_chance, global pool).
+@export var zone_data: WildZoneData
 @export var zone_size: Vector3 = Vector3(14.0, 3.0, 14.0)
 @export_range(0.0, 1.0) var encounter_chance: float = 0.12
 @export var step_distance: float = 2.5
@@ -24,6 +27,7 @@ var _cooldown: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"tall_grass")
 	collision_layer = LAYER_ENCOUNTER
 	collision_mask = MASK_PLAYER
 	body_entered.connect(_on_body_entered)
@@ -48,24 +52,53 @@ func _physics_process(delta: float) -> void:
 	if GameManager.is_input_locked or not _player.is_on_floor():
 		return
 	_distance_accum += moved
-	if _distance_accum < step_distance:
+	if _distance_accum < get_step_distance():
 		return
 	_distance_accum = 0.0
-	if _cooldown <= 0.0 and randf() < encounter_chance:
-		_trigger_encounter()
+	if _cooldown <= 0.0 and randf() < get_encounter_chance():
+		trigger_encounter()
 
 
-func _trigger_encounter() -> void:
+func get_encounter_chance() -> float:
+	return zone_data.encounter_chance if zone_data != null else encounter_chance
+
+
+func get_step_distance() -> float:
+	return zone_data.step_distance if zone_data != null else step_distance
+
+
+## Zone name for banners ("" for legacy patches without zone_data).
+func get_display_name() -> String:
+	return zone_data.display_name if zone_data != null else ""
+
+
+func has_player() -> bool:
+	return _player != null
+
+
+## A wild creature for this patch, without starting a battle. Null if the table is empty.
+func roll_wild() -> CreatureInstance:
+	if zone_data != null:
+		return CreatureDB.roll_zone_encounter(zone_data)
+	var species := CreatureDB.pick_weighted_wild()
+	if species == null:
+		return null
+	return CreatureInstance.create(species, randi_range(min_level, max_level))
+
+
+## Starts a wild battle from this patch (also used by the F1 panel). Returns the wild creature,
+## or null if the party is exhausted or the table is empty.
+func trigger_encounter() -> CreatureInstance:
 	if not GameManager.has_living_party_member():
 		GameManager.toast("Your team is exhausted! Heal at the shrine.")
 		_cooldown = cooldown_seconds * 2.0
-		return
-	var species := CreatureDB.pick_weighted_wild()
-	if species == null:
-		return
-	var level: int = randi_range(min_level, max_level)
+		return null
+	var wild := roll_wild()
+	if wild == null:
+		return null
 	_cooldown = cooldown_seconds
-	GameManager.request_wild_battle(CreatureInstance.create(species, level))
+	GameManager.request_wild_battle(wild)
+	return wild
 
 
 func _on_body_entered(body: Node3D) -> void:

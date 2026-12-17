@@ -59,6 +59,30 @@ def xform_rys(x, y, z, yaw_deg=0.0, s=1.0):
         f(round(c, 6)), f(round(n, 6)), f(s), f(round(-n, 6)), f(round(c, 6)), f(x), f(y), f(z))
 
 
+def xform_rz(x, y, z, roll_deg):
+    """Transform rolled roll_deg about +Z (rows of the basis)."""
+    c, n = math.cos(math.radians(roll_deg)), math.sin(math.radians(roll_deg))
+    return "Transform3D(%s, %s, 0, %s, %s, 0, 0, 0, 1, %s, %s, %s)" % (
+        f(round(c, 6)), f(round(-n, 6)), f(round(n, 6)), f(round(c, 6)), f(x), f(y), f(z))
+
+
+# --- wild areas (east of the town gate at x = 24) ----------------------------
+# Each area: its WildZoneData, x range, grass tint, ground tint and grass patches (name, pos, size).
+ZONES = [
+    {"id": "goldmeadow_grass", "name": "Goldmeadow Grass", "levels": "Lv 3-7", "x": (26, 58),
+     "tuft": (0.66, 0.62, 0.22), "patch": (0.44, 0.42, 0.16), "ground": None,
+     "patches": [("TallGrassNorth", (45, 0, -13), (16, 3, 14)), ("TallGrassSouth", (45, 0, 13), (16, 3, 14))]},
+    {"id": "whisperwood", "name": "Whisperwood", "levels": "Lv 8-14", "x": (58, 88),
+     "tuft": (0.14, 0.44, 0.36), "patch": (0.09, 0.28, 0.23), "ground": (0.2, 0.34, 0.18),
+     "patches": [("WhisperwoodNorth", (73, 0, -13), (16, 3, 14)), ("WhisperwoodSouth", (73, 0, 13), (16, 3, 14))]},
+    {"id": "thornreach", "name": "Thornreach", "levels": "Lv 12-20", "x": (88, 120),
+     "tuft": (0.6, 0.38, 0.2), "patch": (0.38, 0.26, 0.17), "ground": (0.4, 0.37, 0.3),
+     "patches": [("TallGrassFar", (104, 0, 0), (22, 3, 24))]},
+]
+DEAD_WOOD = (0.26, 0.22, 0.2)
+SIGN_WOOD = (0.5, 0.34, 0.18)
+
+
 def join(parent, name):
     return name if parent == "." else "%s/%s" % (parent, name)
 
@@ -366,6 +390,105 @@ def mountains(s, rng):
         s.cyl("Snow%d" % i, "Backdrop", (x, 0.825 * h - 1, z), 0.0, r * 0.37, h * 0.35, SNOW, 5)
 
 
+def zone_sign(s, name, parent, x, z, title, levels):
+    """Wooden post with a board and a camera-facing label: area name and wild level range."""
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, 0, z, 90)})  # board faces travellers from town
+    path = join(parent, name)
+    s.cyl("Post", path, (0, 1.1, 0), 0.09, 0.11, 2.2, SIGN_WOOD, 6)
+    s.box("Board", path, (0, 2.0, 0), (1.9, 0.75, 0.1), SIGN_WOOD)
+    s.label3d("Label", path, (0, 2.75, 0), "%s\\n%s" % (title, levels), 48, (1.0, 0.9, 0.62), 0.012)
+    s.nodes[-1] += "\nbillboard = 1"
+
+
+def dead_tree(s, name, parent, x, z, yaw, sc):
+    """Leafless primitive tree for Thornreach: trunk plus two angled branches (no model, no collider)."""
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, 0, z, yaw, sc)})
+    path = join(parent, name)
+    s.cyl("Trunk", path, (0, 1.3, 0), 0.12, 0.24, 2.6, DEAD_WOOD, 6)
+    for i, (roll, h, side) in enumerate([(-38, 2.0, 1), (44, 2.4, -1)]):
+        s.node("Branch%d" % i, "MeshInstance3D", path, {
+            "transform": xform_rz(side * 0.42, h + 0.35, 0, roll),
+            "mesh": 'SubResource("%s")' % s.sub("CylinderMesh", {
+                "top_radius": f(0.03), "bottom_radius": f(0.09), "height": f(1.3),
+                "radial_segments": "5", "rings": "1"}),
+            "material_override": 'SubResource("%s")' % s.material(DEAD_WOOD),
+        })
+
+
+def wild_areas(s, rng, r_grass, r_tree):
+    """Three wild areas east of the gate, each with its own WildZoneData, grass tint, sign and props."""
+    s.group("WildZone")
+    all_patches = [p for zone in ZONES for p in zone["patches"]]
+
+    def blocked(x, z, margin):
+        for _, pos, size in all_patches:
+            if abs(x - pos[0]) < size[0] / 2 + margin and abs(z - pos[2]) < size[2] / 2 + margin:
+                return True
+        return abs(z) < 4
+
+    def spot(zone, margin):
+        lo, hi = zone["x"]
+        for _ in range(400):
+            x, z = rng.uniform(lo + 1, hi - 1), rng.uniform(-32, 32)
+            if not blocked(x, z, margin):
+                return x, z
+        return None
+
+    counter = {"tree": 0, "rock": 0, "decor": 0, "dead": 0}
+
+    def tree(x, z, sc):
+        i = counter["tree"]
+        s.node("WildTree%d" % i, None, "WildZone", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        tree_variant(s, "WildZone/WildTree%d" % i, i)
+        counter["tree"] += 1
+
+    def boulder(x, z, r):
+        rock(s, "Rock%d" % counter["rock"], "WildZone", x, z, r)
+        counter["rock"] += 1
+
+    def prop(x, z, asset_id, scale=1.0):
+        decor(s, "Decor%d" % counter["decor"], "WildZone", x, z, asset_id, (x * 31 + z * 17) % 360, scale)
+        counter["decor"] += 1
+
+    # trees, rocks, (asset_id, count), dead trees per area
+    dressing = {
+        "goldmeadow_grass": (10, 5, [("flower_yellow", 6), ("flower_red", 4), ("flower_purple", 4), ("bush", 5)], 0),
+        "whisperwood": (26, 5, [("mushrooms", 10), ("bush", 6)], 0),
+        "thornreach": (4, 18, [], 12),
+    }
+    for zone in ZONES:
+        zid = zone["id"]
+        r_zone = s.ext_resource("Resource", "res://resources/zones/%s.tres" % zid)
+        lo, hi = zone["x"]
+        if zone["ground"]:
+            s.box("Ground_%s" % zid, "Terrain", ((lo + hi) / 2, 0.005, 0), (hi - lo, 0.01, 70), zone["ground"])
+        for name, pos, size in zone["patches"]:
+            s.node(name, None, "WildZone", {
+                "transform": xform(*pos), "zone_data": 'ExtResource("%s")' % r_zone, "zone_size": vec3(*size),
+                "tuft_color": color(zone["tuft"]), "patch_color": color(zone["patch"]),
+            }, instance=r_grass)
+        zone_sign(s, "Sign_%s" % zid, "WildZone", lo + 2.5, -3.3, zone["name"], zone["levels"])
+        trees, rocks, props, dead = dressing[zid]
+        for _ in range(trees):
+            p = spot(zone, 2)
+            if p:
+                tree(p[0], p[1], rng.uniform(0.85, 1.6))
+        for _ in range(rocks):
+            p = spot(zone, 1)
+            if p:
+                boulder(p[0], p[1], rng.uniform(0.6, 1.8))
+        for asset_id, count in props:
+            for _ in range(count):
+                p = spot(zone, 0.5)
+                if p:
+                    prop(p[0], p[1], asset_id)
+        for _ in range(dead):
+            p = spot(zone, 1.5)
+            if p:
+                dead_tree(s, "DeadTree%d" % counter["dead"], "WildZone", p[0], p[1], rng.uniform(0, 360), rng.uniform(0.9, 1.5))
+                counter["dead"] += 1
+
+
 def build():
     s = SceneBuilder()
     r_main = s.ext_resource("Script", "res://scripts/world/main.gd")
@@ -420,7 +543,7 @@ def build():
     s.solid_box("Ground", "Terrain", (35, -0.5, 0), (170, 1, 70), GRASS)
     s.box("FarGround", "Terrain", (35, -0.6, 0), (700, 0.1, 700), GRASS_FAR)
     s.box("TownPlaza", "Terrain", (0, 0.03, 4), (40, 0.06, 32), COBBLE)
-    s.box("WildPath", "Terrain", (45, 0.02, 0), (62, 0.04, 4), DIRT)
+    s.box("WildPath", "Terrain", (63, 0.02, 0), (98, 0.04, 4), DIRT)
     s.node("WorldBounds", "StaticBody3D", "Terrain")
     for i, (pos, size) in enumerate([
         ((-51, 5, 0), (2, 10, 72)), ((121, 5, 0), (2, 10, 72)),
@@ -518,46 +641,12 @@ def build():
         tree_variant(s, "Town/TownTree%d" % placed, placed)
         placed += 1
 
-    # Wild zone ---------------------------------------------------------------
-    s.group("WildZone")
-    patches = [
-        ("TallGrassNorth", (45, 0, -13), (16, 3, 14), 3, 7, 0.12),
-        ("TallGrassSouth", (45, 0, 13), (16, 3, 14), 3, 8, 0.12),
-        ("TallGrassFar", (80, 0, 0), (22, 3, 24), 7, 12, 0.16),
-    ]
-    for name, pos, size, lo, hi, chance in patches:
-        s.node(name, None, "WildZone", {
-            "transform": xform(*pos), "zone_size": vec3(*size),
-            "min_level": str(lo), "max_level": str(hi), "encounter_chance": f(chance),
-        }, instance=r_grass)
-
-    def blocked(x, z, margin):
-        for _, pos, size, _, _, _ in patches:
-            if abs(x - pos[0]) < size[0] / 2 + margin and abs(z - pos[2]) < size[2] / 2 + margin:
-                return True
-        return abs(z) < 4
-
-    placed = attempts = 0
-    while placed < 40 and attempts < 1200:
-        attempts += 1
-        x, z = rng.uniform(28, 115), rng.uniform(-32, 32)
-        if blocked(x, z, 2):
-            continue
-        sc = rng.uniform(0.85, 1.6)
-        s.node("WildTree%d" % placed, None, "WildZone", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
-        tree_variant(s, "WildZone/WildTree%d" % placed, placed)
-        if placed % 3 == 0:
-            decor(s, "Mushrooms%d" % placed, "WildZone", x + 1.1 * sc, z + 0.7, "mushrooms", (x * 31) % 360)
-        placed += 1
-
-    placed = attempts = 0
-    while placed < 22 and attempts < 800:
-        attempts += 1
-        x, z = rng.uniform(28, 115), rng.uniform(-32, 32)
-        if blocked(x, z, 1):
-            continue
-        rock(s, "Rock%d" % placed, "WildZone", x, z, rng.uniform(0.6, 1.8))
-        placed += 1
+    # Wild areas --------------------------------------------------------------
+    wild_areas(s, rng, r_grass, r_tree)
+    s.group("TeleportPoints")
+    for name, pos in [("Town", (0, 0.5, 10)), ("Goldmeadow", (40, 0.5, 0)),
+                      ("Whisperwood", (68, 0.5, 0)), ("Thornreach", (96, 0.5, 0))]:
+        s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(*pos)})
 
     # Player + UI -------------------------------------------------------------
     s.node("Player", None, ".", {"transform": xform(0, 1, 10)}, instance=r_player)

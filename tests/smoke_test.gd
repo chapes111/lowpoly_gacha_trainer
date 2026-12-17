@@ -28,6 +28,7 @@ func _run() -> void:
 	await _test_models()
 	await _test_party()
 	await _test_leveling()
+	await _test_zones()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -380,6 +381,143 @@ func _test_scene_ui() -> void:
 
 	main.queue_free()
 	await _frames(2)
+
+
+# --- Wild zones -----------------------------------------------------------------
+
+const ZONE_IDS: Array[StringName] = [&"goldmeadow_grass", &"thornreach", &"whisperwood"]
+
+
+func _test_zones() -> void:
+	seed(77)
+	# Data.
+	var zones := CreatureDB.get_zones()
+	var ids: Array = zones.map(func(z: WildZoneData) -> StringName: return z.id)
+	_check(ids == ZONE_IDS, "three wild zones load (%s)" % str(ids))
+	var valid: bool = true
+	var legendary: bool = false
+	for zone: WildZoneData in zones:
+		valid = valid and not zone.entries.is_empty() and not zone.display_name.is_empty()
+		for entry: WildEntry in zone.entries:
+			valid = valid and entry.species != null and entry.weight > 0.0 and entry.min_level >= 1 and entry.min_level <= entry.max_level
+			legendary = legendary or entry.species.tier == CreatureData.Tier.LEGENDARY
+	_check(valid, "every zone entry has a species, weight and a valid level range")
+	_check(not legendary, "Legendaries stay gacha-only (none in any zone)")
+	var gold := CreatureDB.get_zone(&"goldmeadow_grass")
+	_check(gold.entries.all(func(e: WildEntry) -> bool: return e.species.tier == CreatureData.Tier.COMMON)
+		and gold.level_range() == Vector2i(3, 7), "Goldmeadow Grass: Commons only, Lv 3-7")
+	var wood := CreatureDB.get_zone(&"whisperwood")
+	_check(wood.level_range() == Vector2i(8, 14) and is_equal_approx(wood.encounter_chance, 0.12), "Whisperwood: Lv 8-14, 12% chance")
+	var thorn := CreatureDB.get_zone(&"thornreach")
+	var epic_weight: float = 0.0
+	for entry: WildEntry in thorn.entries:
+		if entry.species.tier == CreatureData.Tier.EPIC:
+			epic_weight += entry.weight
+	_check(thorn.level_range() == Vector2i(12, 20) and absf(epic_weight / thorn.total_weight() - 0.02) < 0.001,
+		"Thornreach: Lv 12-20, Epics %.1f%% of weight" % (100.0 * epic_weight / thorn.total_weight()))
+
+	# 50 rolls per zone: only that zone's species, inside that species' level range.
+	for zone: WildZoneData in zones:
+		var allowed: Dictionary = {}
+		for entry: WildEntry in zone.entries:
+			allowed[entry.species.id] = Vector2i(entry.min_level, entry.max_level)
+		var counts: Dictionary = {}
+		var ok: bool = true
+		for i: int in 50:
+			var wild := CreatureDB.roll_zone_encounter(zone)
+			var range_ok: bool = allowed.has(wild.data.id) and wild.level >= allowed[wild.data.id].x and wild.level <= allowed[wild.data.id].y
+			ok = ok and range_ok
+			counts[String(wild.data.id)] = int(counts.get(String(wild.data.id), 0)) + 1
+		print("      %s: %s" % [zone.id, str(counts)])
+		_check(ok, "50 %s encounters: own species at own levels" % zone.id)
+
+	# Legacy patch (no zone_data) still uses the global pool and its own levels.
+	var legacy := (load("res://scenes/world/tall_grass_zone.tscn") as PackedScene).instantiate() as TallGrassZone
+	legacy.min_level = 30
+	legacy.max_level = 31
+	legacy.encounter_chance = 0.5
+	add_child(legacy)
+	var legacy_ok: bool = legacy.get_encounter_chance() == 0.5 and legacy.get_step_distance() == legacy.step_distance
+	for i: int in 30:
+		var wild := legacy.roll_wild()
+		legacy_ok = legacy_ok and wild.level >= 30 and wild.level <= 31 and wild.data.wild_weight > 0.0
+	_check(legacy_ok, "TallGrassZone without zone_data keeps the old pool, levels and chance")
+	legacy.queue_free()
+
+	# Generated world: patches wired to zones, signs and teleport points present.
+	_fresh_game(1000)
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var patch_zone: Dictionary = {}
+	for node: Node in main.get_tree().get_nodes_in_group(&"tall_grass"):
+		var patch := node as TallGrassZone
+		patch_zone[String(patch.name)] = String(patch.zone_data.id) if patch.zone_data else ""
+	_check(patch_zone == {"TallGrassNorth": "goldmeadow_grass", "TallGrassSouth": "goldmeadow_grass",
+		"WhisperwoodNorth": "whisperwood", "WhisperwoodSouth": "whisperwood", "TallGrassFar": "thornreach"},
+		"world has 5 patches wired to their zones")
+	var signs_ok: bool = true
+	for id: StringName in ZONE_IDS:
+		var label := main.get_node_or_null("WildZone/Sign_%s/Label" % id) as Label3D
+		signs_ok = signs_ok and label != null and label.text.contains(CreatureDB.get_zone(id).level_text())
+	_check(signs_ok, "each zone has an entrance sign with its level range")
+	var hud := main.get_node("HUD") as GameHUD
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var player := main.get_node("Player") as PlayerController
+	var toasts: Array[String] = []
+	var record := func(msg: String) -> void: toasts.append(msg)
+	GameManager.toast_requested.connect(record)
+	await _seconds(0.3)
+	_check(main.get_current_area() == "Goldmeadow Village" and hud.get_banner_subtitle() == "", "banner says Goldmeadow Village in town")
+
+	# Walk the areas by teleporting into each patch, then back to town.
+	var tour: Array = [
+		["WildZone/TallGrassNorth", "Goldmeadow Grass", "Lv 3-7"],
+		["WildZone/WhisperwoodSouth", "Whisperwood", "Lv 8-14"],
+		["WildZone/TallGrassFar", "Thornreach", "Lv 12-20"],
+		["WildZone/WhisperwoodNorth", "Whisperwood", "Lv 8-14"],
+	]
+	for stop: Array in tour:
+		var patch := main.get_node(String(stop[0])) as Node3D
+		player.global_position = patch.global_position + Vector3(2.0, 0.6, 1.0)
+		player.velocity = Vector3.ZERO
+		await _seconds(0.3)
+		_check(hud.get_banner_text() == stop[1] and hud.get_banner_subtitle() == stop[2],
+			"banner inside %s: '%s' / '%s'" % [stop[0].get_file(), hud.get_banner_text(), hud.get_banner_subtitle()])
+	var entered: Array = toasts.filter(func(m: String) -> bool: return m.begins_with("Entered "))
+	_check(entered == ["Entered Goldmeadow Grass: wild creatures Lv 3-7", "Entered Whisperwood: wild creatures Lv 8-14",
+		"Entered Thornreach: wild creatures Lv 12-20"], "first-entry toast once per zone (%d)" % entered.size())
+	player.global_position = Vector3(60.0, 0.6, 0.0)  # on the path between areas
+	await _seconds(0.5)
+	_check(hud.get_banner_text() == "Whisperwood", "banner holds briefly on the path (no flicker)")
+	await _seconds(1.5)
+	_check(hud.get_banner_text() == "Wilds" and hud.get_banner_subtitle() == "", "banner says Wilds outside the grass")
+	_check(dbg.teleport("Town") and player.global_position.distance_to(Vector3(0, 0.5, 10)) < 0.6, "debug teleport to Town")
+	await _seconds(0.3)
+	_check(hud.get_banner_text() == "Goldmeadow Village", "walking back to town shows the village banner")
+
+	# Debug: teleports and a forced encounter from the nearest zone.
+	var tp_ok: bool = true
+	for point: String in DebugPanel.TELEPORTS:
+		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("TeleportPoints/" + point).global_position) < 0.6
+	_check(tp_ok, "every debug teleport point moves the player")
+	await _seconds(0.3)
+	var forced := dbg._on_force_nearest()
+	var battle := main.get_node("BattleUI") as BattleUI
+	await _frames(3)
+	var thorn_ids: Array = thorn.entries.map(func(e: WildEntry) -> StringName: return e.species.id)
+	_check(forced != null and thorn_ids.has(forced.data.id) and battle.visible,
+		"force encounter at Thornreach starts a Thornreach battle (%s)" % (forced.data.display_name if forced else "none"))
+	if battle.visible:
+		battle._finish()
+	await _frames(2)
+	var table: String = dbg._on_print_spawn_table()
+	_check(table.split("\n").size() == 3, "Print zone spawn table covers all zones")
+	_check(Leveling.curve_report().contains("Whisperwood"), "XP curve report uses the zone tables")
+	GameManager.toast_requested.disconnect(record)
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after zone tests")
 
 
 # --- Levelling ----------------------------------------------------------------

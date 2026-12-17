@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="WildZoneData" format=3]
+
+[ext_resource type="Script" path="res://resources/wild_zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://resources/wild_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://resources/creatures/emberpup.tres" id="c_emberpup"]
+[ext_resource type="Resource" path="res://resources/creatures/leafkit.tres" id="c_leafkit"]
+[ext_resource type="Resource" path="res://resources/creatures/pebblepup.tres" id="c_pebblepup"]
+[ext_resource type="Resource" path="res://resources/creatures/sparkmouse.tres" id="c_sparkmouse"]
+[ext_resource type="Resource" path="res://resources/creatures/splashling.tres" id="c_splashling"]
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("2_entry")
+species = ExtResource("c_leafkit")
+weight = 10.0
+min_level = 3
+max_level = 7
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+species = ExtResource("c_pebblepup")
+weight = 10.0
+min_level = 3
+max_level = 7
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+species = ExtResource("c_sparkmouse")
+weight = 10.0
+min_level = 3
+max_level = 7
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+species = ExtResource("c_splashling")
+weight = 10.0
+min_level = 3
+max_level = 7
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+species = ExtResource("c_emberpup")
+weight = 6.0
+min_level = 3
+max_level = 6
+
+[resource]
+script = ExtResource("1_zone")
+id = &"goldmeadow_grass"
+display_name = "Goldmeadow Grass"
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_0"), SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4")])
+encounter_chance = 0.12
+step_distance = 2.5
+suggested_level = "Lv 3-7"
