@@ -8,6 +8,8 @@ signal closed
 var is_open: bool = false
 ## Set false during animations/battles to block Esc and close().
 var can_close: bool = true
+## Play ui_open / ui_close (BattleUI turns this off so battles don't sound like menus).
+var menu_sounds: bool = true
 
 
 func _ready() -> void:
@@ -22,6 +24,8 @@ func open() -> void:
 	is_open = true
 	visible = true
 	GameManager.push_ui_lock()
+	if menu_sounds:
+		AudioManager.play_sfx(&"ui_open", -6.0)
 	_on_opened()
 
 
@@ -31,6 +35,8 @@ func close() -> void:
 	is_open = false
 	visible = false
 	GameManager.pop_ui_lock()
+	if menu_sounds:
+		AudioManager.play_sfx(&"ui_close", -6.0)
 	_on_closed()
 	closed.emit()
 

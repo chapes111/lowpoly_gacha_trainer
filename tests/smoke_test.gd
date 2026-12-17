@@ -4,16 +4,27 @@ extends Node
 ## Exits 0 when every check passes, 1 otherwise. Never touches the real save file.
 
 const TEST_SAVE: String = "user://smoke_test_save.tres"
+const TEST_SETTINGS: String = "user://smoke_test_settings.cfg"
+const REAL_SETTINGS: String = "user://settings.cfg"
+const SFX_IDS: Array[StringName] = [
+	&"ui_click", &"ui_open", &"ui_close", &"reel_tick", &"reel_stop", &"coin", &"win_small", &"win_big",
+	&"jackpot", &"lose", &"summon_charge", &"summon_flash_common", &"summon_flash_rare", &"summon_flash_epic",
+	&"summon_flash_legendary", &"reveal_common", &"reveal_rare", &"reveal_epic", &"reveal_legendary", &"lever",
+]
 
 var _failures: int = 0
 var _checks: int = 0
 ## Contents of the player's real save when the test started ("" = none), to prove it is untouched.
 var _real_save_before: String = ""
+var _real_settings_before: String = ""
 
 
 func _ready() -> void:
 	_real_save_before = _read_real_save()
+	_real_settings_before = FileAccess.get_file_as_string(REAL_SETTINGS) if FileAccess.file_exists(REAL_SETTINGS) else ""
 	GameManager.save_path = TEST_SAVE
+	AudioManager.settings_path = TEST_SETTINGS
+	AudioManager.load_settings()
 	GameManager.new_game()
 	_run.call_deferred()
 
@@ -21,6 +32,7 @@ func _ready() -> void:
 func _run() -> void:
 	seed(12345)
 	_test_data()
+	await _test_audio()
 	_test_slots()
 	_test_gacha()
 	_test_battles()
@@ -383,6 +395,49 @@ func _test_scene_ui() -> void:
 
 	main.queue_free()
 	await _frames(2)
+
+
+# --- Audio --------------------------------------------------------------------
+
+func _test_audio() -> void:
+	_check(AudioServer.get_bus_index(&"SFX") >= 0 and AudioServer.get_bus_index(&"Music") >= 0, "SFX and Music buses exist")
+	var missing: Array[StringName] = SFX_IDS.filter(func(id: StringName) -> bool: return not AudioManager.has_sfx(id))
+	_check(missing.is_empty(), "all %d sound ids load from assets/audio/sfx (missing: %s)" % [SFX_IDS.size(), str(missing)])
+	AudioManager.play_sfx(&"no_such_sound")
+	AudioManager.play_sfx(&"coin", -3.0, 1.2)
+	_check(AudioManager.recent_ids.back() == &"coin", "play_sfx records and plays known ids; unknown ids are a no-op")
+	_check(AudioManager.play_sfx_limited(&"reel_tick", 10.0) and not AudioManager.play_sfx_limited(&"reel_tick", 10.0),
+		"rate-limited sounds skip repeats inside the interval")
+	# No audio files at all: everything stays silent and error-free.
+	var loaded: int = AudioManager.reload("res://assets/audio/does_not_exist/")
+	for id: StringName in SFX_IDS:
+		AudioManager.play_sfx(id)
+	_check(loaded == 0 and not AudioManager.has_sfx(&"coin"), "with no sound files every play_sfx is a silent no-op")
+	_check(AudioManager.reload(AudioManager.SFX_DIR) == SFX_IDS.size(), "sounds reload from the real folder")
+	# Settings persist in the (redirected) settings file, not the save.
+	AudioManager.set_volume(&"SFX", 0.35)
+	AudioManager.set_volume(&"Music", 0.2)
+	AudioManager.set_muted(true)
+	AudioManager.load_settings()
+	_check(is_equal_approx(AudioManager.get_volume(&"SFX"), 0.35) and is_equal_approx(AudioManager.get_volume(&"Music"), 0.2)
+		and AudioManager.is_muted() and AudioServer.is_bus_mute(0), "volume and mute persist in settings.cfg")
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"SFX")), linear_to_db(0.35)), "SFX volume applies to the bus")
+	var m := InputEventKey.new()
+	m.physical_keycode = KEY_M
+	m.pressed = true
+	Input.parse_input_event(m)
+	await _frames(2)
+	_check(not AudioManager.is_muted(), "M toggles mute")
+	m.pressed = false
+	Input.parse_input_event(m)
+	await _frames(1)
+	var button := UIKit.make_button("x")
+	AudioManager.recent_ids.clear()
+	button.pressed.emit()
+	_check(AudioManager.recent_ids == [&"ui_click"], "every UIKit button clicks")
+	button.free()
+	AudioManager.set_volume(&"SFX", 0.8)
+	AudioManager.set_volume(&"Music", 0.5)
 
 
 # --- Shop, inventory, economy -------------------------------------------------
@@ -1260,6 +1315,10 @@ func _world_aabb(n: Node) -> AABB:
 func _cleanup() -> void:
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(TEST_SAVE)
+	if FileAccess.file_exists(TEST_SETTINGS):
+		DirAccess.remove_absolute(TEST_SETTINGS)
+	var settings_now: String = FileAccess.get_file_as_string(REAL_SETTINGS) if FileAccess.file_exists(REAL_SETTINGS) else ""
+	_check(settings_now == _real_settings_before, "real settings.cfg untouched")
 	_check(_read_real_save() == _real_save_before, "real savegame.tres untouched")
 
 

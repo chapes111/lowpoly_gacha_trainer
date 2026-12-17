@@ -14,5 +14,13 @@ Add a line here whenever you add an asset from a new source, and list which fold
 
 Textures in `props/` and `village/` were downscaled from 2048 to 1024 px. No other changes were made.
 
+## Audio
+| Creator | Pack | License | Used in |
+|---|---|---|---|
+| Kenney ([kenney.nl](https://kenney.nl)) | Casino Audio 1.1 | CC0 | `assets/audio/sfx/`: ui_click (chip-lay-1), ui_open (card-fan-1), ui_close (card-slide-1), reel_tick (chips-stack-2), reel_stop (card-place-2), coin (chips-collide-1), lever (dice-grab-1), lose (card-shove-2) |
+| This project (synthesized with ffmpeg by `tools/make_sfx.py`) | - | CC0 | `assets/audio/sfx/`: win_small, win_big, jackpot, summon_charge, summon_flash_*, reveal_* |
+
+The Kenney clips were converted to mono Ogg Vorbis with leading/trailing silence trimmed. No music is included.
+
 ## Code and design
 Game code, scenes and placeholder art: this project (written with Claude Code).

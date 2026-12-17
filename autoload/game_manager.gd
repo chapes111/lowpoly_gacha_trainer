@@ -22,6 +22,7 @@ const _KEY_BINDINGS: Dictionary = {
 	&"jump": [KEY_SPACE],
 	&"interact": [KEY_E, KEY_F],
 	&"party": [KEY_P],
+	&"mute": [KEY_M],
 }
 
 var save_data: SaveData

@@ -29,7 +29,12 @@ static func make_button(text: String, min_size: Vector2 = Vector2(150.0, 42.0)) 
 	button.text = text
 	button.custom_minimum_size = min_size
 	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(_play_click)
 	return button
+
+
+static func _play_click() -> void:
+	AudioManager.play_sfx(&"ui_click", -4.0)
 
 
 static func make_panel(bg: Color = COLOR_PANEL, padding: int = 18) -> PanelContainer:
