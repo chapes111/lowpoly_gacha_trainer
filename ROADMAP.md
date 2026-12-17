@@ -13,7 +13,7 @@ Slots, shrine, battle, party, levelling and zones are re-checked automatically b
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
 - [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
-- [ ] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
+- [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
 
 ## Feedback / next iteration
 -
