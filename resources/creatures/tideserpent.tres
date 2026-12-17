@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"tideserpent"
+display_name = "Tideserpent"
+tier = 2
+element = 2
+base_hp = 95
+base_attack = 85
+base_defense = 88
+base_speed = 75
+move_ids = PackedStringArray("aqua_jet", "tidal_crash", "headbutt", "leaf_blade")
+catch_rate = 0.2
+wild_weight = 0
+in_gacha_pool = true
+placeholder_color = Color(0.1, 0.4, 0.75, 1)

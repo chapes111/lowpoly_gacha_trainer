@@ -1,0 +1,108 @@
+class_name PlayerController
+extends CharacterBody3D
+## Third-person character. Movement is relative to the CameraRig yaw.
+## Scene tree: see scenes/player/player.tscn (ModelPivot/ModelSlot is where your .glb goes).
+
+## Emitted when the nearest interactable changes. Empty string = nothing in range.
+signal prompt_changed(text: String)
+
+@export var walk_speed: float = 6.0
+@export var acceleration: float = 45.0
+@export var jump_velocity: float = 7.5
+@export var turn_speed: float = 12.0
+@export var fall_respawn_y: float = -25.0
+
+## Set by Main at startup; used by respawn().
+var spawn_position: Vector3 = Vector3(0.0, 1.0, 10.0)
+
+var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+var _nearby: Array[Interactable] = []
+var _current: Interactable = null
+
+@onready var _camera_rig: CameraRig = $CameraRig
+@onready var _model_pivot: Node3D = $ModelPivot
+@onready var _sensor: Area3D = $InteractionSensor
+
+
+func _ready() -> void:
+	_sensor.area_entered.connect(_on_sensor_area_entered)
+	_sensor.area_exited.connect(_on_sensor_area_exited)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameManager.is_input_locked:
+		return
+	if event.is_action_pressed(&"interact") and _current != null:
+		_current.interact(self)
+		get_viewport().set_input_as_handled()
+
+
+func _physics_process(delta: float) -> void:
+	var locked: bool = GameManager.is_input_locked
+
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+
+	var input_dir: Vector2 = Vector2.ZERO
+	if not locked:
+		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+		if Input.is_action_just_pressed(&"jump") and is_on_floor():
+			velocity.y = jump_velocity
+
+	var cam_basis := Basis(Vector3.UP, _camera_rig.yaw)
+	var move_dir: Vector3 = (cam_basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+	var target_velocity: Vector3 = move_dir * walk_speed
+	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
+
+	_update_facing(move_dir, delta)
+	move_and_slide()
+
+	if global_position.y < fall_respawn_y:
+		respawn()
+	_refresh_interaction_target()
+
+
+func respawn() -> void:
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+
+
+func _update_facing(move_dir: Vector3, delta: float) -> void:
+	var target_angle: float = _model_pivot.rotation.y
+	if _camera_rig.is_steering:
+		target_angle = _camera_rig.yaw
+	elif move_dir.length_squared() > 0.001:
+		# Model faces -Z at rotation 0.
+		target_angle = atan2(-move_dir.x, -move_dir.z)
+	_model_pivot.rotation.y = lerp_angle(
+		_model_pivot.rotation.y, target_angle, clampf(turn_speed * delta, 0.0, 1.0)
+	)
+
+
+func _on_sensor_area_entered(area: Area3D) -> void:
+	var it := area as Interactable
+	if it != null and not _nearby.has(it):
+		_nearby.append(it)
+
+
+func _on_sensor_area_exited(area: Area3D) -> void:
+	var it := area as Interactable
+	if it != null:
+		_nearby.erase(it)
+
+
+func _refresh_interaction_target() -> void:
+	var best: Interactable = null
+	if not GameManager.is_input_locked:
+		var best_dist: float = INF
+		for it: Interactable in _nearby:
+			if not it.interact_enabled:
+				continue
+			var d: float = global_position.distance_squared_to(it.global_position)
+			if d < best_dist:
+				best_dist = d
+				best = it
+	if best != _current:
+		_current = best
+		prompt_changed.emit(_current.get_prompt() if _current != null else "")

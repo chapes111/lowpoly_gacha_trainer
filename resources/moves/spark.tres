@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/move_data.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+id = &"spark"
+display_name = "Spark"
+element = 4
+power = 45
+accuracy = 1

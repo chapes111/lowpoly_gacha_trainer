@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Generates scenes/main.tscn: a warm, high-fantasy village + wilds built from primitive meshes.
+
+Run from the project root:  python3 tools/generate_world.py
+The result is a normal .tscn: open it in Godot and edit freely, or keep regenerating here.
+Art direction: golden-hour light, saturated painterly palette, timber-and-stone buildings with
+steep roofs, torches, banners, a windmill and misty mountains (classic-MMO fantasy mood).
+"""
+import math
+import os
+import random
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --- palette -------------------------------------------------------------
+GRASS = (0.38, 0.58, 0.24)
+GRASS_FAR = (0.30, 0.48, 0.22)
+COBBLE = (0.66, 0.58, 0.45)
+DIRT = (0.56, 0.44, 0.28)
+TIMBER = (0.42, 0.28, 0.16)
+PLASTER = (0.82, 0.74, 0.58)
+STONE = (0.58, 0.57, 0.55)
+STONE_DARK = (0.38, 0.38, 0.4)
+ROOF_RED = (0.62, 0.17, 0.12)
+ROOF_BLUE = (0.22, 0.32, 0.55)
+ROOF_THATCH = (0.7, 0.55, 0.25)
+GOLD = (0.9, 0.7, 0.2)
+CRIMSON = (0.65, 0.1, 0.12)
+MOUNTAIN = (0.42, 0.48, 0.6)
+SNOW = (0.95, 0.96, 1.0)
+FLAME = (1.0, 0.55, 0.12)
+WATER = (0.25, 0.55, 0.85)
+
+
+def f(v):
+    return "%g" % v
+
+
+def vec3(x, y, z):
+    return "Vector3(%s, %s, %s)" % (f(x), f(y), f(z))
+
+
+def color(c, a=1):
+    return "Color(%s, %s, %s, %s)" % (f(c[0]), f(c[1]), f(c[2]), f(a))
+
+
+def xform(x, y, z):
+    return "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %s, %s, %s)" % (f(x), f(y), f(z))
+
+
+def xform_s(x, y, z, s):
+    return "Transform3D(%s, 0, 0, 0, %s, 0, 0, 0, %s, %s, %s, %s)" % (f(s), f(s), f(s), f(x), f(y), f(z))
+
+
+def join(parent, name):
+    return name if parent == "." else "%s/%s" % (parent, name)
+
+
+class SceneBuilder:
+    def __init__(self):
+        self.ext = []
+        self.subs = []
+        self.nodes = []
+        self._sub_cache = {}
+        self._counter = 0
+
+    def ext_resource(self, rtype, path):
+        rid = "ext_%d" % (len(self.ext) + 1)
+        self.ext.append((rtype, path, rid))
+        return rid
+
+    def sub(self, stype, props):
+        key = (stype, tuple(sorted(props.items())))
+        if key in self._sub_cache:
+            return self._sub_cache[key]
+        self._counter += 1
+        sid = "%s_%d" % (stype, self._counter)
+        self.subs.append((stype, sid, props))
+        self._sub_cache[key] = sid
+        return sid
+
+    def material(self, col, emissive=False, energy=1.5):
+        props = {"albedo_color": color(col), "roughness": "1.0"}
+        if emissive:
+            props["emission_enabled"] = "true"
+            props["emission"] = color(col)
+            props["emission_energy_multiplier"] = f(energy)
+        return self.sub("StandardMaterial3D", props)
+
+    def node(self, name, ntype, parent=None, props=None, instance=None):
+        head = '[node name="%s"' % name
+        if ntype:
+            head += ' type="%s"' % ntype
+        if parent is not None:
+            head += ' parent="%s"' % parent
+        if instance:
+            head += ' instance=ExtResource("%s")' % instance
+        head += "]"
+        lines = [head]
+        for k, v in (props or {}).items():
+            lines.append("%s = %s" % (k, v))
+        self.nodes.append("\n".join(lines))
+
+    def group(self, name, parent=".", pos=None):
+        props = {"transform": xform(*pos)} if pos else None
+        self.node(name, "Node3D", parent, props)
+
+    def _mesh_node(self, name, parent, pos, mesh_id, col, emissive=False):
+        self.node(name, "MeshInstance3D", parent, {
+            "transform": xform(*pos),
+            "mesh": 'SubResource("%s")' % mesh_id,
+            "material_override": 'SubResource("%s")' % self.material(col, emissive),
+        })
+
+    # --- visual-only primitives ---
+    def box(self, name, parent, pos, size, col, emissive=False):
+        self._mesh_node(name, parent, pos, self.sub("BoxMesh", {"size": vec3(*size)}), col, emissive)
+
+    def cyl(self, name, parent, pos, top, bottom, height, col, segs=8, emissive=False):
+        mesh = self.sub("CylinderMesh", {
+            "top_radius": f(top), "bottom_radius": f(bottom), "height": f(height),
+            "radial_segments": str(segs), "rings": "1"})
+        self._mesh_node(name, parent, pos, mesh, col, emissive)
+
+    def sphere(self, name, parent, pos, radius, col, emissive=False, segs=8, rings=4, squash=1.0):
+        mesh = self.sub("SphereMesh", {
+            "radius": f(radius), "height": f(radius * 2 * squash),
+            "radial_segments": str(segs), "rings": str(rings)})
+        self._mesh_node(name, parent, pos, mesh, col, emissive)
+
+    def prism(self, name, parent, pos, size, col):
+        self._mesh_node(name, parent, pos, self.sub("PrismMesh", {"size": vec3(*size)}), col)
+
+    # --- solid (visual + collision) primitives ---
+    def solid_box(self, name, parent, pos, size, col):
+        self.node(name, "StaticBody3D", parent, {"transform": xform(*pos)})
+        path = join(parent, name)
+        self._mesh_node("Mesh", path, (0, 0, 0), self.sub("BoxMesh", {"size": vec3(*size)}), col)
+        self.node("CollisionShape3D", "CollisionShape3D", path, {
+            "shape": 'SubResource("%s")' % self.sub("BoxShape3D", {"size": vec3(*size)})})
+
+    def solid_cyl(self, name, parent, pos, top, bottom, height, col, segs=10):
+        self.node(name, "StaticBody3D", parent, {"transform": xform(*pos)})
+        path = join(parent, name)
+        mesh = self.sub("CylinderMesh", {
+            "top_radius": f(top), "bottom_radius": f(bottom), "height": f(height),
+            "radial_segments": str(segs), "rings": "1"})
+        self._mesh_node("Mesh", path, (0, 0, 0), mesh, col)
+        shape = self.sub("CylinderShape3D", {"radius": f(max(top, bottom)), "height": f(height)})
+        self.node("CollisionShape3D", "CollisionShape3D", path, {"shape": 'SubResource("%s")' % shape})
+
+    def omni(self, name, parent, pos, col, energy, rng):
+        self.node(name, "OmniLight3D", parent, {
+            "transform": xform(*pos), "light_color": color(col),
+            "light_energy": f(energy), "omni_range": f(rng)})
+
+    def label3d(self, name, parent, pos, text, size_px, col, pixel_size=0.01):
+        self.node(name, "Label3D", parent, {
+            "transform": xform(*pos),
+            "pixel_size": f(pixel_size),
+            "modulate": color(col),
+            "outline_modulate": color((0.05, 0.02, 0.0)),
+            "text": '"%s"' % text,
+            "font_size": str(size_px),
+            "outline_size": "12"})
+
+    def render(self):
+        total = len(self.ext) + len(self.subs) + 1
+        out = ["[gd_scene load_steps=%d format=3]\n" % total]
+        for rtype, path, rid in self.ext:
+            out.append('[ext_resource type="%s" path="%s" id="%s"]' % (rtype, path, rid))
+        out.append("")
+        for stype, sid, props in self.subs:
+            out.append('[sub_resource type="%s" id="%s"]' % (stype, sid))
+            for k, v in props.items():
+                out.append("%s = %s" % (k, v))
+            out.append("")
+        out.append("\n\n".join(self.nodes))
+        out.append("")
+        return "\n".join(out)
+
+
+# --- composite props -----------------------------------------------------
+
+def torch(s, name, parent, x, z):
+    s.group(name, parent, (x, 0, z))
+    p = join(parent, name)
+    s.cyl("Pole", p, (0, 1.1, 0), 0.07, 0.09, 2.2, TIMBER, 6)
+    s.cyl("Bowl", p, (0, 2.3, 0), 0.2, 0.12, 0.25, STONE_DARK, 6)
+    s.sphere("Flame", p, (0, 2.6, 0), 0.18, FLAME, True, 6, 3, 1.4)
+    s.omni("Glow", p, (0, 2.9, 0), (1.0, 0.6, 0.25), 1.1, 6.5)
+
+
+def banner(s, name, parent, x, z, cloth=CRIMSON):
+    s.group(name, parent, (x, 0, z))
+    p = join(parent, name)
+    s.cyl("Pole", p, (0, 2.1, 0), 0.06, 0.08, 4.2, TIMBER, 6)
+    s.box("Crossbar", p, (0, 3.95, 0), (1.2, 0.08, 0.08), GOLD)
+    s.box("Cloth", p, (0, 3.0, 0.04), (0.95, 1.8, 0.04), cloth)
+    s.box("Trim", p, (0, 3.85, 0.06), (0.95, 0.12, 0.05), GOLD)
+    s.prism("Tip", p, (0, 2.0, 0.04), (0.95, 0.5, 0.04), cloth)
+
+
+def barrel(s, name, parent, x, z):
+    s.solid_cyl(name, parent, (x, 0.45, z), 0.36, 0.4, 0.9, TIMBER, 8)
+
+
+def crate(s, name, parent, x, z):
+    s.solid_box(name, parent, (x, 0.45, z), (0.9, 0.9, 0.9), (0.55, 0.4, 0.22))
+
+
+def fence(s, prefix, parent, x0, x1, z, step=2.0):
+    n = int(round((x1 - x0) / step))
+    for i in range(n + 1):
+        s.cyl("%sPost%d" % (prefix, i), parent, (x0 + i * step, 0.55, z), 0.07, 0.09, 1.1, TIMBER, 6)
+    s.box("%sRailLow" % prefix, parent, ((x0 + x1) / 2, 0.45, z), (x1 - x0, 0.1, 0.08), TIMBER)
+    s.box("%sRailHigh" % prefix, parent, ((x0 + x1) / 2, 0.85, z), (x1 - x0, 0.1, 0.08), TIMBER)
+
+
+def rock(s, name, parent, x, z, r):
+    s.node(name, "StaticBody3D", parent, {"transform": xform(x, r * 0.35, z)})
+    path = join(parent, name)
+    mesh = s.sub("SphereMesh", {"radius": f(r), "height": f(r * 1.4), "radial_segments": "5", "rings": "3"})
+    s._mesh_node("Mesh", path, (0, 0, 0), mesh, STONE)
+    shape = s.sub("SphereShape3D", {"radius": f(r * 0.85)})
+    s.node("CollisionShape3D", "CollisionShape3D", path, {"shape": 'SubResource("%s")' % shape})
+
+
+def house(s, name, parent, x, z, w, h, d, wall, roof):
+    s.group(name, parent, (x, 0, z))
+    p = join(parent, name)
+    s.solid_box("Walls", p, (0, h / 2.0, 0), (w, h, d), wall)
+    # timber frame stripes for that half-timbered look
+    s.box("BeamL", p, (-w / 2 + 0.05, h / 2.0, d / 2 + 0.03), (0.2, h, 0.08), TIMBER)
+    s.box("BeamR", p, (w / 2 - 0.05, h / 2.0, d / 2 + 0.03), (0.2, h, 0.08), TIMBER)
+    s.box("BeamMid", p, (0, h * 0.5, d / 2 + 0.03), (w, 0.18, 0.08), TIMBER)
+    s.box("Door", p, (0, 0.9, d / 2 + 0.04), (1.0, 1.8, 0.08), (0.3, 0.18, 0.1))
+    s.box("Window", p, (w / 3.0, h * 0.62, d / 2 + 0.04), (0.8, 0.8, 0.08), (0.95, 0.85, 0.5), True)
+    s.prism("Roof", p, (0, h + 1.2, 0), (w + 1.4, 2.4, d + 1.4), roof)
+    s.box("Chimney", p, (w / 3.0, h + 2.0, -d / 4.0), (0.8, 2.2, 0.8), STONE)
+
+
+def windmill(s, parent, x, z, spinner_res):
+    s.group("Windmill", parent, (x, 0, z))
+    p = join(parent, "Windmill")
+    s.solid_cyl("Tower", p, (0, 3.5, 0), 1.6, 2.4, 7.0, PLASTER, 8)
+    s.cyl("Roof", p, (0, 8.2, 0), 0.0, 2.3, 2.6, ROOF_RED, 8)
+    s.box("Door", p, (0, 0.9, 2.2), (1.0, 1.8, 0.15), (0.3, 0.18, 0.1))
+    s.node("Blades", "Node3D", p, {
+        "transform": xform(0, 6.0, 2.3), "script": 'ExtResource("%s")' % spinner_res,
+        "degrees_per_second": "25.0"})
+    bp = join(p, "Blades")
+    s.box("Hub", bp, (0, 0, 0), (0.6, 0.6, 0.5), TIMBER)
+    s.box("BladeV", bp, (0, 0, 0.2), (0.45, 7.0, 0.1), TIMBER)
+    s.box("BladeH", bp, (0, 0, 0.2), (7.0, 0.45, 0.1), TIMBER)
+    for i, (bx, by) in enumerate([(0.0, 2.2), (0.0, -2.2), (2.2, 0.0), (-2.2, 0.0)]):
+        sx, sy = (1.0, 2.6) if bx == 0 else (2.6, 1.0)
+        s.box("Sail%d" % i, bp, (bx, by, 0.28), (sx, sy, 0.05), (0.92, 0.9, 0.8))
+
+
+def fountain(s, parent, x, z):
+    s.group("Fountain", parent, (x, 0, z))
+    p = join(parent, "Fountain")
+    s.solid_cyl("Basin", p, (0, 0.4, 0), 2.5, 2.7, 0.8, STONE, 12)
+    s.cyl("Water", p, (0, 0.78, 0), 2.2, 2.2, 0.06, WATER, 12, True)
+    s.cyl("Column", p, (0, 1.5, 0), 0.3, 0.4, 1.6, STONE, 8)
+    s.cyl("UpperBowl", p, (0, 2.3, 0), 1.0, 0.5, 0.3, STONE, 10)
+    s.sphere("Orb", p, (0, 2.85, 0), 0.4, (0.5, 0.8, 1.0), True, 8, 4)
+    s.omni("Glow", p, (0, 3.2, 0), (0.5, 0.8, 1.0), 0.8, 7.0)
+
+
+def mountains(s, rng):
+    s.group("Backdrop", ".")
+    spots = []
+    for x in range(-60, 150, 24):
+        spots.append((x + rng.uniform(-6, 6), rng.uniform(-92, -64)))
+        spots.append((x + rng.uniform(-6, 6), rng.uniform(64, 92)))
+    for z in range(-60, 60, 24):
+        spots.append((rng.uniform(-100, -78), z + rng.uniform(-6, 6)))
+        spots.append((rng.uniform(150, 175), z + rng.uniform(-6, 6)))
+    for i, (x, z) in enumerate(spots):
+        r = rng.uniform(16, 28)
+        h = rng.uniform(26, 52)
+        s.cyl("Peak%d" % i, "Backdrop", (x, h / 2 - 1, z), 0.0, r, h, MOUNTAIN, 5)
+        s.cyl("Snow%d" % i, "Backdrop", (x, 0.825 * h - 1, z), 0.0, r * 0.37, h * 0.35, SNOW, 5)
+
+
+def build():
+    s = SceneBuilder()
+    r_main = s.ext_resource("Script", "res://scripts/world/main.gd")
+    r_spin = s.ext_resource("Script", "res://scripts/world/spinner.gd")
+    r_player = s.ext_resource("PackedScene", "res://scenes/player/player.tscn")
+    r_hud = s.ext_resource("PackedScene", "res://scenes/ui/hud.tscn")
+    r_battle = s.ext_resource("PackedScene", "res://scenes/ui/battle_ui.tscn")
+    r_debug = s.ext_resource("PackedScene", "res://scenes/ui/debug_panel.tscn")
+    r_slot = s.ext_resource("PackedScene", "res://scenes/interactables/slot_machine_station.tscn")
+    r_shrine = s.ext_resource("PackedScene", "res://scenes/interactables/gacha_shrine.tscn")
+    r_grass = s.ext_resource("PackedScene", "res://scenes/world/tall_grass_zone.tscn")
+    r_tree = s.ext_resource("PackedScene", "res://scenes/props/lowpoly_tree.tscn")
+    rng = random.Random(11)
+
+    # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
+    sky_mat = s.sub("ProceduralSkyMaterial", {
+        "sky_top_color": color((0.22, 0.42, 0.78)),
+        "sky_horizon_color": color((0.97, 0.80, 0.58)),
+        "sky_curve": "0.15",
+        "ground_horizon_color": color((0.85, 0.72, 0.52)),
+        "ground_bottom_color": color((0.32, 0.38, 0.26)),
+        "sun_angle_max": "40.0",
+    })
+    sky = s.sub("Sky", {"sky_material": 'SubResource("%s")' % sky_mat})
+    env = s.sub("Environment", {
+        "background_mode": "2",
+        "sky": 'SubResource("%s")' % sky,
+        "ambient_light_source": "2",
+        "ambient_light_color": color((0.78, 0.72, 0.66)),
+        "ambient_light_energy": "0.65",
+        "tonemap_mode": "2",
+        "fog_enabled": "true",
+        "fog_light_color": color((0.92, 0.80, 0.62)),
+        "fog_density": "0.006",
+    })
+
+    s.node("Main", "Node3D", None, {"script": 'ExtResource("%s")' % r_main})
+    s.node("WorldEnvironment", "WorldEnvironment", ".", {"environment": 'SubResource("%s")' % env})
+    s.node("Sun", "DirectionalLight3D", ".", {
+        "transform": "Transform3D(-0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, 0.75, -0.433013, 0, 12, 0)",
+        "light_color": color((1.0, 0.86, 0.66)),
+        "light_energy": "1.35",
+        "shadow_enabled": "true",
+        "directional_shadow_max_distance": "110.0",
+    })
+    s.node("SpawnPoint", "Marker3D", ".", {"transform": xform(0, 0.5, 10)})
+
+    # Terrain -------------------------------------------------------------
+    s.group("Terrain")
+    s.solid_box("Ground", "Terrain", (35, -0.5, 0), (170, 1, 70), GRASS)
+    s.box("FarGround", "Terrain", (35, -0.6, 0), (700, 0.1, 700), GRASS_FAR)
+    s.box("TownPlaza", "Terrain", (0, 0.03, 4), (40, 0.06, 32), COBBLE)
+    s.box("WildPath", "Terrain", (45, 0.02, 0), (62, 0.04, 4), DIRT)
+    s.node("WorldBounds", "StaticBody3D", "Terrain")
+    for i, (pos, size) in enumerate([
+        ((-51, 5, 0), (2, 10, 72)), ((121, 5, 0), (2, 10, 72)),
+        ((35, 5, -36), (174, 10, 2)), ((35, 5, 36), (174, 10, 2)),
+    ]):
+        shape = s.sub("BoxShape3D", {"size": vec3(*size)})
+        s.node("Wall%d" % i, "CollisionShape3D", "Terrain/WorldBounds", {
+            "transform": xform(*pos), "shape": 'SubResource("%s")' % shape})
+    mountains(s, rng)
+
+    # Town ------------------------------------------------------------------
+    s.group("Town")
+
+    # Tavern (center -10, -12; 10 wide x 14 deep). Door faces +Z.
+    s.group("Tavern", "Town")
+    t = "Town/Tavern"
+    s.box("Floor", t, (-10, 0.02, -12), (9.6, 0.04, 13.6), (0.45, 0.3, 0.18))
+    s.solid_box("WallBack", t, (-10, 2, -19), (10.4, 4, 0.4), PLASTER)
+    s.solid_box("WallLeft", t, (-15, 2, -12), (0.4, 4, 14), PLASTER)
+    s.solid_box("WallRight", t, (-5, 2, -12), (0.4, 4, 14), PLASTER)
+    s.solid_box("WallFrontL", t, (-13.5, 2, -5), (3, 4, 0.4), PLASTER)
+    s.solid_box("WallFrontR", t, (-6.5, 2, -5), (3, 4, 0.4), PLASTER)
+    s.solid_box("DoorLintel", t, (-10, 3.5, -5), (4, 1, 0.4), TIMBER)
+    for i, bx in enumerate([-15, -12, -8, -5]):
+        s.box("FrontBeam%d" % i, t, (bx, 2, -4.75), (0.3, 4, 0.2), TIMBER)
+    s.box("FrontBeamTop", t, (-10, 3.9, -4.75), (10.6, 0.3, 0.2), TIMBER)
+    s.prism("Roof", t, (-10, 5.25, -12), (11.6, 2.5, 15.2), ROOF_RED)
+    s.box("Chimney", t, (-7, 6.4, -16), (1.2, 3.4, 1.2), STONE)
+    s.box("SignBoard", t, (-10, 4.9, -4.55), (4.2, 1.0, 0.15), GOLD)
+    s.label3d("SignText", t, (-10, 4.9, -4.42), "THE GILDED GOBLIN", 56, (0.2, 0.08, 0.02), 0.011)
+    s.solid_box("BarCounter", t, (-6.6, 0.6, -13), (1, 1.2, 6), TIMBER)
+    for i, pos in enumerate([(-12.5, -8.5), (-12.5, -12.5), (-8.5, -8)]):
+        s.solid_cyl("Table%d" % i, t, (pos[0], 0.45, pos[1]), 0.9, 0.7, 0.9, TIMBER, 8)
+    for i, pos in enumerate([(-6.2, -17.6), (-5.9, -16.7), (-13.6, -6.2)]):
+        barrel(s, "Barrel%d" % i, t, pos[0], pos[1])
+    s.omni("LightA", t, (-10, 3.3, -9), (1.0, 0.72, 0.42), 1.4, 9.0)
+    s.omni("LightB", t, (-10, 3.3, -15), (1.0, 0.72, 0.42), 1.4, 9.0)
+    for i, x in enumerate([-13, -11, -9]):
+        s.node("SlotMachine%d" % i, None, t, {"transform": xform(x, 0.04, -18.2)}, instance=r_slot)
+    torch(s, "TorchDoorL", "Town", -12.4, -3.6)
+    torch(s, "TorchDoorR", "Town", -7.6, -3.6)
+    crate(s, "CrateA", "Town", -3.6, -3.4)
+    crate(s, "CrateB", "Town", -3.5, -2.3)
+    barrel(s, "BarrelFront", "Town", -16.3, -3.8)
+
+    # Plaza: fountain, shrine, banners
+    fountain(s, "Town", 0, 3)
+    s.node("GachaShrine", None, "Town", {"transform": xform(11, 0, -3)}, instance=r_shrine)
+    banner(s, "BannerA", "Town", -7, 8)
+    banner(s, "BannerB", "Town", 7, 8)
+    banner(s, "BannerGateN", "Town", 24, -6, ROOF_BLUE)
+    banner(s, "BannerGateS", "Town", 24, 6, ROOF_BLUE)
+
+    # Houses and windmill
+    house(s, "HouseA", "Town", 7, -17, 6, 3.6, 6, PLASTER, ROOF_BLUE)
+    house(s, "HouseB", "Town", 17, -13, 5, 3.2, 6, PLASTER, ROOF_THATCH)
+    house(s, "HouseC", "Town", -22, 9, 6, 3.4, 5, PLASTER, ROOF_RED)
+    house(s, "HouseD", "Town", -20, 18, 5, 3.2, 5, PLASTER, ROOF_THATCH)
+    windmill(s, "Town", -24, -26, r_spin)
+
+    # Lamp posts
+    for i, (x, z) in enumerate([(-6, 14), (6, 14), (-14, 6), (14, 6)]):
+        torch(s, "Lamp%d" % i, "Town", x, z)
+
+    # Gate to the wilds
+    s.solid_box("GatePostN", "Town", (24, 2, -3.5), (1, 4, 1), STONE)
+    s.solid_box("GatePostS", "Town", (24, 2, 3.5), (1, 4, 1), STONE)
+    s.box("GateBeam", "Town", (24, 4.3, 0), (1.3, 0.6, 8.2), TIMBER)
+    s.prism("GateCapN", "Town", (24, 4.6, -3.5), (1.4, 0.8, 1.4), STONE_DARK)
+    s.prism("GateCapS", "Town", (24, 4.6, 3.5), (1.4, 0.8, 1.4), STONE_DARK)
+    torch(s, "TorchGateN", "Town", 22.8, -2.6)
+    torch(s, "TorchGateS", "Town", 22.8, 2.6)
+    fence(s, "FenceN", "Town", 26, 40, -2.8)
+    fence(s, "FenceS", "Town", 26, 40, 2.8)
+
+    # Town trees
+    placed = attempts = 0
+    while placed < 14 and attempts < 500:
+        attempts += 1
+        x, z = rng.uniform(-32, 32), rng.uniform(-32, 32)
+        if -18 < x < -3 and -21 < z < -3:
+            continue
+        if abs(x) < 15 and 0 < z < 20:
+            continue
+        if 3 < x < 22 and -22 < z < 2:
+            continue
+        if x > 20 and abs(z) < 7:
+            continue
+        if -28 < x < -17 and 4 < z < 22:
+            continue
+        if -30 < x < -18 and -32 < z < -20:
+            continue
+        sc = rng.uniform(0.9, 1.3)
+        s.node("TownTree%d" % placed, None, "Town", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        placed += 1
+
+    # Wild zone ---------------------------------------------------------------
+    s.group("WildZone")
+    patches = [
+        ("TallGrassNorth", (45, 0, -13), (16, 3, 14), 3, 7, 0.12),
+        ("TallGrassSouth", (45, 0, 13), (16, 3, 14), 3, 8, 0.12),
+        ("TallGrassFar", (80, 0, 0), (22, 3, 24), 7, 12, 0.16),
+    ]
+    for name, pos, size, lo, hi, chance in patches:
+        s.node(name, None, "WildZone", {
+            "transform": xform(*pos), "zone_size": vec3(*size),
+            "min_level": str(lo), "max_level": str(hi), "encounter_chance": f(chance),
+        }, instance=r_grass)
+
+    def blocked(x, z, margin):
+        for _, pos, size, _, _, _ in patches:
+            if abs(x - pos[0]) < size[0] / 2 + margin and abs(z - pos[2]) < size[2] / 2 + margin:
+                return True
+        return abs(z) < 4
+
+    placed = attempts = 0
+    while placed < 40 and attempts < 1200:
+        attempts += 1
+        x, z = rng.uniform(28, 115), rng.uniform(-32, 32)
+        if blocked(x, z, 2):
+            continue
+        sc = rng.uniform(0.85, 1.6)
+        s.node("WildTree%d" % placed, None, "WildZone", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        placed += 1
+
+    placed = attempts = 0
+    while placed < 22 and attempts < 800:
+        attempts += 1
+        x, z = rng.uniform(28, 115), rng.uniform(-32, 32)
+        if blocked(x, z, 1):
+            continue
+        rock(s, "Rock%d" % placed, "WildZone", x, z, rng.uniform(0.6, 1.8))
+        placed += 1
+
+    # Player + UI -------------------------------------------------------------
+    s.node("Player", None, ".", {"transform": xform(0, 1, 10)}, instance=r_player)
+    s.node("HUD", None, ".", None, instance=r_hud)
+    s.node("BattleUI", None, ".", None, instance=r_battle)
+    s.node("DebugPanel", None, ".", None, instance=r_debug)
+    return s.render()
+
+
+if __name__ == "__main__":
+    out_path = os.path.join(ROOT, "scenes", "main.tscn")
+    with open(out_path, "w", newline="\n") as fh:
+        fh.write(build())
+    print("Wrote", out_path)

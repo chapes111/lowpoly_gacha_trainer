@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"thornstag"
+display_name = "Thornstag"
+tier = 1
+element = 3
+base_hp = 70
+base_attack = 70
+base_defense = 65
+base_speed = 60
+move_ids = PackedStringArray("vine_whip", "leaf_blade", "headbutt")
+catch_rate = 0.35
+wild_weight = 2.5
+in_gacha_pool = true
+placeholder_color = Color(0.25, 0.65, 0.3, 1)

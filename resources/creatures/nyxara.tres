@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"nyxara"
+display_name = "Nyxara"
+tier = 3
+element = 5
+base_hp = 100
+base_attack = 125
+base_defense = 90
+base_speed = 115
+move_ids = PackedStringArray("void_rend", "shadow_claw", "thunder_roar", "mega_slam")
+catch_rate = 0.08
+wild_weight = 0
+in_gacha_pool = true
+placeholder_color = Color(0.25, 0.1, 0.4, 1)

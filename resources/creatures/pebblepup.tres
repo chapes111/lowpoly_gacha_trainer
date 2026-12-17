@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"pebblepup"
+display_name = "Pebblepup"
+tier = 0
+element = 0
+base_hp = 55
+base_attack = 45
+base_defense = 55
+base_speed = 35
+move_ids = PackedStringArray("tackle", "headbutt")
+catch_rate = 0.6
+wild_weight = 10
+in_gacha_pool = true
+placeholder_color = Color(0.62, 0.58, 0.52, 1)

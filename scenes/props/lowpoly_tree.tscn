@@ -1,0 +1,62 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="9_slot"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_trunk"]
+radius = 0.35
+height = 3.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_trunk"]
+top_radius = 0.22
+bottom_radius = 0.35
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_trunk"]
+albedo_color = Color(0.4, 0.27, 0.15, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_leaves_low"]
+top_radius = 0.0
+bottom_radius = 1.7
+height = 2.4
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_leaves_high"]
+top_radius = 0.0
+bottom_radius = 1.2
+height = 2.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_leaves"]
+albedo_color = Color(0.2, 0.5, 0.22, 1)
+roughness = 1.0
+
+[node name="LowpolyTree" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("CylinderShape3D_trunk")
+
+[node name="ModelSlot" type="Node3D" parent="."]
+script = ExtResource("9_slot")
+asset_id = &"tree"
+placeholder_names = PackedStringArray("Trunk", "LeavesLow", "LeavesHigh")
+
+[node name="Trunk" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_trunk")
+material_override = SubResource("Mat_trunk")
+
+[node name="LeavesLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
+mesh = SubResource("CylinderMesh_leaves_low")
+material_override = SubResource("Mat_leaves")
+
+[node name="LeavesHigh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+mesh = SubResource("CylinderMesh_leaves_high")
+material_override = SubResource("Mat_leaves")

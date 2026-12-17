@@ -1,0 +1,98 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/gacha/gacha_shrine.gd" id="1_shrine"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gacha_ui.tscn" id="2_ui"]
+[ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="9_slot"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 1.6
+bottom_radius = 1.9
+height = 0.5
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.55, 0.55, 0.6, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pillar"]
+top_radius = 0.2
+bottom_radius = 0.25
+height = 3.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_crystal"]
+radius = 0.55
+height = 1.1
+radial_segments = 6
+rings = 3
+
+[sub_resource type="StandardMaterial3D" id="Mat_crystal"]
+albedo_color = Color(0.7, 0.45, 1, 1)
+emission_enabled = true
+emission = Color(0.65, 0.35, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_base"]
+height = 0.5
+radius = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_trigger"]
+radius = 3.2
+
+[node name="GachaShrine" type="Area3D"]
+script = ExtResource("1_shrine")
+prompt_text = "Summon at the Shrine"
+
+[node name="ModelSlot" type="Node3D" parent="."]
+script = ExtResource("9_slot")
+asset_id = &"gacha_shrine"
+placeholder_names = PackedStringArray("Base", "PillarA", "PillarB", "PillarC", "PillarD")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("CylinderMesh_base")
+material_override = SubResource("Mat_stone")
+
+[node name="PillarA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.9, 1.2)
+mesh = SubResource("CylinderMesh_pillar")
+material_override = SubResource("Mat_stone")
+
+[node name="PillarB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.9, 1.2)
+mesh = SubResource("CylinderMesh_pillar")
+material_override = SubResource("Mat_stone")
+
+[node name="PillarC" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.9, -1.2)
+mesh = SubResource("CylinderMesh_pillar")
+material_override = SubResource("Mat_stone")
+
+[node name="PillarD" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.9, -1.2)
+mesh = SubResource("CylinderMesh_pillar")
+material_override = SubResource("Mat_stone")
+
+[node name="Crystal" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("SphereMesh_crystal")
+material_override = SubResource("Mat_crystal")
+
+[node name="CrystalLight" type="OmniLight3D" parent="Crystal"]
+light_color = Color(0.7, 0.45, 1, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="Solid" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("CylinderShape3D_base")
+
+[node name="TriggerShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("SphereShape3D_trigger")
+
+[node name="GachaUI" parent="." instance=ExtResource("2_ui")]

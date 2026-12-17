@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"duskwolf"
+display_name = "Duskwolf"
+tier = 2
+element = 5
+base_hp = 80
+base_attack = 92
+base_defense = 70
+base_speed = 95
+move_ids = PackedStringArray("shadow_claw", "void_rend", "headbutt", "volt_dash")
+catch_rate = 0.2
+wild_weight = 0
+in_gacha_pool = true
+placeholder_color = Color(0.35, 0.2, 0.55, 1)

@@ -1,0 +1,124 @@
+class_name GameHUD
+extends CanvasLayer
+## Always-on overlay: token count, pity, interaction prompt, toasts, control hints.
+
+var _tokens_label: Label
+var _pity_label: Label
+var _roster_label: Label
+var _prompt_label: Label
+var _toast_label: Label
+var _toast_tween: Tween
+var _banner_label: Label
+var _banner_tween: Tween
+
+
+func _ready() -> void:
+	layer = 5
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	# Top-left stats panel
+	var stats := UIKit.make_panel(Color(0.08, 0.06, 0.05, 0.8), 10)
+	stats.position = Vector2(16.0, 16.0)
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(stats)
+	var col := VBoxContainer.new()
+	stats.add_child(col)
+	_tokens_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD)
+	col.add_child(_tokens_label)
+	_pity_label = UIKit.make_label("", 14, Color(0.8, 0.7, 1.0))
+	col.add_child(_pity_label)
+	_roster_label = UIKit.make_label("", 14, Color(0.85, 0.85, 0.85))
+	col.add_child(_roster_label)
+
+	# Interaction prompt (bottom centre)
+	_prompt_label = UIKit.make_label("", 24, Color.WHITE, true)
+	_anchor_strip(_prompt_label, false, -130.0, -90.0)
+	_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_prompt_label.add_theme_constant_override("outline_size", 8)
+	root.add_child(_prompt_label)
+
+	# Toast (top centre)
+	_toast_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD, true)
+	_anchor_strip(_toast_label, true, 24.0, 64.0)
+	_toast_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toast_label.add_theme_constant_override("outline_size", 8)
+	_toast_label.modulate.a = 0.0
+	root.add_child(_toast_label)
+
+	# Zone banner (big gold text, WoW style)
+	_banner_label = UIKit.make_label("", 48, Color(1.0, 0.82, 0.3), true)
+	_anchor_strip(_banner_label, true, 110.0, 180.0)
+	_banner_label.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
+	_banner_label.add_theme_constant_override("outline_size", 12)
+	_banner_label.modulate.a = 0.0
+	root.add_child(_banner_label)
+
+	# Controls hint (bottom left)
+	var hint := UIKit.make_label(
+		"WASD move  |  Space jump  |  Hold RMB orbit+steer  |  LMB orbit  |  Wheel zoom  |  E interact  |  F1 debug",
+		13, Color(1.0, 1.0, 1.0, 0.7)
+	)
+	_anchor_strip(hint, false, -34.0, -8.0)
+	hint.offset_left = 16.0
+	root.add_child(hint)
+
+	GameManager.tokens_changed.connect(_on_tokens_changed)
+	GameManager.pity_changed.connect(_on_pity_changed)
+	GameManager.roster_changed.connect(_on_roster_changed)
+	GameManager.toast_requested.connect(show_toast)
+	_on_tokens_changed(GameManager.get_tokens())
+	_on_pity_changed(GameManager.get_pity())
+	_on_roster_changed()
+
+
+## Stretches a label across the full screen width, pinned to the top or bottom edge.
+func _anchor_strip(label: Label, at_top: bool, offset_a: float, offset_b: float) -> void:
+	label.anchor_left = 0.0
+	label.anchor_right = 1.0
+	label.anchor_top = 0.0 if at_top else 1.0
+	label.anchor_bottom = 0.0 if at_top else 1.0
+	label.offset_left = 0.0
+	label.offset_right = 0.0
+	label.offset_top = offset_a
+	label.offset_bottom = offset_b
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func set_prompt(text: String) -> void:
+	_prompt_label.text = text
+
+
+func show_zone_banner(zone_name: String) -> void:
+	_banner_label.text = zone_name
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_label.modulate.a = 0.0
+	_banner_tween.tween_property(_banner_label, "modulate:a", 1.0, 0.6)
+	_banner_tween.tween_interval(2.4)
+	_banner_tween.tween_property(_banner_label, "modulate:a", 0.0, 1.0)
+
+
+func show_toast(message: String) -> void:
+	_toast_label.text = message
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_label.modulate.a = 1.0
+	_toast_tween.tween_interval(2.5)
+	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.6)
+
+
+func _on_tokens_changed(amount: int) -> void:
+	_tokens_label.text = "Tokens: %d" % amount
+
+
+func _on_pity_changed(value: int) -> void:
+	_pity_label.text = "Summon pity: %d / %d" % [value, GachaSystem.PITY_LIMIT]
+
+
+func _on_roster_changed() -> void:
+	_roster_label.text = "Roster: %d creatures" % GameManager.get_roster().size()

@@ -1,0 +1,81 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/casino/slot_machine_station.gd" id="1_station"]
+[ext_resource type="PackedScene" path="res://scenes/ui/slot_machine_ui.tscn" id="2_ui"]
+[ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="9_slot"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_cabinet"]
+size = Vector3(1.4, 2.2, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_cabinet"]
+albedo_color = Color(0.62, 0.12, 0.14, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_screen"]
+size = Vector3(1.0, 0.7, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="Mat_screen"]
+albedo_color = Color(1, 0.85, 0.3, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.2, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lever"]
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.9
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_knob"]
+radius = 0.16
+height = 0.32
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_solid"]
+size = Vector3(1.4, 2.2, 0.9)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_trigger"]
+radius = 1.8
+
+[node name="SlotMachineStation" type="Area3D"]
+script = ExtResource("1_station")
+prompt_text = "Play the Slots"
+
+[node name="ModelSlot" type="Node3D" parent="."]
+script = ExtResource("9_slot")
+asset_id = &"slot_machine"
+placeholder_names = PackedStringArray("Cabinet", "Screen", "Lever", "LeverKnob")
+
+[node name="Cabinet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("BoxMesh_cabinet")
+material_override = SubResource("Mat_cabinet")
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.47)
+mesh = SubResource("BoxMesh_screen")
+material_override = SubResource("Mat_screen")
+
+[node name="Lever" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.4, 0)
+mesh = SubResource("CylinderMesh_lever")
+material_override = SubResource("Mat_screen")
+
+[node name="LeverKnob" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.9, 0)
+mesh = SubResource("SphereMesh_knob")
+material_override = SubResource("Mat_cabinet")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_solid")
+
+[node name="TriggerShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.6)
+shape = SubResource("SphereShape3D_trigger")
+
+[node name="SlotMachineUI" parent="." instance=ExtResource("2_ui")]

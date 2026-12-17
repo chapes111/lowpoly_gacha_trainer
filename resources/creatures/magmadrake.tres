@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"magmadrake"
+display_name = "Magmadrake"
+tier = 2
+element = 1
+base_hp = 90
+base_attack = 95
+base_defense = 85
+base_speed = 70
+move_ids = PackedStringArray("flame_burst", "inferno", "headbutt", "shadow_claw")
+catch_rate = 0.2
+wild_weight = 0
+in_gacha_pool = true
+placeholder_color = Color(0.85, 0.15, 0.1, 1)

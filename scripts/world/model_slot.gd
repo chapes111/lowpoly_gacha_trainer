@@ -1,0 +1,69 @@
+class_name ModelSlot
+extends Node3D
+## Swaps placeholder primitives for a real model, driven by res://assets/asset_manifest.json.
+##
+## Put this node next to the placeholder meshes. If the manifest has an entry for `asset_id`
+## and the file exists, the model is instanced here and the named sibling placeholders are
+## removed. If not, nothing happens and the primitives stay - so the game always runs.
+##
+## Manifest entry: either a path string, or
+##   {"path": "res://assets/models/x.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0}
+
+const MANIFEST_PATH: String = "res://assets/asset_manifest.json"
+
+static var _manifest: Dictionary = {}
+static var _manifest_loaded: bool = false
+
+@export var asset_id: StringName = &""
+## Names of sibling nodes (children of this node's parent) removed when the model loads.
+@export var placeholder_names: PackedStringArray = PackedStringArray()
+
+
+func _ready() -> void:
+	var entry: Variant = _get_entry(asset_id)
+	if entry == null:
+		return
+
+	var path: String = ""
+	var scale_factor: float = 1.0
+	var y_offset: float = 0.0
+	var yaw: float = 0.0
+	if entry is String:
+		path = entry
+	elif entry is Dictionary:
+		var d: Dictionary = entry
+		path = String(d.get("path", ""))
+		scale_factor = float(d.get("scale", 1.0))
+		y_offset = float(d.get("y_offset", 0.0))
+		yaw = deg_to_rad(float(d.get("yaw_degrees", 0.0)))
+
+	if path == "" or not ResourceLoader.exists(path):
+		print_verbose("ModelSlot[%s]: '%s' not found, keeping placeholder." % [asset_id, path])
+		return
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return
+
+	model.scale = Vector3.ONE * scale_factor
+	model.position = Vector3(0.0, y_offset, 0.0)
+	model.rotation.y = yaw
+	add_child(model)
+
+	var parent_node := get_parent()
+	for placeholder_name: String in placeholder_names:
+		var placeholder := parent_node.get_node_or_null(placeholder_name)
+		if placeholder != null:
+			placeholder.queue_free()
+
+
+static func _get_entry(id: StringName) -> Variant:
+	if not _manifest_loaded:
+		_manifest_loaded = true
+		if FileAccess.file_exists(MANIFEST_PATH):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+			if parsed is Dictionary:
+				_manifest = parsed
+	return _manifest.get(String(id))

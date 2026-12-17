@@ -1,0 +1,7 @@
+{
+  "_readme": "Maps asset ids to model files. If a file is missing the placeholder primitives stay. Entry = path string or {path, scale, y_offset, yaw_degrees}.",
+  "player": {"path": "res://assets/models/player.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 180.0},
+  "tree": {"path": "res://assets/models/tree.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},
+  "slot_machine": {"path": "res://assets/models/slot_machine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},
+  "gacha_shrine": {"path": "res://assets/models/shrine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0}
+}

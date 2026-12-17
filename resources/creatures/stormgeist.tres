@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"stormgeist"
+display_name = "Stormgeist"
+tier = 3
+element = 4
+base_hp = 95
+base_attack = 120
+base_defense = 95
+base_speed = 125
+move_ids = PackedStringArray("thunder_roar", "volt_dash", "tidal_crash", "mega_slam")
+catch_rate = 0.08
+wild_weight = 0
+in_gacha_pool = true
+placeholder_color = Color(0.5, 0.8, 1, 1)

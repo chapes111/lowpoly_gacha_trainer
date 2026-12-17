@@ -1,0 +1,149 @@
+# Lowpoly Gacha Trainer (Godot 4.3+, GDScript)
+
+Third-person low-poly hub town with a tavern casino, a gacha shrine, and tall-grass creature battles.
+Open this folder in Godot 4.3 or newer (Project Manager > Import) and press F5.
+
+## Controls
+| Input | Action |
+|---|---|
+| W A S D | Move (relative to camera) |
+| Space | Jump |
+| Hold right mouse | Orbit camera and steer the character to face it (WoW style) |
+| Hold left mouse | Orbit camera only |
+| Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
+| E / F | Interact (slot machines, shrine) |
+| Esc | Close an open menu |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, save wipe) |
+
+## Run in the browser
+The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
+
+1. In Godot: **Editor > Manage Export Templates** and download the templates once.
+2. **Project > Export**: a `Web` preset already exists. Export to `build/web/index.html`.
+   Or from a terminal: `python3 tools/serve_web.py --export` (needs `godot` on PATH, or set `GODOT=/path/to/godot`).
+3. Open http://localhost:8060 (served by `tools/serve_web.py`, caching disabled so refresh = latest build).
+
+**Shareable link that updates on every push:** put the project in a GitHub repo, set
+Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/workflows/deploy-web.yml`
+exports and publishes it. The workflow pins `barichello/godot-ci:4.3`; change the tag if you use another Godot version.
+
+Web notes: saves persist in the browser (per site). Click the canvas first so it gets keyboard and pointer lock.
+Esc releases the pointer in browsers; right-click-drag re-captures it. The game also autosaves when the tab loses focus.
+
+## Where things are
+- **Tavern** (west, door faces south): 3 slot machines against the back wall.
+- **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
+- **Wild zone** (east gate, follow the dirt path): walk through tall grass to trigger battles.
+
+## Folder structure
+```
+res://
+├── project.godot
+├── autoload/
+│   └── game_manager.gd            # Autoload: tokens, pity, roster, save/load, UI input lock, event signals
+├── resources/
+│   ├── creature_data.gd           # CreatureData  (species .tres)
+│   ├── creature_instance.gd       # CreatureInstance (owned creature: level, HP, duplicates)
+│   ├── move_data.gd               # MoveData (.tres)
+│   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
+│   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
+│   └── moves/*.tres               # 17 moves
+├── export_presets.cfg             # Web export preset
+├── .github/workflows/deploy-web.yml  # auto-publish to GitHub Pages
+├── assets/                        # models/ + asset_manifest.json (see assets/README.md)
+├── scenes/
+│   ├── main.tscn                  # world: town, tavern, wild zone, player, HUD, battle UI
+│   ├── player/player.tscn
+│   ├── props/lowpoly_tree.tscn
+│   ├── interactables/slot_machine_station.tscn
+│   ├── interactables/gacha_shrine.tscn
+│   ├── world/tall_grass_zone.tscn
+│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui}.tscn
+├── scripts/
+│   ├── data/creature_db.gd        # scans resources/ for creatures + moves
+│   ├── player/{player_controller,camera_rig}.gd
+│   ├── interaction/interactable.gd
+│   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station}.gd
+│   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
+│   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
+│   ├── ui/{ui_kit,modal_ui,game_hud}.gd
+│   └── world/main.gd
+└── tools/{generate_content.py,generate_world.py,serve_web.py}   # regenerate .tres / main.tscn, serve web build
+```
+
+## Scene trees
+```
+Main (Node3D, main.gd)
+├── WorldEnvironment            # procedural sky + fog
+├── Sun (DirectionalLight3D)
+├── SpawnPoint (Marker3D)
+├── Terrain
+│   ├── Ground (StaticBody3D)   # layer 1 "world"
+│   ├── TownPlaza, WildPath     # flat meshes
+│   └── WorldBounds             # invisible walls
+├── Town
+│   ├── Tavern                  # Floor, Walls (StaticBody3D), Roof, BarCounter, Tables, lights
+│   │   └── SlotMachine0..2     # instances of slot_machine_station.tscn
+│   ├── GachaShrine             # instance of gacha_shrine.tscn
+│   ├── HouseA..C, LampPosts, Gate, Trees
+├── WildZone
+│   ├── TallGrassNorth/South/Far  # instances of tall_grass_zone.tscn (zone_size, levels, rate exported)
+│   └── WildTree0..N
+├── Player                      # instance of player.tscn
+├── HUD (CanvasLayer)           # layer 5
+└── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
+
+Player (CharacterBody3D, player_controller.gd)       layer 2 "player", mask 1
+├── CollisionShape3D (Capsule)
+├── ModelPivot (Node3D)         # rotates to face movement / camera
+│   ├── ModelSlot (Node3D)      # <-- drop your player .glb here
+│   ├── PlaceholderBody (MeshInstance3D, capsule)
+│   └── PlaceholderNose (MeshInstance3D)  # marks the -Z forward direction
+├── CameraRig (Node3D, camera_rig.gd)   # yaw lives here; the Player root never rotates
+│   └── SpringArm3D                      # pitch + zoom + wall collision
+│       └── Camera3D
+└── InteractionSensor (Area3D)  # mask = layer 4; finds the nearest Interactable
+
+SlotMachineStation (Area3D, Interactable)   layer 4 "interactable"
+├── ModelSlot, Cabinet, Screen, Lever, LeverKnob
+├── Solid (StaticBody3D) / CollisionShape3D
+├── TriggerShape (CollisionShape3D)
+└── SlotMachineUI (CanvasLayer)   # Control tree built in code
+
+GachaShrine (Area3D, Interactable)
+├── ModelSlot, Base, Pillars A-D, Crystal (+OmniLight3D)
+├── Solid, TriggerShape
+└── GachaUI (CanvasLayer)
+
+TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
+└── CollisionShape3D              # box shape + grass tufts + ground patch built in _ready()
+```
+
+## Systems at a glance
+- **GameManager**: `add_tokens / spend_tokens`, pity get/set, `add_creature` (a duplicate species adds +5% stats
+  to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `save_game / load_game`
+  (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
+- **Slots**: weights 32/24/18/13/8/5, triple payouts x8/14/28/55/130/350, pair on reels 1-2 pays x0.5.
+  Theoretical return is about 93% (the game prints the exact RTP at startup). Bets 10/20/50/100.
+- **Gacha**: 10 tokens per pull. Rates Common 60 / Rare 28 / Epic 9 / Legendary 3. The pity counter counts pulls
+  since the last Legendary; pull #50 is a guaranteed Legendary. New creatures start at Lv 5/10/15/20 by tier.
+- **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,
+  same-element bonus. Orbs cost 5 tokens, and the catch chance rises as the wild creature's HP drops.
+  Winning pays tokens; losing the whole team costs 20 tokens and sends you back to town (team healed).
+
+## Swapping in your own art
+See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edit `assets/asset_manifest.json`.
+- **Player / stations / trees**: handled by `ModelSlot` nodes + the manifest (no scene editing needed).
+- **Creatures**: set `model_scene` on a creature `.tres`. The battle UI currently draws colour panels from
+  `placeholder_color`; replace `BattleUI._make_creature_panel()` with a `SubViewportContainer` showing the model.
+- **UI look**: all code-built menus share `scripts/ui/ui_kit.gd`. Assign a `Theme` there or on the CanvasLayers' children.
+
+## Adding content
+- New creature: duplicate any file in `resources/creatures/`, edit it in the Inspector. It joins the gacha pool of its
+  tier automatically; give it `wild_weight > 0` to also appear in tall grass.
+- New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
+- Tune the economy in `GachaSystem` (rates, cost, pity) and `SlotMachineLogic` (weights, payouts).
+
+## Not tested
+This was written without a Godot editor available, so expect to fix a few typos or warnings on first open, and to
+adjust the web export on the first try. Report any red errors from the Output panel and they are quick to fix.

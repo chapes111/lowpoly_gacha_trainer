@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"emberpup"
+display_name = "Emberpup"
+tier = 0
+element = 1
+base_hp = 45
+base_attack = 52
+base_defense = 43
+base_speed = 55
+move_ids = PackedStringArray("tackle", "ember")
+catch_rate = 0.55
+wild_weight = 6
+in_gacha_pool = true
+placeholder_color = Color(0.95, 0.42, 0.2, 1)

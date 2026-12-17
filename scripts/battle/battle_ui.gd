@@ -1,0 +1,275 @@
+class_name BattleUI
+extends ModalUI
+## Pokemon-style battle screen driven by BattleState. Listens for GameManager.wild_battle_requested.
+## Creatures are drawn as coloured placeholder panels - swap _make_creature_panel() to show a
+## SubViewport with your .glb (CreatureData.model_scene) later.
+
+const LINE_DELAY: float = 0.75
+
+var _state: BattleState
+var _busy: bool = false
+
+var _enemy_name: Label
+var _enemy_bar: ProgressBar
+var _enemy_art: PanelContainer
+var _player_name: Label
+var _player_bar: ProgressBar
+var _player_art: PanelContainer
+var _log_label: Label
+var _hint_label: Label
+var _menu_box: VBoxContainer
+
+
+func _build_ui() -> void:
+	GameManager.wild_battle_requested.connect(start_battle)
+
+	var dim := UIKit.make_dim_overlay(Color(0.05, 0.12, 0.05, 0.92))
+	add_child(dim)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 40)
+	dim.add_child(margin)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	margin.add_child(root)
+
+	# Arena: player on the left, wild on the right.
+	var arena := UIKit.make_panel(Color(0.18, 0.28, 0.16, 0.95))
+	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(arena)
+	var arena_row := HBoxContainer.new()
+	arena_row.add_theme_constant_override("separation", 40)
+	arena.add_child(arena_row)
+
+	var player_col := VBoxContainer.new()
+	player_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arena_row.add_child(player_col)
+	_player_name = UIKit.make_label("", 22)
+	player_col.add_child(_player_name)
+	_player_bar = _make_hp_bar()
+	player_col.add_child(_player_bar)
+	_player_art = _make_creature_panel()
+	player_col.add_child(_player_art)
+
+	var enemy_col := VBoxContainer.new()
+	enemy_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arena_row.add_child(enemy_col)
+	_enemy_name = UIKit.make_label("", 22)
+	enemy_col.add_child(_enemy_name)
+	_enemy_bar = _make_hp_bar()
+	enemy_col.add_child(_enemy_bar)
+	_enemy_art = _make_creature_panel()
+	enemy_col.add_child(_enemy_art)
+
+	# Log + menu
+	var bottom := UIKit.make_panel()
+	root.add_child(bottom)
+	var bottom_col := VBoxContainer.new()
+	bottom_col.add_theme_constant_override("separation", 8)
+	bottom.add_child(bottom_col)
+	_log_label = UIKit.make_label("", 20)
+	_log_label.custom_minimum_size = Vector2(0.0, 56.0)
+	_log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bottom_col.add_child(_log_label)
+	_hint_label = UIKit.make_label("", 14, Color(0.75, 0.75, 0.8))
+	bottom_col.add_child(_hint_label)
+	_menu_box = VBoxContainer.new()
+	_menu_box.add_theme_constant_override("separation", 6)
+	_menu_box.custom_minimum_size = Vector2(0.0, 100.0)
+	bottom_col.add_child(_menu_box)
+
+
+## Entry point: called through the GameManager.wild_battle_requested signal.
+func start_battle(wild: CreatureInstance) -> void:
+	if is_open:
+		return
+	_state = BattleState.new(GameManager.get_party(), wild)
+	if _state.active == null:
+		GameManager.toast("Your team is exhausted! Rest at the shrine.")
+		return
+	can_close = false
+	open()
+	_refresh_panels()
+	_clear_menu()
+	_busy = true
+	var intro: Array[String] = [
+		"A wild %s (Lv%d) appeared!" % [wild.data.display_name, wild.level],
+		"Go, %s!" % _state.active.get_display_name(),
+	]
+	await _play_log(intro)
+	_busy = false
+	_show_main_menu()
+
+
+# --- Menus ------------------------------------------------------------------
+
+func _show_main_menu() -> void:
+	_clear_menu()
+	_hint_label.text = "Catch chance: ~%d%%  (weaken it first!)" % roundi(_state.catch_chance() * 100.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	var fight := UIKit.make_button("Fight", Vector2(150.0, 46.0))
+	fight.pressed.connect(_show_moves_menu)
+	row.add_child(fight)
+	var orb := UIKit.make_button("Orb (%d tokens)" % BattleState.ORB_COST, Vector2(180.0, 46.0))
+	orb.pressed.connect(func() -> void: _do_action(_state.player_throw_orb()))
+	row.add_child(orb)
+	var team := UIKit.make_button("Team", Vector2(150.0, 46.0))
+	team.pressed.connect(_show_team_menu.bind(false))
+	row.add_child(team)
+	var run := UIKit.make_button("Run", Vector2(150.0, 46.0))
+	run.pressed.connect(func() -> void: _do_action(_state.player_flee()))
+	row.add_child(run)
+
+
+func _show_moves_menu() -> void:
+	_clear_menu()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	var moves := _state.get_active_moves()
+	for i: int in moves.size():
+		var move: MoveData = moves[i]
+		var btn := UIKit.make_button(
+			"%s\n%s  Pow %d" % [move.display_name, CreatureData.element_name(move.element), move.power],
+			Vector2(170.0, 56.0)
+		)
+		btn.pressed.connect(_on_move_pressed.bind(i))
+		row.add_child(btn)
+	var back := UIKit.make_button("Back", Vector2(100.0, 56.0))
+	back.pressed.connect(_show_main_menu)
+	row.add_child(back)
+
+
+func _show_team_menu(forced: bool) -> void:
+	_clear_menu()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	for i: int in _state.party.size():
+		var inst: CreatureInstance = _state.party[i]
+		var btn := UIKit.make_button(
+			"%s Lv%d\nHP %d/%d" % [inst.get_display_name(), inst.level, inst.current_hp, inst.get_max_hp()],
+			Vector2(150.0, 56.0)
+		)
+		btn.disabled = inst.is_fainted() or inst == _state.active
+		btn.pressed.connect(_on_switch_pressed.bind(i))
+		row.add_child(btn)
+	if not forced:
+		var back := UIKit.make_button("Back", Vector2(100.0, 56.0))
+		back.pressed.connect(_show_main_menu)
+		row.add_child(back)
+
+
+func _show_end_menu() -> void:
+	_clear_menu()
+	_hint_label.text = ""
+	var cont := UIKit.make_button("Continue", Vector2(200.0, 50.0))
+	cont.pressed.connect(_finish)
+	_menu_box.add_child(cont)
+
+
+# --- Actions ----------------------------------------------------------------
+
+func _on_move_pressed(index: int) -> void:
+	_do_action(_state.player_use_move(index))
+
+
+func _on_switch_pressed(index: int) -> void:
+	_do_action(_state.player_switch(index))
+
+
+func _do_action(lines: Array[String]) -> void:
+	if _busy:
+		return
+	_busy = true
+	_clear_menu()
+	await _play_log(lines)
+	_refresh_panels()
+	_busy = false
+	match _state.phase:
+		BattleState.Phase.PLAYER_INPUT:
+			_show_main_menu()
+		BattleState.Phase.FORCED_SWITCH:
+			_show_team_menu(true)
+		_:
+			_show_end_menu()
+
+
+func _finish() -> void:
+	if _state.phase == BattleState.Phase.LOST:
+		var penalty: int = mini(GameManager.get_tokens(), 20)
+		GameManager.spend_tokens(penalty)
+		GameManager.heal_all()
+		var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+		if player != null:
+			player.respawn()
+		GameManager.toast("You blacked out and lost %d tokens. Your team was healed." % penalty)
+	GameManager.save_game()
+	can_close = true
+	close()
+
+
+func _play_log(lines: Array[String]) -> void:
+	for line: String in lines:
+		_log_label.text = line
+		await get_tree().create_timer(LINE_DELAY).timeout
+	_refresh_panels()
+
+
+# --- View -------------------------------------------------------------------
+
+func _refresh_panels() -> void:
+	if _state == null:
+		return
+	_apply_creature(_player_name, _player_bar, _player_art, _state.active)
+	_apply_creature(_enemy_name, _enemy_bar, _enemy_art, _state.wild)
+
+
+func _apply_creature(name_label: Label, bar: ProgressBar, art: PanelContainer, inst: CreatureInstance) -> void:
+	name_label.text = "%s  Lv%d  [%s]" % [
+		inst.get_display_name(), inst.level, CreatureData.element_name(inst.data.element)
+	]
+	name_label.add_theme_color_override("font_color", CreatureData.tier_color(inst.data.tier))
+	bar.max_value = float(inst.get_max_hp())
+	create_tween().tween_property(bar, "value", float(inst.current_hp), 0.35)
+	var ratio: float = inst.get_hp_ratio()
+	var fill_color := Color(0.3, 0.8, 0.3)
+	if ratio < 0.2:
+		fill_color = Color(0.9, 0.25, 0.2)
+	elif ratio < 0.5:
+		fill_color = Color(0.95, 0.8, 0.2)
+	bar.add_theme_stylebox_override("fill", UIKit.make_flat_style(fill_color, 4))
+	var style := art.get_theme_stylebox("panel") as StyleBoxFlat
+	if style != null:
+		style.bg_color = inst.data.placeholder_color
+	var label := art.get_child(0) as Label
+	label.text = inst.data.display_name.to_upper()
+
+
+func _make_hp_bar() -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0.0, 18.0)
+	bar.add_theme_stylebox_override("background", UIKit.make_flat_style(Color(0.1, 0.1, 0.1), 4))
+	return bar
+
+
+func _make_creature_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(0.0, 150.0)
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", UIKit.make_flat_style(Color.WHITE, 12))
+	var label := UIKit.make_label("", 26, Color.WHITE, true)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	panel.add_child(label)
+	return panel
+
+
+func _clear_menu() -> void:
+	UIKit.clear_children(_menu_box)
