@@ -503,6 +503,7 @@ def build():
     r_tree = s.ext_resource("PackedScene", "res://scenes/props/lowpoly_tree.tscn")
     s.slot_res = s.ext_resource("Script", "res://scripts/world/model_slot.gd")
     r_party = s.ext_resource("PackedScene", "res://scenes/ui/party_ui.tscn")
+    r_merchant = s.ext_resource("PackedScene", "res://scenes/interactables/merchant.tscn")
     rng = random.Random(11)
 
     # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
@@ -590,6 +591,8 @@ def build():
     # Plaza: fountain, shrine, banners
     fountain(s, "Town", 0, 3)
     s.node("GachaShrine", None, "Town", {"transform": xform(11, 0, -3)}, instance=r_shrine)
+    # Merchant stall west of the fountain, counter facing it (+X).
+    s.node("Merchant", None, "Town", {"transform": xform_rys(-10.5, 0, 4, 90)}, instance=r_merchant)
     banner(s, "BannerA", "Town", -7, 8)
     banner(s, "BannerB", "Town", 7, 8)
     banner(s, "BannerGateN", "Town", 24, -6, ROOF_BLUE)

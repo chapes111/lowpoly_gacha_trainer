@@ -5,7 +5,8 @@ extends RefCounted
 ## Pity: GameManager.pity_counter counts pulls since the last Legendary.
 ## When counter + 1 >= PITY_LIMIT the pull is a guaranteed Legendary (pull #50 at the latest).
 
-const PULL_COST: int = 10
+## Tokens per summon (tuned in Economy).
+const PULL_COST: int = Economy.PULL_COST
 const PITY_LIMIT: int = 50
 
 const TIER_ORDER: Array[CreatureData.Tier] = [

@@ -8,9 +8,10 @@ signal roster_changed
 signal input_lock_changed(is_locked: bool)
 signal wild_battle_requested(wild: CreatureInstance)
 signal toast_requested(message: String)
+signal inventory_changed
 
 const STARTER_ID: StringName = &"emberpup"
-const STARTING_TOKENS: int = 200
+const STARTING_TOKENS: int = Economy.STARTING_TOKENS
 const MAX_PARTY_SIZE: int = 6
 
 const _KEY_BINDINGS: Dictionary = {
@@ -71,6 +72,111 @@ func spend_tokens(cost: int) -> bool:
 	save_data.tokens -= cost
 	tokens_changed.emit(save_data.tokens)
 	return true
+
+
+# --- Inventory --------------------------------------------------------------
+
+func get_item_count(id: StringName) -> int:
+	return int(save_data.inventory.get(String(id), 0))
+
+
+func add_item(id: StringName, count: int = 1) -> void:
+	if count <= 0 or CreatureDB.get_item(id) == null:
+		return
+	save_data.inventory[String(id)] = get_item_count(id) + count
+	inventory_changed.emit()
+
+
+## Removes one. False (and nothing changes) if none are owned.
+func use_item(id: StringName) -> bool:
+	var count: int = get_item_count(id)
+	if count <= 0:
+		return false
+	if count == 1:
+		save_data.inventory.erase(String(id))
+	else:
+		save_data.inventory[String(id)] = count - 1
+	inventory_changed.emit()
+	return true
+
+
+func clear_inventory() -> void:
+	save_data.inventory.clear()
+	inventory_changed.emit()
+
+
+## Owned items of one kind, in shop order.
+func owned_items(kind: ItemData.Kind) -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for item: ItemData in CreatureDB.get_items():
+		if item.kind == kind and get_item_count(item.id) > 0:
+			out.append(item)
+	return out
+
+
+## Buys `count` of an item. False (and nothing changes) if it is unknown or unaffordable. Saves.
+func buy_item(id: StringName, count: int = 1) -> bool:
+	var item := CreatureDB.get_item(id)
+	if item == null or count <= 0 or not spend_tokens(item.price * count):
+		return false
+	add_item(id, count)
+	save_game()
+	return true
+
+
+## Sells one owned item for Economy.SELL_RATE of its price. False at 0 owned. Saves.
+func sell_item(id: StringName) -> bool:
+	var item := CreatureDB.get_item(id)
+	if item == null or not use_item(id):
+		return false
+	add_tokens(Economy.sell_price(item))
+	save_game()
+	return true
+
+
+## Whether a heal/revive item would do anything for `inst` (orbs never apply to your own creatures).
+func can_apply_item(id: StringName, inst: CreatureInstance) -> bool:
+	var item := CreatureDB.get_item(id)
+	if item == null or inst == null:
+		return false
+	match item.kind:
+		ItemData.Kind.HEAL:
+			return not inst.is_fainted() and inst.current_hp < inst.get_max_hp()
+		ItemData.Kind.REVIVE:
+			return inst.is_fainted()
+	return false
+
+
+## Uses a heal/revive item on `inst`. Returns the result line, or "" if it can't be used
+## (nothing is consumed then). Shared by battles and the party screen; does not save.
+func apply_item(id: StringName, inst: CreatureInstance) -> String:
+	if not can_apply_item(id, inst) or not use_item(id):
+		return ""
+	var item := CreatureDB.get_item(id)
+	var max_hp: int = inst.get_max_hp()
+	var line: String
+	if item.kind == ItemData.Kind.REVIVE:
+		inst.current_hp = clampi(roundi(float(max_hp) * item.power), 1, max_hp)
+		line = "%s was revived with %d HP!" % [inst.get_display_name(), inst.current_hp]
+	else:
+		var before: int = inst.current_hp
+		inst.current_hp = max_hp if item.power < 0.0 else mini(max_hp, inst.current_hp + roundi(item.power))
+		line = "%s recovered %d HP!" % [inst.get_display_name(), inst.current_hp - before]
+	roster_changed.emit()
+	return "%s: %s" % [item.display_name, line]
+
+
+# --- Zones --------------------------------------------------------------------
+
+## Pays the one-time first-visit bonus for a zone. Returns the tokens paid (0 if already visited). Saves.
+func visit_zone(zone_id: StringName) -> int:
+	if save_data.visited_zones.has(String(zone_id)):
+		return 0
+	save_data.visited_zones.append(String(zone_id))
+	var bonus: int = Economy.first_visit_bonus(zone_id)
+	add_tokens(bonus)
+	save_game()
+	return bonus
 
 
 # --- Gacha pity -------------------------------------------------------------
@@ -211,6 +317,9 @@ func new_game() -> void:
 		save_data.roster.append(CreatureInstance.create(starter, 5))
 	else:
 		push_warning("GameManager: starter creature '%s' not found." % STARTER_ID)
+	for item_id: String in Economy.STARTER_KIT:
+		if CreatureDB.get_item(StringName(item_id)) != null:
+			save_data.inventory[item_id] = int(Economy.STARTER_KIT[item_id])
 	_emit_all()
 
 
@@ -244,6 +353,7 @@ func _emit_all() -> void:
 	tokens_changed.emit(save_data.tokens)
 	pity_changed.emit(save_data.pity_counter)
 	roster_changed.emit()
+	inventory_changed.emit()
 
 
 func _register_input_actions() -> void:

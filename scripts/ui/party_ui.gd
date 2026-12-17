@@ -348,6 +348,34 @@ func _show_detail(inst: CreatureInstance) -> void:
 	_detail_box.add_child(UIKit.make_label(
 		"Moves:  " + ("   |   ".join(moves) if not moves.is_empty() else "none"), 14, Color(0.85, 0.85, 0.9)
 	))
+	# Use item: owned heal/revive items, each disabled if it can't help this creature.
+	var items := GameManager.owned_items(ItemData.Kind.HEAL) + GameManager.owned_items(ItemData.Kind.REVIVE)
+	var item_row := HBoxContainer.new()
+	item_row.name = "UseItemRow"
+	item_row.add_theme_constant_override("separation", 8)
+	item_row.add_child(UIKit.make_label("Use item:", 14, Color(0.85, 0.85, 0.9)))
+	if items.is_empty():
+		item_row.add_child(UIKit.make_label("no potions or herbs (buy them from the merchant)", 13, Color(0.65, 0.65, 0.7)))
+	for item: ItemData in items:
+		var btn := UIKit.make_button("%s x%d" % [item.display_name, GameManager.get_item_count(item.id)], Vector2(0.0, 32.0))
+		btn.name = String(item.id)
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.disabled = not GameManager.can_apply_item(item.id, inst)
+		btn.pressed.connect(use_item_on.bind(item.id, inst))
+		item_row.add_child(btn)
+	_detail_box.add_child(item_row)
+
+
+## Uses a heal/revive item on `inst` outside battle. Saves. False if it had no effect.
+func use_item_on(item_id: StringName, inst: CreatureInstance) -> bool:
+	var line: String = GameManager.apply_item(item_id, inst)
+	if line.is_empty():
+		_set_status("That item won't help %s." % inst.get_display_name(), true)
+		return false
+	GameManager.save_game()
+	_set_status(line, false)
+	_show_detail(inst)
+	return true
 
 
 func _make_xp_bar(inst: CreatureInstance, bar_size: Vector2) -> ProgressBar:

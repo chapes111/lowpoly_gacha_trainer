@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Always-on overlay: token count, pity, interaction prompt, toasts, control hints.
 
 var _tokens_label: Label
+var _items_label: Label
 var _pity_label: Label
 var _roster_label: Label
 var _prompt_label: Label
@@ -29,6 +30,8 @@ func _ready() -> void:
 	stats.add_child(col)
 	_tokens_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD)
 	col.add_child(_tokens_label)
+	_items_label = UIKit.make_label("", 13, Color(0.75, 0.88, 1.0))
+	col.add_child(_items_label)
 	_pity_label = UIKit.make_label("", 14, Color(0.8, 0.7, 1.0))
 	col.add_child(_pity_label)
 	_roster_label = UIKit.make_label("", 14, Color(0.85, 0.85, 0.85))
@@ -73,10 +76,12 @@ func _ready() -> void:
 	root.add_child(hint)
 
 	GameManager.tokens_changed.connect(_on_tokens_changed)
+	GameManager.inventory_changed.connect(_on_inventory_changed)
 	GameManager.pity_changed.connect(_on_pity_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
 	GameManager.toast_requested.connect(show_toast)
 	_on_tokens_changed(GameManager.get_tokens())
+	_on_inventory_changed()
 	_on_pity_changed(GameManager.get_pity())
 	_on_roster_changed()
 
@@ -144,3 +149,15 @@ func _on_roster_changed() -> void:
 	_roster_label.text = "Roster: %d  |  Party %d/%d" % [
 		GameManager.get_roster().size(), GameManager.get_party().size(), GameManager.MAX_PARTY_SIZE
 	]
+
+
+## Compact counts under the tokens: "Orbs B 5 · G 0 · U 0 | Potion 2 · Super 0 · Herb 0".
+func _on_inventory_changed() -> void:
+	_items_label.text = get_items_text()
+
+
+func get_items_text() -> String:
+	var gm := GameManager
+	return "Orbs B %d · G %d · U %d  |  Potion %d · Super %d · Herb %d" % [
+		gm.get_item_count(&"basic_orb"), gm.get_item_count(&"great_orb"), gm.get_item_count(&"ultra_orb"),
+		gm.get_item_count(&"potion"), gm.get_item_count(&"super_potion"), gm.get_item_count(&"revive_herb")]

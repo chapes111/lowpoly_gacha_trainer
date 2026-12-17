@@ -134,22 +134,107 @@ func start_battle(wild: CreatureInstance) -> void:
 
 func _show_main_menu() -> void:
 	_clear_menu()
-	_hint_label.text = "Catch chance: ~%d%%  (weaken it first!)" % roundi(_state.catch_chance() * 100.0)
+	_hint_label.text = _catch_hint()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_menu_box.add_child(row)
-	var fight := UIKit.make_button("Fight", Vector2(150.0, 46.0))
+	var fight := UIKit.make_button("Fight", Vector2(140.0, 46.0))
 	fight.pressed.connect(_show_moves_menu)
 	row.add_child(fight)
-	var orb := UIKit.make_button("Orb (%d tokens)" % BattleState.ORB_COST, Vector2(180.0, 46.0))
-	orb.pressed.connect(func() -> void: _do_action(_state.player_throw_orb()))
+	var orb := UIKit.make_button("Orb (%d)" % _total_owned(ItemData.Kind.ORB), Vector2(130.0, 46.0))
+	orb.name = "OrbButton"
+	orb.disabled = _total_owned(ItemData.Kind.ORB) == 0
+	orb.pressed.connect(_show_orb_menu)
 	row.add_child(orb)
-	var team := UIKit.make_button("Team", Vector2(150.0, 46.0))
+	var item_count: int = _total_owned(ItemData.Kind.HEAL) + _total_owned(ItemData.Kind.REVIVE)
+	var item := UIKit.make_button("Item (%d)" % item_count, Vector2(130.0, 46.0))
+	item.name = "ItemButton"
+	item.disabled = item_count == 0
+	item.pressed.connect(_show_item_menu)
+	row.add_child(item)
+	var team := UIKit.make_button("Team", Vector2(130.0, 46.0))
 	team.pressed.connect(_show_team_menu.bind(false))
 	row.add_child(team)
-	var run := UIKit.make_button("Run", Vector2(150.0, 46.0))
+	var run := UIKit.make_button("Run", Vector2(130.0, 46.0))
 	run.pressed.connect(func() -> void: _do_action(_state.player_flee()))
 	row.add_child(run)
+
+
+## "Catch chance with Basic Orb: ~41%" for the cheapest owned orb, or a shop hint with none.
+func _catch_hint() -> String:
+	var owned := GameManager.owned_items(ItemData.Kind.ORB)
+	if owned.is_empty():
+		return "No orbs! Buy orbs from the merchant in town."
+	var orb: ItemData = owned[0]
+	return "Catch chance with %s: ~%d%%  (weaken it first!)" % [orb.display_name, roundi(_state.catch_chance(orb.power) * 100.0)]
+
+
+func _total_owned(kind: ItemData.Kind) -> int:
+	var total: int = 0
+	for item: ItemData in GameManager.owned_items(kind):
+		total += GameManager.get_item_count(item.id)
+	return total
+
+
+## One button per orb type: count and current catch chance; disabled when none are owned.
+func _show_orb_menu() -> void:
+	_clear_menu()
+	var parts: Array[String] = []
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	for orb: ItemData in CreatureDB.get_items():
+		if orb.kind != ItemData.Kind.ORB:
+			continue
+		var count: int = GameManager.get_item_count(orb.id)
+		var pct: int = roundi(_state.catch_chance(orb.power) * 100.0)
+		parts.append("%s ~%d%%" % [orb.display_name, pct])
+		var btn := UIKit.make_button("%s x%d\n~%d%% catch" % [orb.display_name, count, pct], Vector2(170.0, 56.0))
+		btn.name = String(orb.id)
+		btn.disabled = count == 0
+		btn.pressed.connect(func() -> void: _do_action(_state.player_throw_orb(orb.id)))
+		row.add_child(btn)
+	_hint_label.text = "Catch chance: " + "  |  ".join(parts)
+	var back := UIKit.make_button("Back", Vector2(100.0, 56.0))
+	back.pressed.connect(_show_main_menu)
+	row.add_child(back)
+
+
+## Owned heal/revive items; disabled if no party member can use it.
+func _show_item_menu() -> void:
+	_clear_menu()
+	_hint_label.text = "Using an item costs your turn."
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	for item: ItemData in GameManager.owned_items(ItemData.Kind.HEAL) + GameManager.owned_items(ItemData.Kind.REVIVE):
+		var btn := UIKit.make_button("%s x%d" % [item.display_name, GameManager.get_item_count(item.id)], Vector2(170.0, 56.0))
+		btn.name = String(item.id)
+		btn.disabled = not _state.party.any(func(inst: CreatureInstance) -> bool: return GameManager.can_apply_item(item.id, inst))
+		btn.pressed.connect(_show_item_target_menu.bind(item.id))
+		row.add_child(btn)
+	var back := UIKit.make_button("Back", Vector2(100.0, 56.0))
+	back.pressed.connect(_show_main_menu)
+	row.add_child(back)
+
+
+func _show_item_target_menu(item_id: StringName) -> void:
+	_clear_menu()
+	_hint_label.text = "Use %s on which creature?" % CreatureDB.get_item(item_id).display_name
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_menu_box.add_child(row)
+	for i: int in _state.party.size():
+		var inst: CreatureInstance = _state.party[i]
+		var btn := UIKit.make_button(
+			"%s Lv%d\nHP %d/%d" % [inst.get_display_name(), inst.level, inst.current_hp, inst.get_max_hp()],
+			Vector2(150.0, 56.0))
+		btn.disabled = not GameManager.can_apply_item(item_id, inst)
+		btn.pressed.connect(func() -> void: _do_action(_state.player_use_item(item_id, i)))
+		row.add_child(btn)
+	var back := UIKit.make_button("Back", Vector2(100.0, 56.0))
+	back.pressed.connect(_show_item_menu)
+	row.add_child(back)
 
 
 func _show_moves_menu() -> void:
@@ -228,7 +313,7 @@ func _do_action(lines: Array[String]) -> void:
 
 func _finish() -> void:
 	if _state.phase == BattleState.Phase.LOST:
-		var penalty: int = mini(GameManager.get_tokens(), 20)
+		var penalty: int = mini(GameManager.get_tokens(), Economy.WHITEOUT_PENALTY)
 		GameManager.spend_tokens(penalty)
 		GameManager.heal_all()
 		var player := get_tree().get_first_node_in_group(&"player") as PlayerController

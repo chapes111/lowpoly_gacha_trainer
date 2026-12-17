@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"super_potion"
+display_name = "Super Potion"
+description = "Restores 120 HP to one creature that is still standing."
+price = 30
+kind = 1
+power = 120.0
+tier_color = Color(0.3, 0.8, 0.9, 1)
