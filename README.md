@@ -68,6 +68,7 @@ res://
 │   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud}.gd
 │   └── world/main.gd
+├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 └── tools/{generate_content.py,generate_world.py,serve_web.py}   # regenerate .tres / main.tscn, serve web build
 ```
 
@@ -144,6 +145,17 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 - New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
 - Tune the economy in `GachaSystem` (rates, cost, pity) and `SlotMachineLogic` (weights, payouts).
 
-## Not tested
-This was written without a Godot editor available, so expect to fix a few typos or warnings on first open, and to
-adjust the web export on the first try. Report any red errors from the Output panel and they are quick to fix.
+## Testing
+Tested headless on Godot 4.7.2: no errors or GDScript warnings.
+Run the smoke test after changes:
+
+```
+godot --headless res://tests/smoke_test.tscn
+```
+
+It checks the creature/move data, slot RTP, gacha rates/pity/duplicates, 200 random battles, save/load,
+and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). It prints PASS/FAIL per check
+and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
+and deletes it afterwards, so your real save is never touched.
+
+Movement, camera, pointer lock and the web build still need a manual play session (see ROADMAP.md).

@@ -24,6 +24,8 @@ const _KEY_BINDINGS: Dictionary = {
 
 var save_data: SaveData
 var _input_locks: int = 0
+## Where save_game()/load_game() read and write. Tests point this somewhere else.
+var save_path: String = SaveData.SAVE_PATH
 
 ## True while any modal UI (slots, shrine, battle) is open. Player & camera obey this.
 var is_input_locked: bool:
@@ -186,16 +188,16 @@ func new_game() -> void:
 
 
 func save_game() -> Error:
-	var err: Error = ResourceSaver.save(save_data, SaveData.SAVE_PATH)
+	var err: Error = ResourceSaver.save(save_data, save_path)
 	if err != OK:
 		push_error("GameManager: save failed (%s)" % error_string(err))
 	return err
 
 
 func load_game() -> void:
-	if ResourceLoader.exists(SaveData.SAVE_PATH):
+	if ResourceLoader.exists(save_path):
 		var loaded := ResourceLoader.load(
-			SaveData.SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE
+			save_path, "", ResourceLoader.CACHE_MODE_IGNORE
 		) as SaveData
 		if loaded != null:
 			save_data = loaded
@@ -206,8 +208,8 @@ func load_game() -> void:
 
 
 func delete_save_and_restart() -> void:
-	if FileAccess.file_exists(SaveData.SAVE_PATH):
-		DirAccess.remove_absolute(SaveData.SAVE_PATH)
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	new_game()
 
 
