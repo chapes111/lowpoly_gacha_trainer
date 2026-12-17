@@ -14,7 +14,7 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
 - [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
-- [ ] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
+- [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
 
 ## Feedback / next iteration
 -
