@@ -14,7 +14,17 @@ Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done;
 - [x] Stop the hidden reel SubViewports from redrawing every frame (they now update only while the slot UI is open)
 - [x] Test the web build in a browser (2026-12-17, Godot 4.7.2, Safari): sound was silent on the web because
   the SFX/Music buses were created at runtime; fixed by shipping `default_bus_layout.tres`
-- [ ] Plan the shrine summon cinematic
+- [x] Plan the shrine summon cinematic
+
+Branch `feature/summon-cinematic` (2026-12-17):
+- [x] Camera takeover with input lock, skip (Esc/Space/click/button) and a watchdog; Player, HUD and menu hidden
+- [x] Tier timelines from `resources/summon/*.tres` (Common 2 s, Rare 3 s, Epic 4.5 s, Legendary 7 s with a beam
+  and title card), one soft flash at a time (at most ~3/s), particles capped at 140, at most 2 lights
+- [x] Creature model reveal (cheer then idle), name plate (NEW!/Duplicate/PITY!), placeholder when no model
+- [x] x10: 60% build-up, then up to 3 Epic/Legendary highlights, lowest tier first
+- [x] "Skip cinematics" (shrine menu + F1) and reduced effects (shorter, no particles/shake, softer flash)
+- [ ] Legendary frame rate in the browser, full and reduced effects (F1 > Preview summon: Legendary, read the
+  `SummonFX` console line)
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
@@ -37,9 +47,9 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 ## Ideas backlog
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
-- Shrine summon cinematic
 - Day/night cycle and weather
 - NPCs and quests in the tavern
+- [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
 - [x] Creature XP and levelling (scripts/data/leveling.gd)

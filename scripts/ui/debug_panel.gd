@@ -15,6 +15,7 @@ var _level_spin: SpinBox
 var _volume_sliders: Dictionary = {}
 var _mute_check: CheckBox
 var _fx_check: CheckBox
+var _skip_cine_check: CheckBox
 
 
 func _build_ui() -> void:
@@ -166,6 +167,11 @@ func _build_ui() -> void:
 	toggle_row.add_child(_mute_check)
 	toggle_row.add_child(_fx_check)
 	right.add_child(toggle_row)
+	_skip_cine_check = CheckBox.new()
+	_skip_cine_check.text = "Skip summon cinematics"
+	_skip_cine_check.button_pressed = FxSettings.skips_summon_cinematics()
+	_skip_cine_check.toggled.connect(FxSettings.set_skip_summon_cinematics)
+	right.add_child(_skip_cine_check)
 
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
@@ -190,6 +196,7 @@ func _on_opened() -> void:
 		(_volume_sliders[bus] as HSlider).set_value_no_signal(AudioManager.get_volume(bus) * 100.0)
 	_mute_check.set_pressed_no_signal(AudioManager.is_muted())
 	_fx_check.set_pressed_no_signal(FxSettings.is_reduced())
+	_skip_cine_check.set_pressed_no_signal(FxSettings.skips_summon_cinematics())
 	if _picker.item_count == 0:
 		_creatures = CreatureDB.get_all_creatures()
 		_creatures.sort_custom(func(a: CreatureData, b: CreatureData) -> bool:

@@ -30,7 +30,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | E / F | Interact (slot machines, shrine, merchant) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, slot landing test, next spin jackpot, volume/mute, reduced effects, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -166,6 +166,12 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   `settings.cfg`) turns off sparks and flashing. Triples and jackpots print a `SlotFX` frame-time line.
 - **Gacha**: 50 tokens per pull (x10 = 500). Rates Common 60 / Rare 28 / Epic 9 / Legendary 3. The pity counter counts pulls
   since the last Legendary; pull #50 is a guaranteed Legendary. New creatures start at Lv 5/10/15/20 by tier.
+  After the pull is decided and saved, a summon cinematic plays (`SummonCinematic`; timings in
+  `resources/summon/`): Common 2 s, Rare 3 s, Epic 4.5 s, Legendary 7 s with a light beam and a title card. The
+  creature appears on the pedestal with a name plate. An x10 plays a shorter build-up, then up to 3 Epic/Legendary
+  highlights, best last. Esc, Space, a click or the Skip button skips straight to the results. It is visual only.
+  "Skip cinematics" (shrine menu or F1) turns it off. Reduced effects makes it shorter, with no particles or shake.
+  Each cinematic prints a `SummonFX` frame-time line.
 - **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,
   same-element bonus. Orbs come from your inventory (Basic x1.0, Great x1.5, Ultra x2.2 catch chance), and the
   catch chance rises as the wild creature's HP drops. Items (Potion, Super Potion, Revive Herb) cost your turn.

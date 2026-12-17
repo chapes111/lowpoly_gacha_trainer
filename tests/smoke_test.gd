@@ -907,6 +907,37 @@ func _test_summon_x10(cine: SummonCinematic, rig_cam: Camera3D, player: Node3D) 
 		await _frames(1)
 
 
+## Stage (e): reduced effects = shorter (reduced_duration), no particles, no shake, one soft flash.
+func _test_summon_reduced(cine: SummonCinematic, rig_cam: Camera3D, player: Node3D) -> void:
+	FxSettings.set_reduced(true)
+	for tier: CreatureData.Tier in GachaSystem.TIER_ORDER:
+		var style := cine.get_style(tier)
+		var data: CreatureData = CreatureDB.get_gacha_pool(tier)[0]
+		cine.play([_fake_pull(data, true)] as Array[GachaSystem.PullResult], CINE_SPEED)
+		var planned: float = cine.get_duration()
+		var particles: int = 0
+		var shake: float = 0.0
+		while cine.is_playing():
+			particles = maxi(particles, cine.live_particles())
+			shake = maxf(shake, cine._shake)
+			await _frames(1)
+		_check(is_equal_approx(planned, style.reduced_duration) and particles == 0 and is_zero_approx(shake) and cine.flash_log.size() == 1,
+			"reduced %s: %.1f s, no particles, no shake, one soft flash" % [CreatureData.tier_name(tier), planned])
+	var c: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.COMMON)[0]
+	var batch: Array[GachaSystem.PullResult] = [_fake_pull(c, false), _fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.EPIC)[0], true),
+		_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)[0], true)]
+	var legend := cine.get_style(CreatureData.Tier.LEGENDARY)
+	cine.play(batch, CINE_SPEED)
+	var want: float = legend.flash_at * SummonCinematic.X10_BUILDUP * legend.reduced_duration / legend.duration \
+		+ SummonCinematic.HIGHLIGHT_LEAD + 2 * SummonCinematic.HIGHLIGHT_TIME_REDUCED
+	_check(is_equal_approx(cine.get_duration(), want), "reduced x10: shorter build-up and 1.0 s highlights (%.2f s)" % cine.get_duration())
+	while cine.is_playing():
+		await _frames(1)
+	_check(cine.last_fx_report.contains("reduced=true") and get_viewport().get_camera_3d() == rig_cam and player.visible
+		and GameManager._input_locks == 0, "reduced cinematics report it and restore everything")
+	FxSettings.set_reduced(false)
+
+
 ## CamStart and CamClose must not sit inside or right next to world geometry, and must see the crystal.
 func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node3D) -> void:
 	var space := shrine.get_world_3d().direct_space_state
@@ -977,7 +1008,17 @@ func _summon_snapshots(_main: Node3D, shrine: GachaShrine, cine: SummonCinematic
 		get_viewport().get_texture().get_image().save_png(dir.path_join("tier_%s_reveal.png" % tname))
 		while cine.is_playing():
 			await _frames(1)
-	# x10 highlight reel: one shot per highlight.
+	# The shrine menu and the F1 panel (new checkbox and rows must fit a 720p window).
+	var gacha := shrine.get_node("GachaUI") as GachaUI
+	gacha.open()
+	await _frames(4)
+	get_viewport().get_texture().get_image().save_png(dir.path_join("shrine_menu.png"))
+	gacha.close()
+	dbg.open()
+	await _frames(4)
+	get_viewport().get_texture().get_image().save_png(dir.path_join("f1_panel.png"))
+	dbg.close()
+		# x10 highlight reel: one shot per highlight.
 	var batch: Array[GachaSystem.PullResult] = [_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.COMMON)[0], false),
 		_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.EPIC)[0], true),
 		_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)[0], true)]
@@ -1008,6 +1049,7 @@ func _test_summon_cinematic() -> void:
 	await _test_summon_tiers(main, cine, rig_cam, player)
 	await _test_summon_reveal(cine, rig_cam, player)
 	await _test_summon_x10(cine, rig_cam, player)
+	await _test_summon_reduced(cine, rig_cam, player)
 	gacha.cinematic_speed = CINE_SPEED
 	gacha.open()
 	_check(cine.is_warmed_up(), "first shrine open warms up the cinematic effects")
@@ -1051,6 +1093,30 @@ func _test_summon_cinematic() -> void:
 	await _wait_summon_done(gacha)
 	_check(_rows_match(gacha) and gacha.last_results.size() == 10 and _cine_restored(cine, gacha, rig_cam, player, locks_open),
 		"skipping an x10 mid-reel jumps to all 10 rows")
+
+	# "Skip cinematics" in the shrine menu: straight to the rows, only the reveal sound.
+	gacha._skip_check.button_pressed = true
+	_check(FxSettings.skips_summon_cinematics(), "shrine 'Skip cinematics' checkbox turns the setting on")
+	AudioManager.recent_ids.clear()
+	gacha._on_pull(1)
+	await _frames(1)
+	var tier_sound := StringName("reveal_" + CreatureData.tier_name(gacha.last_results[0].data.tier).to_lower())
+	_check(not cine.is_playing() and get_viewport().get_camera_3d() == rig_cam and AudioManager.recent_ids.has(tier_sound),
+		"with cinematics skipped there is no camera takeover, just %s" % tier_sound)
+	await _wait_summon_done(gacha)
+	_check(_rows_match(gacha) and GameManager._input_locks == locks_open, "skipped-cinematic summon shows its rows")
+	FxSettings.load_settings()
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	_check(FxSettings.skips_summon_cinematics() and bool(cfg.get_value("graphics", "skip_summon_cinematics", false)),
+		"skip setting persists in settings.cfg")
+	var dbg_panel := main.get_node("DebugPanel") as DebugPanel
+	dbg_panel._on_opened()  # opening F1 syncs its checkboxes with the settings
+	_check(dbg_panel._skip_cine_check.button_pressed, "F1 shows the skip setting as on")
+	dbg_panel._skip_cine_check.button_pressed = false
+	gacha._on_opened()
+	_check(not FxSettings.skips_summon_cinematics() and not gacha._skip_check.button_pressed,
+		"F1 'Skip summon cinematics' turns it off and the shrine checkbox follows")
 
 	# Space, click and the Skip button skip too.
 	var space := InputEventKey.new()

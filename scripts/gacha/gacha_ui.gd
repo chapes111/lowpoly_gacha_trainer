@@ -10,6 +10,7 @@ var cinematic: SummonCinematic = null
 var cinematic_speed: float = 1.0
 ## The pulls of the last summon, in order (tests compare the rows against them).
 var last_results: Array[GachaSystem.PullResult] = []
+var _skip_check: CheckBox
 
 var _busy: bool = false
 var _tokens_label: Label
@@ -71,6 +72,12 @@ func _build_ui() -> void:
 	pull10.pressed.connect(_on_pull.bind(10))
 	row_pull.add_child(pull10)
 
+	_skip_check = CheckBox.new()
+	_skip_check.text = "Skip cinematics"
+	_skip_check.button_pressed = FxSettings.skips_summon_cinematics()
+	_skip_check.toggled.connect(FxSettings.set_skip_summon_cinematics)
+	row_pull.add_child(_skip_check)
+
 	var row_misc := HBoxContainer.new()
 	row_misc.alignment = BoxContainer.ALIGNMENT_CENTER
 	row_misc.add_theme_constant_override("separation", 12)
@@ -99,6 +106,7 @@ func _build_ui() -> void:
 func _on_opened() -> void:
 	if cinematic != null:
 		cinematic.warm_up()  # first open only: compiles the effect shaders now, not mid-summon
+	_skip_check.set_pressed_no_signal(FxSettings.skips_summon_cinematics())
 	_message_label.text = "Offer tokens to the shrine..."
 	_refresh_tokens(GameManager.get_tokens())
 	_refresh_pity(GameManager.get_pity())
@@ -129,10 +137,16 @@ func _on_pull(count: int) -> void:
 	last_results = results
 
 	# Purely visual: the results above are final. can_close stays false until the cinematic has finished.
-	if cinematic != null and not results.is_empty():
+	if cinematic != null and not results.is_empty() and not FxSettings.skips_summon_cinematics():
 		cinematic.play(results, cinematic_speed)
 		if cinematic.is_playing():
 			await cinematic.finished
+	elif not results.is_empty():
+		var best: GachaSystem.PullResult = results[0]
+		for r: GachaSystem.PullResult in results:
+			if r.data.tier > best.data.tier:
+				best = r
+		AudioManager.play_sfx(StringName("reveal_" + CreatureData.tier_name(best.data.tier).to_lower()))
 
 	for result: GachaSystem.PullResult in results:
 		_add_result_row(result)

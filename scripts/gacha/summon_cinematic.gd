@@ -13,6 +13,9 @@ extends Node3D
 ## (one per track, all scaled by the play speed); sound cues are tween callbacks. The camera follows four
 ## animated values (_cam_pos, _look, _orbit, _shake) applied in _process().
 ##
+## Reduced effects (FxSettings): each tier is scaled to its reduced_duration, no particles, no shake, and the
+## flash is one slower, dimmer fade. The camera move and the creature reveal stay.
+##
 ## Budgets (web build): at most MAX_PARTICLES live particles and MAX_LIGHTS extra lights (flash + beam),
 ## both invisible when idle. Every flash is one soft pulse, at least MIN_FLASH_GAP seconds apart (< 3 per second).
 
@@ -36,6 +39,7 @@ const FOV_REVEAL: float = 42.0
 const X10_BUILDUP: float = 0.6
 const MAX_HIGHLIGHTS: int = 3
 const HIGHLIGHT_TIME: float = 1.5
+const HIGHLIGHT_TIME_REDUCED: float = 1.0
 const HIGHLIGHT_LEAD: float = 0.45
 
 ## Test hook: when true, play() builds no timeline, so only the watchdog can end the sequence.
@@ -81,6 +85,7 @@ var _playing: bool = false
 var _lock_held: bool = false
 var _run_id: int = 0
 var _speed: float = 1.0
+var _reduced: bool = false
 var _duration: float = 0.0
 var _style_name: String = ""
 var _tweens: Array[Tween] = []
@@ -183,16 +188,18 @@ func play(results: Array[GachaSystem.PullResult], play_speed: float = 1.0) -> vo
 			best = r
 	var style: SummonStyle = get_style(best.data.tier)
 	_style_name = CreatureData.tier_name(style.tier).to_lower()
+	_reduced = FxSettings.is_reduced()
 	_begin()
 	last_highlights = pick_highlights(results) if results.size() > 1 else ([] as Array[GachaSystem.PullResult])
-	var end: float = style.duration
+	var k: float = style.reduced_duration / maxf(style.duration, 0.01) if _reduced else 1.0
+	var end: float = style.duration * k
 	if not test_stall:
 		if results.size() == 1:
-			end = _build_sequence(style, best, 1.0)
+			end = _build_sequence(style, best, k)
 		elif last_highlights.is_empty():
-			end = _build_sequence(style, best, X10_BUILDUP)  # no Epic/Legendary: short build-up reveals the best
+			end = _build_sequence(style, best, X10_BUILDUP * k)  # no Epic/Legendary: short build-up reveals the best
 		else:
-			end = _build_highlight_reel(style, last_highlights)
+			end = _build_highlight_reel(style, last_highlights, X10_BUILDUP * k)
 		_at(end, _finish)
 	_duration = end
 	var token: int = _run_id
@@ -467,7 +474,7 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 	_flash_event(flash_t, style.color, style.flash_alpha, style.light_energy)
 	_at(flash_t, AudioManager.play_sfx.bind(style.flash_sound, 0.0, 1.0))
 	_at(flash_t, _emit_burst.bind(style))
-	if style.shake_time > 0.0:
+	if style.shake_time > 0.0 and not _reduced:
 		var shake := _track(flash_t)
 		shake.tween_property(self, "_shake", style.shake_strength, 0.02)
 		shake.tween_property(self, "_shake", 0.0, style.shake_time * k)
@@ -508,14 +515,15 @@ func _title_in(at: float, result: GachaSystem.PullResult, shown: Node3D, k: floa
 
 ## x10 with Epic/Legendary results: one shortened build-up in the best tier's style, then each highlight
 ## for HIGHLIGHT_TIME (its own flash, sound, burst and name plate; the title card for a Legendary).
-func _build_highlight_reel(style: SummonStyle, highlights: Array[GachaSystem.PullResult]) -> float:
-	var t: float = _build_sequence(style, highlights.back(), X10_BUILDUP, false)
+func _build_highlight_reel(style: SummonStyle, highlights: Array[GachaSystem.PullResult], k: float) -> float:
+	var t: float = _build_sequence(style, highlights.back(), k, false)
+	var step: float = HIGHLIGHT_TIME_REDUCED if _reduced else HIGHLIGHT_TIME
 	for h: GachaSystem.PullResult in highlights:
 		var h_style := get_style(h.data.tier)
 		_flash_event(t, h_style.color, h_style.flash_alpha * 0.7, h_style.light_energy * 0.7)
 		_at(t, _show_highlight.bind(h, h_style))
 		_at(t, AudioManager.play_sfx.bind(h_style.reveal_sound, 0.0, 1.0))
-		t += HIGHLIGHT_TIME
+		t += step
 	return t
 
 
@@ -632,14 +640,17 @@ func _flash_event(at: float, color: Color, alpha: float, energy: float) -> void:
 		return
 	flash_log.append(at)
 	var tint: Color = color.lerp(Color.WHITE, 0.5)
+	var rise: float = 0.25 if _reduced else 0.08
+	var fall: float = 0.6 if _reduced else 0.35
+	var peak: float = alpha * (0.5 if _reduced else 1.0)
 	var screen := _track(at)
 	screen.tween_callback(_set_flash_color.bind(tint))
-	screen.tween_property(_flash, "color:a", alpha, 0.08)
-	screen.tween_property(_flash, "color:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	screen.tween_property(_flash, "color:a", peak, rise)
+	screen.tween_property(_flash, "color:a", 0.0, fall).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var light := _track(at)
 	light.tween_callback(_show_flash_light.bind(color))
-	light.tween_property(_flash_light, "light_energy", energy, 0.08)
-	light.tween_property(_flash_light, "light_energy", 0.0, 0.35)
+	light.tween_property(_flash_light, "light_energy", energy * (0.5 if _reduced else 1.0), rise)
+	light.tween_property(_flash_light, "light_energy", 0.0, fall)
 	light.tween_callback(_flash_light.set_visible.bind(false))
 
 
@@ -683,7 +694,7 @@ func _emit_burst(style: SummonStyle) -> void:
 
 ## Starts `p` with `amount` particles (0 = stays off). One-shot bursts expire after their lifetime.
 func _emit(p: CPUParticles3D, amount: int, color: Color, one_shot: bool) -> void:
-	if amount <= 0:
+	if amount <= 0 or _reduced:
 		return
 	p.amount = amount
 	p.color = color
