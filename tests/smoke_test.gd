@@ -858,6 +858,55 @@ func _test_summon_reveal(cine: SummonCinematic, rig_cam: Camera3D, player: Node3
 		and GameManager._input_locks == 0 and cine.lights_on() == 0, "skipping the placeholder reveal restores everything")
 
 
+## Stage (d): x10 = one shortened build-up, then up to 3 Epic/Legendary highlights, best last.
+func _test_summon_x10(cine: SummonCinematic, rig_cam: Camera3D, player: Node3D) -> void:
+	var c: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.COMMON)[0]
+	var r: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.RARE)[0]
+	var epics := CreatureDB.get_gacha_pool(CreatureData.Tier.EPIC)
+	var legends := CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)
+	var batch: Array[GachaSystem.PullResult] = [
+		_fake_pull(c, false), _fake_pull(epics[0], true), _fake_pull(legends[0], true), _fake_pull(c, false),
+		_fake_pull(epics[1], true), _fake_pull(epics[2], false), _fake_pull(legends[1], true), _fake_pull(c, false),
+		_fake_pull(r, true), _fake_pull(c, false)]
+	var picks := SummonCinematic.pick_highlights(batch)
+	var pick_names: Array = picks.map(func(p: GachaSystem.PullResult) -> String: return p.data.display_name)
+	var want: Array = [epics[0].display_name, legends[0].display_name, legends[1].display_name]
+	_check(pick_names == want, "highlights: the 3 best Epic/Legendary, shown lowest tier first (%s)" % str(pick_names))
+
+	var legend_style := cine.get_style(CreatureData.Tier.LEGENDARY)
+	var planned: float = legend_style.flash_at * SummonCinematic.X10_BUILDUP + SummonCinematic.HIGHLIGHT_LEAD + 3 * SummonCinematic.HIGHLIGHT_TIME
+	cine.play(batch, CINE_SPEED)
+	_check(cine.is_playing() and is_equal_approx(cine.get_duration(), planned),
+		"x10 build-up runs at 60%% of the Legendary timing, then 3 highlights (%.2f s, planned %.2f s)" % [cine.get_duration(), planned])
+	var shown_order: Array = []
+	var title_seen: bool = false
+	var limit: int = Time.get_ticks_msec() + 15000
+	while cine.is_playing() and Time.get_ticks_msec() < limit:
+		var node := cine.get_reveal_node()
+		var plate := node.get_node_or_null("NamePlate") as Label3D if node != null else null
+		if plate != null:
+			var who: String = plate.text.get_slice("\n", 0)
+			if shown_order.is_empty() or shown_order.back() != who:
+				shown_order.append(who)
+		title_seen = title_seen or cine.is_title_visible()
+		await _frames(1)
+	var gaps_ok: bool = true
+	for i: int in range(1, cine.flash_log.size()):
+		gaps_ok = gaps_ok and cine.flash_log[i] - cine.flash_log[i - 1] >= SummonCinematic.MIN_FLASH_GAP
+	_check(shown_order == want and title_seen, "the reel shows %s in order, best last with its title card" % str(shown_order))
+	_check(cine.flash_log.size() == 4 and gaps_ok, "x10: 4 soft flashes (build-up + 3 highlights), all >= %.2f s apart %s" % [SummonCinematic.MIN_FLASH_GAP, str(cine.flash_log)])
+	_check(get_viewport().get_camera_3d() == rig_cam and player.visible and GameManager._input_locks == 0, "x10 reel restores everything")
+
+	# No Epic/Legendary: just the shortened build-up revealing the best (here the Rare).
+	var plain: Array[GachaSystem.PullResult] = [_fake_pull(c, false), _fake_pull(r, true), _fake_pull(c, false)]
+	cine.play(plain, CINE_SPEED)
+	var rare_style := cine.get_style(CreatureData.Tier.RARE)
+	_check(cine.last_highlights.is_empty() and is_equal_approx(cine.get_duration(), rare_style.duration * SummonCinematic.X10_BUILDUP),
+		"x10 without Epic+: one short build-up (%.2f s) and no highlights" % cine.get_duration())
+	while cine.is_playing():
+		await _frames(1)
+
+
 ## CamStart and CamClose must not sit inside or right next to world geometry, and must see the crystal.
 func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node3D) -> void:
 	var space := shrine.get_world_3d().direct_space_state
@@ -928,6 +977,18 @@ func _summon_snapshots(_main: Node3D, shrine: GachaShrine, cine: SummonCinematic
 		get_viewport().get_texture().get_image().save_png(dir.path_join("tier_%s_reveal.png" % tname))
 		while cine.is_playing():
 			await _frames(1)
+	# x10 highlight reel: one shot per highlight.
+	var batch: Array[GachaSystem.PullResult] = [_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.COMMON)[0], false),
+		_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.EPIC)[0], true),
+		_fake_pull(CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)[0], true)]
+	cine.play(batch, 1.0)
+	var first: float = cine.get_style(CreatureData.Tier.LEGENDARY).flash_at * SummonCinematic.X10_BUILDUP + SummonCinematic.HIGHLIGHT_LEAD
+	await _seconds(first + 0.9)
+	for i: int in cine.last_highlights.size():
+		get_viewport().get_texture().get_image().save_png(dir.path_join("x10_highlight_%d.png" % i))
+		await _seconds(SummonCinematic.HIGHLIGHT_TIME)
+	while cine.is_playing():
+		await _frames(1)
 
 
 func _test_summon_cinematic() -> void:
@@ -946,6 +1007,7 @@ func _test_summon_cinematic() -> void:
 	await _summon_snapshots(main, shrine, cine)
 	await _test_summon_tiers(main, cine, rig_cam, player)
 	await _test_summon_reveal(cine, rig_cam, player)
+	await _test_summon_x10(cine, rig_cam, player)
 	gacha.cinematic_speed = CINE_SPEED
 	gacha.open()
 	_check(cine.is_warmed_up(), "first shrine open warms up the cinematic effects")
@@ -974,6 +1036,21 @@ func _test_summon_cinematic() -> void:
 	_check(not cine.is_playing() and gacha.is_open, "Esc mid-sequence skips the cinematic but leaves the shrine open")
 	await _wait_summon_done(gacha)
 	_check(_cine_restored(cine, gacha, rig_cam, player, locks_open) and _rows_match(gacha), "after an Esc skip the rows still match")
+
+	# A real x10 through the menu: rows for all 10, highlights for at most 3 Epic/Legendary results.
+	await _start_summon(gacha, 10)
+	var epics: int = gacha.last_results.filter(func(r: GachaSystem.PullResult) -> bool: return r.data.tier >= CreatureData.Tier.EPIC).size()
+	_check(cine.is_playing() and cine.last_highlights.size() == mini(epics, SummonCinematic.MAX_HIGHLIGHTS),
+		"x10 through the menu highlights %d of %d Epic+ results" % [cine.last_highlights.size(), epics])
+	await _wait_summon_done(gacha)
+	_check(gacha.last_results.size() == 10 and _rows_match(gacha) and _cine_restored(cine, gacha, rig_cam, player, locks_open),
+		"x10 shows all 10 rows afterwards and restores everything")
+	await _start_summon(gacha, 10)
+	await _seconds(1.2 / CINE_SPEED)
+	cine.skip()
+	await _wait_summon_done(gacha)
+	_check(_rows_match(gacha) and gacha.last_results.size() == 10 and _cine_restored(cine, gacha, rig_cam, player, locks_open),
+		"skipping an x10 mid-reel jumps to all 10 rows")
 
 	# Space, click and the Skip button skip too.
 	var space := InputEventKey.new()

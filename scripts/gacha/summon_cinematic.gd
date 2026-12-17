@@ -30,6 +30,13 @@ const CRYSTAL_LIFT: float = 1.0
 const FIT_SIZE: float = 1.5
 const FOV_WIDE: float = 55.0
 const FOV_REVEAL: float = 42.0
+## x10: the build-up runs at this fraction of its tier's timing, then up to MAX_HIGHLIGHTS Epic/Legendary
+## results get HIGHLIGHT_TIME each (lowest tier first, best last). HIGHLIGHT_LEAD keeps the first highlight's
+## flash clear of the build-up flash (> MIN_FLASH_GAP).
+const X10_BUILDUP: float = 0.6
+const MAX_HIGHLIGHTS: int = 3
+const HIGHLIGHT_TIME: float = 1.5
+const HIGHLIGHT_LEAD: float = 0.45
 
 ## Test hook: when true, play() builds no timeline, so only the watchdog can end the sequence.
 var test_stall: bool = false
@@ -37,6 +44,8 @@ var test_stall: bool = false
 var flash_log: Array[float] = []
 ## The last "SummonFX ..." frame report line.
 var last_fx_report: String = ""
+## The results the current/last x10 highlight reel shows, in display order (empty for single pulls).
+var last_highlights: Array[GachaSystem.PullResult] = []
 
 var _shrine: Node3D
 var _ui: CanvasLayer
@@ -175,13 +184,37 @@ func play(results: Array[GachaSystem.PullResult], play_speed: float = 1.0) -> vo
 	var style: SummonStyle = get_style(best.data.tier)
 	_style_name = CreatureData.tier_name(style.tier).to_lower()
 	_begin()
-	_duration = style.duration
+	last_highlights = pick_highlights(results) if results.size() > 1 else ([] as Array[GachaSystem.PullResult])
+	var end: float = style.duration
+	if not test_stall:
+		if results.size() == 1:
+			end = _build_sequence(style, best, 1.0)
+		elif last_highlights.is_empty():
+			end = _build_sequence(style, best, X10_BUILDUP)  # no Epic/Legendary: short build-up reveals the best
+		else:
+			end = _build_highlight_reel(style, last_highlights)
+		_at(end, _finish)
+	_duration = end
 	var token: int = _run_id
 	get_tree().create_timer((_duration + WATCHDOG_MARGIN) / _speed).timeout.connect(_on_watchdog.bind(token))
-	if test_stall:
-		return
-	var end: float = _build_sequence(style, best, 1.0)
-	_at(end, _finish)
+
+
+## The x10 highlight picks: the MAX_HIGHLIGHTS best Epic/Legendary results (higher tier first, then pull
+## order), returned lowest tier first so the best comes last.
+static func pick_highlights(results: Array[GachaSystem.PullResult]) -> Array[GachaSystem.PullResult]:
+	var picks: Array[int] = []
+	for i: int in results.size():
+		if results[i].data.tier >= CreatureData.Tier.EPIC:
+			picks.append(i)
+	picks.sort_custom(func(a: int, b: int) -> bool:
+		return results[a].data.tier > results[b].data.tier or (results[a].data.tier == results[b].data.tier and a < b))
+	picks = picks.slice(0, MAX_HIGHLIGHTS)
+	picks.sort_custom(func(a: int, b: int) -> bool:
+		return results[a].data.tier < results[b].data.tier or (results[a].data.tier == results[b].data.tier and a < b))
+	var out: Array[GachaSystem.PullResult] = []
+	for i: int in picks:
+		out.append(results[i])
+	return out
 
 
 ## Ends the sequence now (button, Esc, Space, click). The results UI then appears immediately.
@@ -378,21 +411,21 @@ func _report_fx() -> void:
 
 ## Schedules one tier's build-up, flash and reveal of `result` with every time multiplied by `k`.
 ## Returns the end time (timeline seconds).
-func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: float) -> float:
+func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: float, with_reveal: bool = true) -> float:
 	var start: Vector3 = _cam_start_pos()
 	var close: Vector3 = _cam_close_pos()
 	var crystal: Vector3 = _crystal_target()
 	var reveal_look: Vector3 = _pedestal_world() + Vector3(0, 0.8, 0)
 	var reveal_pos: Vector3 = close + Vector3(0, -0.8, 0)
 	var flash_t: float = style.flash_at * k
-	var end: float = style.duration * k
+	var end: float = style.duration * k if with_reveal else flash_t + HIGHLIGHT_LEAD
 
 	# Camera: dolly (and orbit) in during the charge, then settle on the reveal shot (lower, narrower).
 	_track(0.0).tween_property(self, "_cam_pos", start.lerp(close, style.dolly_amount), style.dolly_time * k) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not is_zero_approx(style.orbit_degrees):
 		_track(0.0).tween_property(self, "_orbit", style.orbit_degrees, flash_t).set_trans(Tween.TRANS_SINE)
-	var pull_t: float = style.pullback_at * k
+	var pull_t: float = style.pullback_at * k if with_reveal else flash_t
 	_track(pull_t).tween_property(self, "_cam_pos", reveal_pos, end - pull_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_track(pull_t).tween_property(self, "_look", reveal_look, (end - pull_t) * 0.6).set_trans(Tween.TRANS_SINE)
 	_track(pull_t).tween_property(self, "_orbit", style.orbit_degrees * 0.5, end - pull_t).set_trans(Tween.TRANS_SINE)
@@ -440,10 +473,12 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 		shake.tween_property(self, "_shake", 0.0, style.shake_time * k)
 
 	# Reveal: the crystal lifts out of the way, the creature arrives on the pedestal.
-	var reveal_t: float = style.reveal_at * k
+	var reveal_t: float = style.reveal_at * k if with_reveal else flash_t + 0.3 * k
 	if _crystal != null:
 		_track(maxf(reveal_t - 0.3 * k, 0.0)).tween_property(_crystal, "position:y", _crystal_y + CRYSTAL_LIFT, 0.4 * k) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if not with_reveal:
+		return end
 	var shown := _make_reveal_object(result, style)
 	_stage.add_child(shown)
 	var final_scale: Vector3 = shown.scale
@@ -453,17 +488,53 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 	_at(reveal_t, _animate_reveal.bind(shown))
 	if style.title_at >= 0.0 and style.title_at < style.duration:
 		var title_t: float = style.title_at * k
-		_at(title_t, _show_title.bind(result))
-		_track(title_t).tween_property(_title, "modulate:a", 1.0, 0.4 * k)
-		var plate := shown.get_node_or_null("NamePlate") as Label3D
-		if plate != null:  # the title card says the same, bigger
-			var fade := _track(title_t)
-			fade.tween_property(plate, "modulate:a", 0.0, 0.3 * k)
-			fade.parallel().tween_property(plate, "outline_modulate:a", 0.0, 0.3 * k)
+		_title_in(title_t, result, shown, k)
 	var arrive := _track(reveal_t)
 	arrive.tween_property(shown, "scale", final_scale, style.reveal_time * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	arrive.parallel().tween_property(shown, "position:y", 0.0, style.reveal_time * k).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	return end
+
+
+## Fades the title card in at `at` and the name plate (which says the same, smaller) out.
+func _title_in(at: float, result: GachaSystem.PullResult, shown: Node3D, k: float) -> void:
+	_at(at, _show_title.bind(result))
+	_track(at).tween_property(_title, "modulate:a", 1.0, 0.4 * k)
+	var plate := shown.get_node_or_null("NamePlate") as Label3D
+	if plate != null:
+		var fade := _track(at)
+		fade.tween_property(plate, "modulate:a", 0.0, 0.3 * k)
+		fade.parallel().tween_property(plate, "outline_modulate:a", 0.0, 0.3 * k)
+
+
+## x10 with Epic/Legendary results: one shortened build-up in the best tier's style, then each highlight
+## for HIGHLIGHT_TIME (its own flash, sound, burst and name plate; the title card for a Legendary).
+func _build_highlight_reel(style: SummonStyle, highlights: Array[GachaSystem.PullResult]) -> float:
+	var t: float = _build_sequence(style, highlights.back(), X10_BUILDUP, false)
+	for h: GachaSystem.PullResult in highlights:
+		var h_style := get_style(h.data.tier)
+		_flash_event(t, h_style.color, h_style.flash_alpha * 0.7, h_style.light_energy * 0.7)
+		_at(t, _show_highlight.bind(h, h_style))
+		_at(t, AudioManager.play_sfx.bind(h_style.reveal_sound, 0.0, 1.0))
+		t += HIGHLIGHT_TIME
+	return t
+
+
+## Swaps the creature on the pedestal for `result`: pops in, cheers, bursts in its tier colour.
+func _show_highlight(result: GachaSystem.PullResult, h_style: SummonStyle) -> void:
+	var old := get_reveal_node()
+	if old != null:
+		_stage.remove_child(old)
+		old.queue_free()
+	_title.visible = false
+	var shown := _make_reveal_object(result, h_style)
+	_stage.add_child(shown)
+	var final_scale: Vector3 = shown.scale
+	shown.scale = final_scale * 0.01
+	_track(0.0).tween_property(shown, "scale", final_scale, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_animate_reveal(shown)
+	_emit_burst(h_style)
+	if h_style.title_at >= 0.0:
+		_title_in(0.25, result, shown, 1.0)
 
 
 ## The creature for `result`: its model fitted to FIT_SIZE (or a capsule in its placeholder colour when it has
