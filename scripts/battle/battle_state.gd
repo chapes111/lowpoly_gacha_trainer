@@ -5,6 +5,9 @@ extends RefCounted
 ##
 ## Round order: both sides act, faster creature first. Switching, orbs and fleeing
 ## cost your turn (the wild creature gets a free attack).
+##
+## XP (see Leveling): every creature that was active at any point (participants) gets the full reward
+## on a win and CAPTURE_SHARE of it on a capture, fainted or not. Fleeing or losing gives nothing.
 
 enum Phase { PLAYER_INPUT, FORCED_SWITCH, WON, LOST, CAUGHT, FLED }
 
@@ -16,12 +19,19 @@ var active: CreatureInstance = null
 var wild: CreatureInstance = null
 var token_reward: int = 0
 var caught_instance: CreatureInstance = null
+## Party creatures that were active at any point this battle (they share the XP).
+var participants: Array[CreatureInstance] = []
+## XP each participant received (0 until a win or capture).
+var xp_awarded: int = 0
+## One entry per creature that levelled: {"name": String, "old_level": int, "new_level": int}.
+var level_ups: Array[Dictionary] = []
 
 
 func _init(p_party: Array[CreatureInstance], p_wild: CreatureInstance) -> void:
 	party = p_party
 	wild = p_wild
 	active = _first_alive()
+	_add_participant(active)
 
 
 func is_over() -> bool:
@@ -67,6 +77,7 @@ func player_switch(party_index: int) -> Array[String]:
 		return lines
 	var was_forced: bool = phase == Phase.FORCED_SWITCH
 	active = target
+	_add_participant(active)
 	lines.append("Go, %s!" % active.get_display_name())
 	if was_forced:
 		phase = Phase.PLAYER_INPUT
@@ -91,6 +102,7 @@ func player_throw_orb() -> Array[String]:
 		lines.append("Gotcha! %s was captured!" % wild.data.display_name)
 		if was_owned:
 			lines.append("Already owned - it empowers your %s (+5%% stats)." % wild.data.display_name)
+		_award_xp(Leveling.CAPTURE_SHARE, lines)
 	else:
 		lines.append("%s broke free!" % wild.get_display_name())
 		_attack(wild, active, _pick_wild_move(), lines)
@@ -149,6 +161,7 @@ func _resolve_round(lines: Array[String]) -> void:
 		token_reward = 5 + wild.level * 2 + randi_range(0, 5)
 		GameManager.add_tokens(token_reward)
 		lines.append("Victory! You earned %d tokens." % token_reward)
+		_award_xp(1.0, lines)
 	elif active.is_fainted():
 		if _first_alive() == null:
 			phase = Phase.LOST
@@ -158,6 +171,24 @@ func _resolve_round(lines: Array[String]) -> void:
 			lines.append("Choose your next creature!")
 	else:
 		phase = Phase.PLAYER_INPUT
+
+
+func _add_participant(inst: CreatureInstance) -> void:
+	if inst != null and not participants.has(inst):
+		participants.append(inst)
+
+
+## One reward roll per battle, scaled by `share`, given in full to every participant.
+func _award_xp(share: float, lines: Array[String]) -> void:
+	xp_awarded = maxi(1, roundi(float(Leveling.xp_reward(wild)) * share))
+	for inst: CreatureInstance in participants:
+		if inst.level >= Leveling.MAX_LEVEL:
+			continue
+		var old_level: int = inst.level
+		lines.append("%s gained %d XP!" % [inst.get_display_name(), xp_awarded])
+		if inst.add_xp(xp_awarded) > 0:
+			lines.append("%s grew to Lv %d!" % [inst.get_display_name(), inst.level])
+			level_ups.append({"name": inst.get_display_name(), "old_level": old_level, "new_level": inst.level})
 
 
 func _first_alive() -> CreatureInstance:

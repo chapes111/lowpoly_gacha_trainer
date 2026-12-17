@@ -8,6 +8,7 @@ const TOKEN_GRANT: int = 100
 var _picker: OptionButton
 var _creatures: Array[CreatureData] = []
 var _status: Label
+var _level_spin: SpinBox
 
 
 func _build_ui() -> void:
@@ -44,6 +45,32 @@ func _build_ui() -> void:
 	grant_row.add_child(grant)
 
 	_add_button(root, "Grant 8 random creatures (new species)", _on_grant_eight)
+
+	# Levelling (two rows to keep the panel inside a 720p screen).
+	var xp_row := HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 8)
+	root.add_child(xp_row)
+	var xp_button := UIKit.make_button("+500 XP to lead", Vector2(0.0, 40.0))
+	xp_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_button.pressed.connect(_on_lead_xp)
+	xp_row.add_child(xp_button)
+	var curve_button := UIKit.make_button("Print XP curve", Vector2(0.0, 40.0))
+	curve_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	curve_button.pressed.connect(_on_print_curve)
+	xp_row.add_child(curve_button)
+	var level_row := HBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 8)
+	root.add_child(level_row)
+	level_row.add_child(UIKit.make_label("Lead level", 16))
+	_level_spin = SpinBox.new()
+	_level_spin.min_value = 1
+	_level_spin.max_value = Leveling.MAX_LEVEL
+	_level_spin.value = 10
+	_level_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	level_row.add_child(_level_spin)
+	var set_button := UIKit.make_button("Set lead level", Vector2(150.0, 40.0))
+	set_button.pressed.connect(_on_set_lead_level)
+	level_row.add_child(set_button)
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
 	_add_button(root, "Close (F1)", close)
@@ -137,6 +164,36 @@ func _on_grant_eight() -> void:
 		GameManager.add_creature(data, GachaSystem.TIER_START_LEVEL[data.tier])
 	GameManager.toast("Granted %d new creature%s." % [count, "" if count == 1 else "s"])
 	_refresh_status()
+
+
+func _on_lead_xp() -> void:
+	var lead: CreatureInstance = GameManager.get_roster()[0]
+	var gained: int = lead.add_xp(500)
+	GameManager.roster_changed.emit()
+	GameManager.save_game()
+	GameManager.toast("%s +500 XP: %s" % [
+		lead.get_display_name(), "now Lv %d (+%d)" % [lead.level, gained] if gained > 0 else "no level change"
+	])
+	_refresh_status()
+
+
+func _on_set_lead_level() -> void:
+	var lead: CreatureInstance = GameManager.get_roster()[0]
+	lead.level = clampi(int(_level_spin.value), 1, Leveling.MAX_LEVEL)
+	lead.xp = 0
+	lead.heal_full()
+	GameManager.roster_changed.emit()
+	GameManager.save_game()
+	GameManager.toast("%s set to Lv %d." % [lead.get_display_name(), lead.level])
+	_refresh_status()
+
+
+## Prints the tuning table to the Output panel (the browser console in the web build).
+func _on_print_curve() -> String:
+	var report: String = Leveling.curve_report()
+	print(report)
+	GameManager.toast("XP curve printed to the Output panel / browser console.")
+	return report
 
 
 func _on_save() -> void:

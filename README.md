@@ -14,7 +14,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | E / F | Interact (slot machines, shrine) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -44,7 +44,7 @@ res://
 │   └── game_manager.gd            # Autoload: tokens, pity, roster, save/load, UI input lock, event signals
 ├── resources/
 │   ├── creature_data.gd           # CreatureData  (species .tres)
-│   ├── creature_instance.gd       # CreatureInstance (owned creature: level, HP, duplicates)
+│   ├── creature_instance.gd       # CreatureInstance (owned creature: level, XP, HP, duplicates)
 │   ├── move_data.gd               # MoveData (.tres)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
@@ -62,6 +62,7 @@ res://
 │   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,debug_panel}.tscn
 ├── scripts/
 │   ├── data/creature_db.gd        # scans resources/ for creatures + moves
+│   ├── data/leveling.gd           # Leveling: XP curve, rewards, tuning constants
 │   ├── player/{player_controller,camera_rig}.gd
 │   ├── interaction/interactable.gd
 │   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station}.gd
@@ -70,6 +71,7 @@ res://
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel}.gd
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
+├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
 └── tools/{generate_content.py,generate_world.py,serve_web.py}   # regenerate .tres / main.tscn, serve web build
 ```
 
@@ -136,6 +138,11 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 - **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
   Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
   selection to slot 1. The first conscious party member leads each battle.
+- **Levelling** (`Leveling`, `CreatureInstance.add_xp`): max Lv 50. XP to the next level is
+  `round(4.7 * level^1.8)` (Lv5 needs 85, Lv20 needs 1,033). A win pays `3.5 * wild level` XP times the tier
+  (Common 1 / Rare 1.5 / Epic 2.2 / Legendary 3), +/-10%, to every creature that was active at any point in the
+  battle, fainted ones included. A capture pays half; fleeing or losing pays nothing. A level-up adds the
+  max-HP gain to current HP (no full heal; fainted creatures stay fainted). F1 > Print XP curve shows the table.
 
 ## Swapping in your own art
 See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edit `assets/asset_manifest.json`.

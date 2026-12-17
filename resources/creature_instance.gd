@@ -11,6 +11,8 @@ const DUPLICATE_BONUS: float = 0.05
 @export var duplicates: int = 0
 @export var current_hp: int = 1
 @export var nickname: String = ""
+## XP earned toward the next level (see Leveling). Old saves without this field load as 0.
+@export var xp: int = 0
 
 
 static func create(p_data: CreatureData, p_level: int = 5) -> CreatureInstance:
@@ -56,6 +58,27 @@ func take_damage(amount: int) -> void:
 
 func heal_full() -> void:
 	current_hp = get_max_hp()
+
+
+## Adds battle XP and applies level-ups (Leveling curve). Each level-up raises current HP by the
+## max-HP gain (no full heal); a fainted creature stays at 0 HP. Max-level creatures earn nothing.
+## Returns the number of levels gained.
+func add_xp(amount: int) -> int:
+	if level >= Leveling.MAX_LEVEL:
+		xp = 0
+		return 0
+	xp += maxi(0, amount)
+	var gained: int = 0
+	while level < Leveling.MAX_LEVEL and xp >= Leveling.xp_to_next(level):
+		xp -= Leveling.xp_to_next(level)
+		var old_max: int = get_max_hp()
+		level += 1
+		gained += 1
+		if not is_fainted():
+			current_hp += get_max_hp() - old_max
+	if level >= Leveling.MAX_LEVEL:
+		xp = 0
+	return gained
 
 
 func _bonus() -> float:
