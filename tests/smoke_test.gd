@@ -784,6 +784,80 @@ func _test_summon_tiers(main: Node3D, cine: SummonCinematic, rig_cam: Camera3D, 
 		and GameManager.get_pity() == pity_before, "previews change no roster, tokens or pity")
 
 
+func _fake_pull(data: CreatureData, is_new: bool, was_pity: bool = false) -> GachaSystem.PullResult:
+	var r := GachaSystem.PullResult.new()
+	r.data = data
+	r.instance = CreatureInstance.create(data, 5)
+	r.instance.duplicates = 0 if is_new else 2
+	r.is_new = is_new
+	r.was_pity = was_pity
+	return r
+
+
+## Plays `results` and samples the reveal every frame. Returns what was seen.
+func _watch_cinematic(cine: SummonCinematic, results: Array[GachaSystem.PullResult]) -> Dictionary:
+	var seen: Dictionary = {"model": false, "placeholder": false, "plate": "", "clips": [], "title": false}
+	cine.play(results, CINE_SPEED)
+	var limit: int = Time.get_ticks_msec() + 15000
+	while cine.is_playing() and Time.get_ticks_msec() < limit:
+		var shown := cine.get_reveal_node()
+		if shown != null:
+			seen["model"] = seen["model"] or shown.get_node_or_null("Model") != null
+			seen["placeholder"] = seen["placeholder"] or shown.get_node_or_null("Placeholder") != null
+			var plate := shown.get_node_or_null("NamePlate") as Label3D
+			if plate != null:
+				seen["plate"] = plate.text
+		var clip: StringName = cine.get_reveal_clip()
+		if clip != &"" and not (seen["clips"] as Array).has(clip):
+			(seen["clips"] as Array).append(clip)
+		seen["title"] = seen["title"] or cine.is_title_visible()
+		await _frames(1)
+	return seen
+
+
+## Stage (c): the creature model on the pedestal, its animation, name plate, title card and the no-model fallback.
+func _test_summon_reveal(cine: SummonCinematic, rig_cam: Camera3D, player: Node3D) -> void:
+	var bad: Array[String] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		var model := CreatureModel.instance_fitted(data.model_scene, SummonCinematic.FIT_SIZE)
+		if model == null:
+			bad.append("%s(no model)" % data.id)
+			continue
+		var size: Vector3 = CreatureModel.local_aabb(model).size * model.scale.x
+		var anim := CreatureModel.find_animation_player(model)
+		if maxf(size.y, maxf(size.x, size.z)) > SummonCinematic.FIT_SIZE + 0.02 or CreatureModel.first_clip(anim, CreatureModel.IDLE_CLIPS) == &"":
+			bad.append("%s(size %.2f, idle %s)" % [data.id, maxf(size.y, maxf(size.x, size.z)), CreatureModel.first_clip(anim, CreatureModel.IDLE_CLIPS)])
+		model.free()
+	_check(bad.is_empty(), "all 15 species fit the pedestal (<= %.1f) and have an idle clip %s" % [SummonCinematic.FIT_SIZE, str(bad)])
+
+	var legend: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)[0]
+	var seen := await _watch_cinematic(cine, [_fake_pull(legend, true, true)] as Array[GachaSystem.PullResult])
+	var clips: Array = seen["clips"]
+	_check(seen["model"] and not seen["placeholder"], "Legendary reveal shows %s's model on the pedestal" % legend.display_name)
+	_check(clips.size() >= 1 and (CreatureModel.IDLE_CLIPS.has(clips.back()) or CreatureModel.CHEER_CLIPS.has(clips[0])),
+		"revealed creature cheers and/or idles (%s)" % str(clips))
+	_check(String(seen["plate"]) == "%s\nNEW!   PITY!" % legend.display_name, "name plate shows name, NEW! and PITY! (%s)" % String(seen["plate"]).c_escape())
+	_check(seen["title"], "Legendary shows the title card")
+	var common: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.COMMON)[0]
+	seen = await _watch_cinematic(cine, [_fake_pull(common, false)] as Array[GachaSystem.PullResult])
+	_check(String(seen["plate"]) == "%s\nDuplicate +5%% (x2)" % common.display_name and not seen["title"],
+		"Common duplicate: plate says Duplicate +5%% (x2), no title card (%s)" % String(seen["plate"]).c_escape())
+
+	# No model: the placeholder capsule; skipping during that reveal still restores everything.
+	var bare := common.duplicate() as CreatureData
+	bare.model_scene = null
+	cine.play([_fake_pull(bare, true)] as Array[GachaSystem.PullResult], CINE_SPEED)
+	var style := cine.get_style(CreatureData.Tier.COMMON)
+	await _seconds((style.reveal_at + 0.1) / CINE_SPEED)
+	var shown := cine.get_reveal_node()
+	_check(cine.is_playing() and shown != null and shown.get_node_or_null("Placeholder") != null and shown.get_node_or_null("Model") == null,
+		"a creature without a model reveals as a placeholder capsule")
+	cine.skip()
+	await _frames(1)
+	_check(not cine.is_playing() and cine.get_reveal_node() == null and get_viewport().get_camera_3d() == rig_cam and player.visible
+		and GameManager._input_locks == 0 and cine.lights_on() == 0, "skipping the placeholder reveal restores everything")
+
+
 ## CamStart and CamClose must not sit inside or right next to world geometry, and must see the crystal.
 func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node3D) -> void:
 	var space := shrine.get_world_3d().direct_space_state
@@ -871,6 +945,7 @@ func _test_summon_cinematic() -> void:
 	_check_cine_points(shrine, cine, player)
 	await _summon_snapshots(main, shrine, cine)
 	await _test_summon_tiers(main, cine, rig_cam, player)
+	await _test_summon_reveal(cine, rig_cam, player)
 	gacha.cinematic_speed = CINE_SPEED
 	gacha.open()
 	_check(cine.is_warmed_up(), "first shrine open warms up the cinematic effects")
@@ -1773,7 +1848,7 @@ func _test_models() -> void:
 		view.show_creature(CreatureInstance.create(data, 5))
 		var box := _world_aabb(view._model)
 		# Unturned, scaled size: the 40-degree turn would inflate an axis-aligned world box.
-		var fitted: Vector3 = view._local_aabb(view._model).size * view._model.scale.x
+		var fitted: Vector3 = CreatureModel.local_aabb(view._model).size * view._model.scale.x
 		var tallest: float = maxf(fitted.y, maxf(fitted.x, fitted.z))
 		if not view.has_model() or absf(box.position.y) > 0.02 or tallest > CreatureView.FIT_SIZE + 0.02 or tallest < 1.0:
 			bad.append("%s(bottom %.2f, size %.2f)" % [data.id, box.position.y, tallest])

@@ -88,26 +88,14 @@ func _load_model(scene: PackedScene) -> void:
 		_model.queue_free()
 		_model = null
 		_anim = null
-	if scene == null:
-		return
-	var model := scene.instantiate() as Node3D
+	# Models face +Z (towards the camera); turn them towards the other side of the screen.
+	var model := CreatureModel.instance_fitted(scene, FIT_SIZE, deg_to_rad(TURN_DEGREES if faces_right else -TURN_DEGREES))
 	if model == null:
 		return
 	_stage.add_child(model)
-	ModelSlot.bind_skins(model)
-	# Fit: scale the largest dimension to FIT_SIZE, centre on x/z, stand on y = 0.
-	var box := _local_aabb(model)
-	var largest: float = maxf(box.size.y, maxf(box.size.x, box.size.z))
-	var s: float = FIT_SIZE / maxf(largest, 0.001)
-	model.scale = Vector3.ONE * s
-	var centre := box.get_center()
-	# Models face +Z (towards the camera); turn them towards the other side of the screen.
-	model.rotation.y = deg_to_rad(TURN_DEGREES if faces_right else -TURN_DEGREES)
-	var offset := model.basis * Vector3(-centre.x, -box.position.y, -centre.z)
-	model.position = offset
 	_model = model
 
-	_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_anim = CreatureModel.find_animation_player(model)
 	if _anim != null:
 		for clip: StringName in IDLE_CLIPS:
 			if _anim.has_animation(clip):
@@ -128,24 +116,3 @@ func _play_first(clips: Array[StringName]) -> void:
 		if _anim.has_animation(clip):
 			_anim.play(clip, 0.12)
 			return
-
-
-## Bounds of every mesh under `root`, in root's own (unscaled) space, rest pose.
-## Walks parent transforms by hand so it works before the view is inside the tree.
-func _local_aabb(root: Node3D) -> AABB:
-	var acc := AABB()
-	var has := false
-	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		var xf := Transform3D.IDENTITY
-		var n: Node = mi
-		while n != root and n != null:
-			if n is Node3D:
-				xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		var b := xf * mi.get_aabb()
-		acc = acc.merge(b) if has else b
-		has = true
-	return acc

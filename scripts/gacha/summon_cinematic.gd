@@ -26,6 +26,10 @@ const MAX_LIGHTS: int = 2
 const MIN_FLASH_GAP: float = 0.34
 const STYLE_DIR: String = "res://resources/summon/"
 const CRYSTAL_LIFT: float = 1.0
+## Largest dimension of the revealed creature model on the pedestal.
+const FIT_SIZE: float = 1.5
+const FOV_WIDE: float = 55.0
+const FOV_REVEAL: float = 42.0
 
 ## Test hook: when true, play() builds no timeline, so only the watchdog can end the sequence.
 var test_stall: bool = false
@@ -46,6 +50,10 @@ var _camera: Camera3D
 var _overlay: CanvasLayer
 var _flash: ColorRect
 var _skip_button: Button
+var _title: VBoxContainer
+var _title_name: Label
+var _title_tier: Label
+var _reveal_anim: AnimationPlayer = null
 var _stage: Node3D
 var _fx: Node3D
 var _flash_light: OmniLight3D
@@ -104,7 +112,7 @@ func setup(shrine: Node3D, ui: CanvasLayer) -> void:
 	_pedestal = shrine.get_node_or_null("CinePoints/Pedestal") as Marker3D
 	_camera = Camera3D.new()
 	_camera.name = "CineCamera"
-	_camera.fov = 55.0
+	_camera.fov = FOV_WIDE
 	add_child(_camera)
 	_stage = Node3D.new()
 	_stage.name = "Stage"
@@ -282,6 +290,7 @@ func _begin() -> void:
 	_shake = 0.0
 	_camera.global_position = _cam_pos
 	_camera.look_at(_look, Vector3.UP)
+	_camera.fov = FOV_WIDE
 	_camera.make_current()
 	_overlay.visible = true
 	_flash.color.a = 0.0
@@ -333,7 +342,10 @@ func _finish() -> void:
 		_crystal_light.light_energy = _crystal_light_energy
 		_crystal_light.light_color = _crystal_light_color
 	for child: Node in _stage.get_children():
+		_stage.remove_child(child)
 		child.queue_free()
+	_reveal_anim = null
+	_title.visible = false
 	_reset_fx()
 	_overlay.visible = false
 	_flash.color.a = 0.0
@@ -371,11 +383,11 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 	var close: Vector3 = _cam_close_pos()
 	var crystal: Vector3 = _crystal_target()
 	var reveal_look: Vector3 = _pedestal_world() + Vector3(0, 0.8, 0)
-	var reveal_pos: Vector3 = start.lerp(close, 0.3) + Vector3(0, -0.5, 0)
+	var reveal_pos: Vector3 = close + Vector3(0, -0.8, 0)
 	var flash_t: float = style.flash_at * k
 	var end: float = style.duration * k
 
-	# Camera: dolly (and orbit) in during the charge, pull back for the reveal.
+	# Camera: dolly (and orbit) in during the charge, then settle on the reveal shot (lower, narrower).
 	_track(0.0).tween_property(self, "_cam_pos", start.lerp(close, style.dolly_amount), style.dolly_time * k) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not is_zero_approx(style.orbit_degrees):
@@ -384,6 +396,7 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 	_track(pull_t).tween_property(self, "_cam_pos", reveal_pos, end - pull_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_track(pull_t).tween_property(self, "_look", reveal_look, (end - pull_t) * 0.6).set_trans(Tween.TRANS_SINE)
 	_track(pull_t).tween_property(self, "_orbit", style.orbit_degrees * 0.5, end - pull_t).set_trans(Tween.TRANS_SINE)
+	_track(pull_t).tween_property(_camera, "fov", FOV_REVEAL, (end - pull_t) * 0.7).set_trans(Tween.TRANS_SINE)
 
 	# Charge: particles, crystal glow, rising sound, optional sky beam.
 	_at(0.0, _start_charge.bind(style))
@@ -437,31 +450,108 @@ func _build_sequence(style: SummonStyle, result: GachaSystem.PullResult, k: floa
 	shown.scale = final_scale * 0.01
 	shown.position.y = -0.4
 	_at(reveal_t, AudioManager.play_sfx.bind(style.reveal_sound, 0.0, 1.0))
+	_at(reveal_t, _animate_reveal.bind(shown))
+	if style.title_at >= 0.0 and style.title_at < style.duration:
+		var title_t: float = style.title_at * k
+		_at(title_t, _show_title.bind(result))
+		_track(title_t).tween_property(_title, "modulate:a", 1.0, 0.4 * k)
+		var plate := shown.get_node_or_null("NamePlate") as Label3D
+		if plate != null:  # the title card says the same, bigger
+			var fade := _track(title_t)
+			fade.tween_property(plate, "modulate:a", 0.0, 0.3 * k)
+			fade.parallel().tween_property(plate, "outline_modulate:a", 0.0, 0.3 * k)
 	var arrive := _track(reveal_t)
 	arrive.tween_property(shown, "scale", final_scale, style.reveal_time * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	arrive.parallel().tween_property(shown, "position:y", 0.0, style.reveal_time * k).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	return end
 
 
-## Stage (b): a glowing orb in the tier colour stands in for the creature.
-func _make_reveal_object(_result: GachaSystem.PullResult, style: SummonStyle) -> Node3D:
-	var orb := MeshInstance3D.new()
-	orb.name = "PlaceholderOrb"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.35
-	sphere.height = 0.7
-	orb.mesh = sphere
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = style.color
-	mat.emission_enabled = true
-	mat.emission = style.color
-	mat.emission_energy_multiplier = 1.5
-	orb.material_override = mat
+## The creature for `result`: its model fitted to FIT_SIZE (or a capsule in its placeholder colour when it has
+## no model), with a name plate above it (name, NEW! / Duplicate, PITY!).
+func _make_reveal_object(result: GachaSystem.PullResult, _style: SummonStyle) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Reveal"
-	orb.position.y = 0.6
-	root.add_child(orb)
+	var height: float = FIT_SIZE
+	var model := CreatureModel.instance_fitted(result.data.model_scene, FIT_SIZE)
+	if model != null:
+		model.name = "Model"
+		root.add_child(model)
+		height = CreatureModel.local_aabb(model).size.y * model.scale.y
+	else:
+		var body := MeshInstance3D.new()
+		body.name = "Placeholder"
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.35
+		capsule.height = 1.1
+		body.mesh = capsule
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = result.data.placeholder_color
+		mat.emission_enabled = true
+		mat.emission = result.data.placeholder_color
+		mat.emission_energy_multiplier = 0.4
+		body.material_override = mat
+		body.position.y = 0.55
+		root.add_child(body)
+		height = 1.1
+	var plate := Label3D.new()
+	plate.name = "NamePlate"
+	plate.text = "%s\n%s" % [result.data.display_name, reveal_note(result)]
+	plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	plate.no_depth_test = true
+	plate.font_size = 44
+	plate.pixel_size = 0.005
+	plate.outline_size = 12
+	plate.modulate = CreatureData.tier_color(result.data.tier).lerp(Color.WHITE, 0.2)
+	plate.outline_modulate = Color(0.05, 0.03, 0.08)
+	plate.position.y = height + 0.35
+	root.add_child(plate)
 	return root
+
+
+## The tag under the name: "NEW!" or "Duplicate +5% (xN)", plus "PITY!" when the pity counter forced it.
+static func reveal_note(result: GachaSystem.PullResult) -> String:
+	var note: String = "NEW!" if result.is_new else "Duplicate +5%% (x%d)" % (result.instance.duplicates if result.instance != null else 1)
+	return note + ("   PITY!" if result.was_pity else "")
+
+
+## Plays the model's cheer once, then loops its idle (Quaternius clip names; none = holds still).
+func _animate_reveal(shown: Node3D) -> void:
+	_reveal_anim = CreatureModel.find_animation_player(shown)
+	if _reveal_anim == null:
+		return
+	_reveal_anim.speed_scale = _speed
+	var idle: StringName = CreatureModel.first_clip(_reveal_anim, CreatureModel.IDLE_CLIPS)
+	var cheer: StringName = CreatureModel.first_clip(_reveal_anim, CreatureModel.CHEER_CLIPS)
+	if idle != &"":
+		_reveal_anim.get_animation(idle).loop_mode = Animation.LOOP_LINEAR
+	if cheer != &"":
+		_reveal_anim.play(cheer, 0.1)
+		if idle != &"":
+			_reveal_anim.queue(idle)
+	elif idle != &"":
+		_reveal_anim.play(idle, 0.1)
+
+
+## The clip the revealed creature is playing (&"" if none).
+func get_reveal_clip() -> StringName:
+	return _reveal_anim.current_animation if is_instance_valid(_reveal_anim) else &""
+
+
+## The creature node on the pedestal while playing (null otherwise).
+func get_reveal_node() -> Node3D:
+	return _stage.get_node_or_null("Reveal") as Node3D
+
+
+func is_title_visible() -> bool:
+	return _title.visible and _title.modulate.a > 0.01
+
+
+func _show_title(result: GachaSystem.PullResult) -> void:
+	_title_name.text = result.data.display_name
+	_title_name.add_theme_color_override("font_color", CreatureData.tier_color(result.data.tier))
+	_title_tier.text = "%s  -  %s" % [CreatureData.tier_name(result.data.tier).to_upper(), reveal_note(result)]
+	_title.modulate.a = 0.0
+	_title.visible = true
 
 
 ## One flash: a single soft pulse of the screen overlay and the flash light together. Skipped when it would
@@ -768,6 +858,22 @@ func _build_overlay() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Color(1, 1, 1, 0)
 	root.add_child(_flash)
+	_title = VBoxContainer.new()
+	_title.name = "TitleCard"
+	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_title.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_title.position = Vector2(0, 70)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.visible = false
+	_title_name = UIKit.make_label("", 44, UIKit.COLOR_GOLD, true)
+	_title_name.add_theme_constant_override("outline_size", 10)
+	_title_name.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	_title.add_child(_title_name)
+	_title_tier = UIKit.make_label("", 20, Color.WHITE, true)
+	_title_tier.add_theme_constant_override("outline_size", 8)
+	_title_tier.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	_title.add_child(_title_tier)
+	root.add_child(_title)
 	var hint := UIKit.make_label("Esc / Space / Click to skip", 14, Color(1, 1, 1, 0.7))
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(20, -40)
