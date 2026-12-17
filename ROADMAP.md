@@ -23,8 +23,11 @@ Branch `feature/summon-cinematic` (2026-12-17):
 - [x] Creature model reveal (cheer then idle), name plate (NEW!/Duplicate/PITY!), placeholder when no model
 - [x] x10: 60% build-up, then up to 3 Epic/Legendary highlights, lowest tier first
 - [x] "Skip cinematics" (shrine menu + F1) and reduced effects (shorter, no particles/shake, softer flash)
-- [ ] Legendary frame rate in the browser, full and reduced effects (F1 > Preview summon: Legendary, read the
-  `SummonFX` console line)
+- [x] Legendary frame rate in the browser (2026-12-17, Safari): 60 fps with full and reduced effects, same as
+  just before the pull. The one slow frame (41 ms) was the title card's first draw; the shrine's first open now
+  draws its glyphs invisibly (`SummonCinematic.warm_up`). `SummonFX` lines also report the fps before the pull,
+  when the worst frame happened and how many frames took over 34 ms; `-- --summon-bench` (windowed smoke test)
+  compares the cinematic against normal play on the desktop
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

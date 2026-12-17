@@ -967,6 +967,70 @@ func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node
 
 ## Opt-in: run the smoke test windowed with `-- --summon-snapshot=<dir>` to save what the cinematic camera
 ## sees from CamStart and CamClose (and, from stage (b) on, each tier's reveal shot).
+## Opt-in desktop benchmark (`-- --summon-bench`, windowed): fps standing at the shrine vs a Legendary
+## cinematic, and which parts of it cost the most. Prints "SummonBench ..." lines; checks nothing.
+func _summon_bench(main: Node3D, shrine: GachaShrine, cine: SummonCinematic, player: Node3D, rig_cam: Camera3D) -> void:
+	if not OS.get_cmdline_user_args().has("--summon-bench") or DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	player.global_position = shrine.global_position + Vector3(0, 0.2, 5.5)
+	rig_cam.make_current()
+	await _frames(30)
+	print("SummonBench baseline at the shrine: %.0f fps" % await _bench_fps(2.0))
+	cine.warm_up()
+	await _frames(10)
+	var legend: CreatureData = CreatureDB.get_gacha_pool(CreatureData.Tier.LEGENDARY)[0]
+	var cases: Array[String] = ["full", "reduced", "reduced, far 400", "reduced, no fx lights", "reduced, no crystal light",
+		"reduced, no shadows"]
+	var sun := main.find_child("*Sun*", true, false) as DirectionalLight3D
+	if sun == null:
+		for n: Node in main.find_children("*", "DirectionalLight3D", true, false):
+			sun = n as DirectionalLight3D
+	var crystal_light := shrine.get_node("Crystal/CrystalLight") as OmniLight3D
+	for case: String in cases:
+		FxSettings.set_reduced(case != "full")
+		cine.get_camera().far = 400.0 if case.contains("far 400") else 4000.0
+		var range_fx: float = 0.0 if case.contains("no fx lights") else 7.0
+		cine._flash_light.omni_range = range_fx
+		cine._beam_light.omni_range = range_fx
+		crystal_light.visible = not case.contains("no crystal light")
+		if sun != null:
+			sun.shadow_enabled = not case.contains("no shadows")
+		cine.play([_fake_pull(legend, false)] as Array[GachaSystem.PullResult], 1.0)
+		while cine.is_playing():
+			await _frames(1)
+		print("SummonBench %s: %s" % [case, cine.last_fx_report])
+		await _frames(10)
+	crystal_light.visible = true
+	if sun != null:
+		sun.shadow_enabled = true
+	cine.get_camera().far = 4000.0
+	cine._flash_light.omni_range = 7.0
+	cine._beam_light.omni_range = 8.0
+	FxSettings.set_reduced(false)
+	# The cinematic's camera pose without anything else: is the view itself heavier?
+	var cam := cine.get_camera()
+	cam.global_position = (shrine.get_node("CinePoints/CamClose") as Node3D).global_position + Vector3(0, -0.8, 0)
+	cam.look_at(shrine.global_position + Vector3(0, 1.3, 0), Vector3.UP)
+	cam.fov = 42.0
+	cam.make_current()
+	print("SummonBench reveal camera pose, nothing playing: %.0f fps" % await _bench_fps(2.0))
+	cam.far = 400.0
+	print("SummonBench same pose, far 400: %.0f fps" % await _bench_fps(2.0))
+	cam.current = false
+	rig_cam.make_current()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+
+
+func _bench_fps(seconds: float) -> float:
+	var start: int = Time.get_ticks_usec()
+	var frames: int = 0
+	while Time.get_ticks_usec() - start < int(seconds * 1000000.0):
+		await _frames(1)
+		frames += 1
+	return frames / ((Time.get_ticks_usec() - start) / 1000000.0)
+
+
 func _summon_snapshot_dir() -> String:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--summon-snapshot="):
@@ -1046,6 +1110,7 @@ func _test_summon_cinematic() -> void:
 	_check(cine != null and gacha.cinematic == cine, "shrine owns a SummonCinematic wired into GachaUI")
 	_check_cine_points(shrine, cine, player)
 	await _summon_snapshots(main, shrine, cine)
+	await _summon_bench(main, shrine, cine, player, rig_cam)
 	await _test_summon_tiers(main, cine, rig_cam, player)
 	await _test_summon_reveal(cine, rig_cam, player)
 	await _test_summon_x10(cine, rig_cam, player)
@@ -1053,8 +1118,12 @@ func _test_summon_cinematic() -> void:
 	gacha.cinematic_speed = CINE_SPEED
 	gacha.open()
 	_check(cine.is_warmed_up(), "first shrine open warms up the cinematic effects")
+	_check(cine._overlay.visible and cine._title.visible and cine._title.modulate.a < 0.02 and not cine._skip_button.visible
+		and cine._title_name.text == SummonCinematic.WARM_GLYPHS, "warm-up draws the title card's glyphs invisibly")
 	await _frames(4)
 	_check(cine.lights_on() == 0 and cine.live_particles() == 0, "warm-up leaves no light or particle on")
+	_check(not cine._overlay.visible and not cine._title.visible and cine._skip_button.visible and not cine.is_title_visible(),
+		"warm-up hides the overlay again and puts the skip controls back")
 	var locks_open: int = GameManager._input_locks
 
 	# Full run.

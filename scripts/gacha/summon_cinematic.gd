@@ -33,6 +33,8 @@ const CRYSTAL_LIFT: float = 1.0
 const FIT_SIZE: float = 1.5
 const FOV_WIDE: float = 55.0
 const FOV_REVEAL: float = 42.0
+## Every character the title card can show, drawn once (invisibly) by warm_up().
+const WARM_GLYPHS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -+!%()'."
 ## x10: the build-up runs at this fraction of its tier's timing, then up to MAX_HIGHLIGHTS Epic/Legendary
 ## results get HIGHLIGHT_TIME each (lowest tier first, best last). HIGHLIGHT_LEAD keeps the first highlight's
 ## flash clear of the build-up flash (> MIN_FLASH_GAP).
@@ -61,6 +63,7 @@ var _pedestal: Marker3D
 
 var _camera: Camera3D
 var _overlay: CanvasLayer
+var _skip_hint: Label
 var _flash: ColorRect
 var _skip_button: Button
 var _title: VBoxContainer
@@ -111,6 +114,9 @@ var _shake: float = 0.0
 var _fx_frames: int = 0
 var _fx_time: float = 0.0
 var _fx_worst: float = 0.0
+var _fx_worst_at: float = 0.0
+var _fx_slow: int = 0
+var _fx_before: float = 0.0
 var _fx_peak_particles: int = 0
 var _fx_peak_lights: int = 0
 
@@ -254,10 +260,22 @@ func warm_up() -> void:
 	_beam_light.visible = true
 	_beam_mat.albedo_color.a = 0.0
 	_beam.visible = true
+	# The title card's big outlined text: build its glyphs and 2D shaders now (browser: a 41 ms hitch otherwise).
+	_overlay.visible = true
+	_skip_hint.visible = false
+	_skip_button.visible = false
+	_title_name.text = WARM_GLYPHS
+	_title_tier.text = WARM_GLYPHS.to_upper()
+	_title.modulate.a = 0.01
+	_title.visible = true
 	for n: int in 3:
 		await get_tree().process_frame
+	_skip_hint.visible = true
+	_skip_button.visible = true
+	_title.visible = false
 	if _playing:
 		return  # play() already moved the effects home and reset them
+	_overlay.visible = false
 	_fx.transform = _fx_home
 	_reset_fx()
 
@@ -292,8 +310,12 @@ func _process(delta: float) -> void:
 	_camera.h_offset = randf_range(-_shake, _shake)
 	_camera.v_offset = randf_range(-_shake, _shake)
 	_fx_frames += 1
+	if delta > _fx_worst:
+		_fx_worst = delta
+		_fx_worst_at = _fx_time
 	_fx_time += delta
-	_fx_worst = maxf(_fx_worst, delta)
+	if delta > 0.034:
+		_fx_slow += 1
 	_fx_peak_particles = maxi(_fx_peak_particles, live_particles())
 	_fx_peak_lights = maxi(_fx_peak_lights, lights_on())
 
@@ -339,6 +361,9 @@ func _begin() -> void:
 	_fx_frames = 0
 	_fx_time = 0.0
 	_fx_worst = 0.0
+	_fx_worst_at = 0.0
+	_fx_slow = 0
+	_fx_before = Engine.get_frames_per_second()  # the last second of normal play, for comparison
 	_fx_peak_particles = 0
 	_fx_peak_lights = 0
 	set_process_input(true)
@@ -408,9 +433,10 @@ func _on_watchdog(token: int) -> void:
 func _report_fx() -> void:
 	if _fx_frames == 0:
 		return
-	last_fx_report = "SummonFX %s: %.1f s, avg %.0f fps, worst frame %.0f ms, peak particles %d, lights %d, reduced=%s" % [
-		_style_name, _fx_time, float(_fx_frames) / maxf(_fx_time, 0.001), _fx_worst * 1000.0, _fx_peak_particles,
-		_fx_peak_lights, str(FxSettings.is_reduced())]
+	last_fx_report = ("SummonFX %s: %.1f s, avg %.0f fps (before %.0f), worst frame %.0f ms at %.1f s, "
+		+ "%d frames > 34 ms, peak particles %d, lights %d, reduced=%s") % [
+		_style_name, _fx_time, float(_fx_frames) / maxf(_fx_time, 0.001), _fx_before, _fx_worst * 1000.0, _fx_worst_at,
+		_fx_slow, _fx_peak_particles, _fx_peak_lights, str(FxSettings.is_reduced())]
 	print(last_fx_report)
 
 
@@ -956,11 +982,11 @@ func _build_overlay() -> void:
 	_title_tier.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
 	_title.add_child(_title_tier)
 	root.add_child(_title)
-	var hint := UIKit.make_label("Esc / Space / Click to skip", 14, Color(1, 1, 1, 0.7))
-	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hint.position = Vector2(20, -40)
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(hint)
+	_skip_hint = UIKit.make_label("Esc / Space / Click to skip", 14, Color(1, 1, 1, 0.7))
+	_skip_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_skip_hint.position = Vector2(20, -40)
+	_skip_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_skip_hint)
 	_skip_button = UIKit.make_button("Skip", Vector2(110, 42))
 	_skip_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
