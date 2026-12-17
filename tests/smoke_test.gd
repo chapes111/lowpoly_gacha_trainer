@@ -25,6 +25,8 @@ func _ready() -> void:
 	GameManager.save_path = TEST_SAVE
 	AudioManager.settings_path = TEST_SETTINGS
 	AudioManager.load_settings()
+	FxSettings.settings_path = TEST_SETTINGS
+	FxSettings.load_settings()
 	GameManager.new_game()
 	_run.call_deferred()
 
@@ -105,6 +107,25 @@ func _test_slots() -> void:
 		var sim: float = float(paid) / float(wagered)
 		# High-variance jackpots: allow a wide band, it's a sanity check, not a stats test.
 		_check(absf(sim - rtp) < 0.15, "bet %d simulated RTP %.3f near %.3f" % [bet, sim, rtp])
+
+	# Teasing is decided from the rolled reels only and only stretches reel 3's stop time.
+	var tease_ok: bool = true
+	var timing_ok: bool = true
+	var counts: Array[int] = [0, 0, 0]
+	for a: int in SlotMachineLogic.SYMBOL_COUNT:
+		for b: int in SlotMachineLogic.SYMBOL_COUNT:
+			for c: int in SlotMachineLogic.SYMBOL_COUNT:
+				var reels: Array[int] = [a, b, c]
+				var want: int = 0 if a != b else (2 if a in SlotMachineUI.HIGH_TEASE_SYMBOLS else 1)
+				var level: int = SlotMachineUI.tease_level(reels)
+				tease_ok = tease_ok and level == want
+				counts[level] += 1
+				var times: Array[float] = SlotMachineUI.stop_times_for(reels)
+				timing_ok = timing_ok and times[0] == SlotMachineUI.REEL_STOP_TIMES[0] and times[1] == SlotMachineUI.REEL_STOP_TIMES[1] \
+					and is_equal_approx(times[2], SlotMachineUI.REEL_STOP_TIMES[2] + SlotMachineUI.TEASE_EXTRA[level])
+	_check(tease_ok and counts == ([180, 18, 18] as Array[int]), "tease level right for all 216 reel combos (%s)" % str(counts))
+	_check(timing_ok, "teasing only delays reel 3; reels 1-2 keep their stop times")
+	_check(is_equal_approx(SlotMachineLogic.theoretical_rtp(), rtp), "teasing leaves the slot RTP unchanged")
 
 
 # --- Gacha ------------------------------------------------------------------
@@ -461,11 +482,21 @@ func _test_reels() -> void:
 	var reels := slot.get_reels_3d()
 	_check(reels != null and not slot._reels_box_2d.visible, "slot UI uses the 3D reels")
 	_check(reels.displayed_symbols() == ([0, 2, 4] as Array[int]), "3D reels start on the idle symbols")
+	var shaped: int = 0
+	for face: Node in reels.find_children("Face*", "Node3D", true, false):
+		if face.get_node_or_null("Symbol") != null and face.get_node_or_null("SymbolSlot") is ModelSlot and face.get_node_or_null("Label") == null:
+			shaped += 1
+	_check(reels.uses_symbol_shapes() and shaped == 18, "every reel face shows a 3D symbol shape (%d/18)" % shaped)
+	_check(reels.spark_capacity() <= SlotReels3D.MAX_SPARKS and SlotReels3D.MAX_SPARKS == 132,
+		"spark emitters stay within the cap (%d <= %d)" % [reels.spark_capacity(), SlotReels3D.MAX_SPARKS])
 	var idle_reels: Array = get_tree().get_nodes_in_group(&"slot_station").map(
 		func(st: SlotMachineStation) -> bool: return st.get_ui().get_reels_3d() != null and not st.get_ui().get_reels_3d().is_active())
 	_check(idle_reels.size() == 3 and not idle_reels.has(false), "closed slot UIs don't redraw their reel viewports")
 	slot.open()
 	_check(reels.is_active(), "open slot UI redraws its reels")
+	_check(reels.is_warmed_up() and reels.live_sparks() == 0, "first open warms up the effect shaders (transparent, not counted)")
+	await _frames(4)
+	_check(reels.is_fx_idle(), "effect warm-up ends after a few frames")
 	slot.close()
 	_check(not reels.is_active(), "closing the slot UI stops the reel redraws")
 
@@ -475,21 +506,35 @@ func _test_reels() -> void:
 	_check(mismatches.is_empty(), "100 spins land exactly on the rolled symbols (%d mismatches)" % mismatches.size())
 
 	# A real spin through the UI: forced triple, payout exactly as SlotMachineLogic says.
-	slot.open()
+	# Opening through the station gives the world lever its short pull.
+	var pivot := station.get_lever_pivot()
+	station._on_interact(null)
+	var lowest: float = 0.0
+	var open_end: int = Time.get_ticks_msec() + 550
+	while Time.get_ticks_msec() < open_end:  # sampled, so a slow first frame can't skip the check
+		lowest = minf(lowest, pivot.rotation.x if pivot != null else 0.0)
+		await _frames(1)
+	_check(slot.is_open and pivot != null and lowest < -0.2, "world lever pulls when the slot UI opens (%.2f rad)" % lowest)
+	await _seconds(0.1)
+	_check(is_equal_approx(pivot.rotation.x, 0.0), "world lever returns after the open pull")
 	var forced: Array[int] = [SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.GEM]
 	slot.forced_reels = forced.duplicate()
 	var bet: int = SlotMachineUI.BETS[slot._bet_index]
 	var expected := SlotMachineLogic.evaluate(forced.duplicate(), bet)
 	var tokens_before: int = GameManager.get_tokens()
 	slot._on_spin_pressed()
-	await _seconds(0.25)
+	var highest: float = 0.0
+	var pull_end: int = Time.get_ticks_msec() + 250
+	while Time.get_ticks_msec() < pull_end:
+		highest = maxf(highest, reels.get_lever_angle())
+		await _frames(1)
+	_check(highest > 0.5, "menu lever swings down on SPIN (%.2f rad)" % highest)
+	_check(is_equal_approx(pivot.rotation.x, 0.0), "world lever stays put during the spin")
 	var esc := InputEventAction.new()
 	esc.action = &"ui_cancel"
 	esc.pressed = true
 	slot._unhandled_input(esc)
 	_check(slot.is_open and slot._close_button.disabled and slot.is_spinning(), "mid-spin: Leave disabled and Esc ignored")
-	var pivot := station.get_lever_pivot()
-	_check(pivot != null and pivot.rotation.x < -0.2, "world lever swings down when the spin starts")
 	_check(station.get_screen_energy() > SlotMachineStation.SCREEN_IDLE, "world screen pulses while spinning")
 	while slot.is_spinning():
 		await _seconds(0.1)
@@ -497,14 +542,41 @@ func _test_reels() -> void:
 	var recent: Array[StringName] = AudioManager.recent_ids.slice(-3)
 	_check(&"win_big" in recent and &"coin" in recent, "triple plays win_big and coin (%s)" % str(recent))
 	_check(reels.is_glowing(), "winning reels glow after a triple")
+	_check(reels.get_marquee_mode() == &"win" and reels.live_sparks() >= SlotReels3D.SPARKS_PER_REEL * 3,
+		"a triple sparks all three reels and flashes the marquee (%d sparks)" % reels.live_sparks())
 	_check(GameManager.get_tokens() == tokens_before - bet + expected.payout and slot.last_result.payout == expected.payout,
 		"payout credited exactly as SlotMachineLogic rolled it (+%d)" % expected.payout)
 	await _seconds(0.7)
 	_check(is_equal_approx(pivot.rotation.x, 0.0) and is_equal_approx(station.get_screen_energy(), SlotMachineStation.SCREEN_IDLE),
 		"lever and screen settle after the spin")
+	await _seconds(0.8)
+	_check(reels.is_fx_idle() and reels.get_marquee_mode() == &"idle", "triple effects end after the celebration")
+	_check(slot.last_fx_report.begins_with("SlotFX triple"), "a triple prints a SlotFX line (%s)" % slot.last_fx_report)
+	await _test_reel_fx(slot, reels, dbg)
 	slot.close()
-	_check(not reels.is_glowing(), "closing the slot UI clears the glow")
+	_check(not reels.is_glowing() and reels.is_fx_idle(), "closing the slot UI clears the glow and every effect")
 	main.queue_free()
+	await _frames(2)
+
+	# Text fallback on the 3D reels when the symbol shapes are unavailable.
+	SlotSymbols.force_text = true
+	var text_ui := (load("res://scenes/ui/slot_machine_ui.tscn") as PackedScene).instantiate() as SlotMachineUI
+	add_child(text_ui)
+	SlotSymbols.force_text = false
+	var text_reels := text_ui.get_reels_3d()
+	var labels: int = 0
+	for face: Node in text_reels.find_children("Face*", "Node3D", true, false):
+		if face.get_node_or_null("Label") is Label3D and face.get_node_or_null("Symbol") == null:
+			labels += 1
+	_check(not text_reels.uses_symbol_shapes() and labels == 18, "reel faces fall back to text labels (%d/18)" % labels)
+	text_ui.open()
+	text_ui.forced_reels = [SlotMachineLogic.Symbol.SEVEN, SlotMachineLogic.Symbol.BELL, SlotMachineLogic.Symbol.ORB] as Array[int]
+	text_ui._on_spin_pressed()
+	while text_ui.is_spinning():
+		await _seconds(0.1)
+	_check(text_reels.displayed_symbols() == ([5, 1, 3] as Array[int]), "text-label reels still land on the result")
+	text_ui.close()
+	text_ui.queue_free()
 	await _frames(2)
 
 	# 2D fallback.
@@ -525,6 +597,109 @@ func _test_reels() -> void:
 	flat.queue_free()
 	await _frames(2)
 	_check(GameManager._input_locks == 0, "no input lock left after reel tests")
+
+
+## Teasing, jackpot effects, reduced effects and the F1 controls, on an open slot UI.
+func _test_reel_fx(slot: SlotMachineUI, reels: SlotReels3D, dbg: DebugPanel) -> void:
+	FxSettings.set_reduced(false)
+	# Tease: a Gem pair on reels 1-2 slows reel 3 down; the result and payout are what was rolled.
+	var pair: Array[int] = [SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.GEM, SlotMachineLogic.Symbol.CHERRY]
+	slot.forced_reels = pair.duplicate()
+	var bet: int = SlotMachineUI.BETS[slot._bet_index]
+	var tokens_before: int = GameManager.get_tokens()
+	var started: int = Time.get_ticks_msec()
+	slot._on_spin_pressed()
+	await _seconds(SlotMachineUI.REEL_STOP_TIMES[1] + 0.4)
+	_check(slot.is_spinning() and reels.get_marquee_mode() == &"tease" and reels.live_sparks() > 0,
+		"a Gem pair teases: reel 3 still spinning, marquee chasing, sparks")
+	while slot.is_spinning():
+		await _frames(1)
+	var took: float = (Time.get_ticks_msec() - started) / 1000.0
+	_check(took > SlotMachineUI.REEL_STOP_TIMES[2] + 1.2, "teased reel 3 stops later (%.2f s)" % took)
+	_check(reels.displayed_symbols() == pair and slot.last_result.reels == pair
+		and slot.last_result.payout == SlotMachineLogic.evaluate(pair.duplicate(), bet).payout
+		and GameManager.get_tokens() == tokens_before - bet + slot.last_result.payout,
+		"teasing changes nothing about the result or the payout")
+
+	# Jackpot through the F1 button: coin shower, win light, then everything idle again.
+	_check(dbg._on_force_jackpot() == 3, "F1 'Next spin: jackpot' arms all three machines")
+	tokens_before = GameManager.get_tokens()
+	slot._on_spin_pressed()
+	while slot.is_spinning():
+		await _frames(1)
+	var light_seen: float = 0.0
+	for n: int in 10:
+		light_seen = maxf(light_seen, reels.get_win_light_energy())
+		await _frames(1)
+	_check(slot.last_result.kind == &"jackpot" and GameManager.get_tokens() == tokens_before - bet + bet * 350,
+		"forced jackpot pays 350x the bet")
+	_check(reels.get_marquee_mode() == &"jackpot" and reels.live_sparks() == SlotReels3D.MAX_SPARKS and light_seen > 0.5,
+		"jackpot: coin shower + all sparks (%d), red/gold marquee, win light flashes" % reels.live_sparks())
+	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"] + 0.3)
+	_check(reels.is_fx_idle(), "jackpot effects end after the celebration")
+	_check(slot.last_fx_report.begins_with("SlotFX jackpot") and slot.last_fx_report.contains("reduced=false"),
+		"jackpot prints its SlotFX frame report (%s)" % slot.last_fx_report)
+
+	# Reduced effects: no sparks, steady lights, same payout.
+	dbg._fx_check.button_pressed = true
+	_check(FxSettings.is_reduced(), "F1 'Reduced effects' checkbox turns reduced effects on")
+	dbg._on_force_jackpot()
+	slot._on_spin_pressed()
+	var reduced_sparks: int = 0
+	var reduced_light: float = 0.0
+	while slot.is_spinning():
+		reduced_sparks = maxi(reduced_sparks, reels.live_sparks())
+		await _frames(1)
+	for n: int in 30:
+		reduced_sparks = maxi(reduced_sparks, reels.live_sparks())
+		reduced_light = maxf(reduced_light, reels.get_win_light_energy())
+		await _frames(1)
+	_check(slot.last_result.kind == &"jackpot" and reduced_sparks == 0 and reduced_light <= 0.81,
+		"reduced effects: jackpot with no sparks and a soft light (light %.2f)" % reduced_light)
+	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"])
+	_check(slot.last_fx_report.contains("reduced=true") and reels.is_fx_idle(), "reduced jackpot reports and ends cleanly")
+	FxSettings.load_settings()
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	_check(FxSettings.is_reduced() and cfg.has_section("audio") and bool(cfg.get_value("graphics", "reduced_effects", false)),
+		"reduced effects persist in settings.cfg next to the audio settings")
+	dbg._fx_check.button_pressed = false
+	_check(not FxSettings.is_reduced(), "F1 checkbox turns reduced effects off again")
+	await _reel_snapshots(slot, reels, dbg)
+	for node: Node in get_tree().get_nodes_in_group(&"slot_station"):
+		(node as SlotMachineStation).get_ui().forced_reels.clear()
+
+
+## Opt-in, for looking at the reels: run the smoke test windowed (not --headless) with
+## `-- --reel-snapshot=<dir>` to save PNGs of the symbols, a tease and a jackpot. Does nothing otherwise.
+func _reel_snapshots(slot: SlotMachineUI, reels: SlotReels3D, dbg: DebugPanel) -> void:
+	var dir: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--reel-snapshot="):
+			dir = arg.trim_prefix("--reel-snapshot=")
+	if dir == "" or DisplayServer.get_name() == "headless":
+		return
+	var vp := reels.get_child(0) as SubViewport
+	var shots: Array = [["symbols_a", [0, 2, 4]], ["symbols_b", [1, 3, 5]]]
+	for shot: Array in shots:
+		reels.show_symbols(Array(shot[1], TYPE_INT, &"", null))
+		await _frames(4)
+		vp.get_texture().get_image().save_png(dir.path_join("%s.png" % shot[0]))
+	slot.forced_reels = [SlotMachineLogic.Symbol.SEVEN, SlotMachineLogic.Symbol.SEVEN, SlotMachineLogic.Symbol.BELL] as Array[int]
+	slot._on_spin_pressed()
+	await _seconds(SlotMachineUI.REEL_STOP_TIMES[1] + 0.6)
+	vp.get_texture().get_image().save_png(dir.path_join("tease.png"))
+	while slot.is_spinning():
+		await _frames(1)
+	dbg._on_force_jackpot()
+	slot._on_spin_pressed()
+	while slot.is_spinning():
+		await _frames(1)
+	for n: int in 3:
+		await _seconds(0.25)
+		vp.get_texture().get_image().save_png(dir.path_join("jackpot_%d.png" % n))
+	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"])
+	print("Reel snapshots saved to ", dir)
 
 
 # --- Shop, inventory, economy -------------------------------------------------

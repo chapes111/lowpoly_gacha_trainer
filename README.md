@@ -30,7 +30,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | E / F | Interact (slot machines, shrine, merchant) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, slot landing test, next spin jackpot, volume/mute, reduced effects, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -89,11 +89,11 @@ res://
 │   ├── data/leveling.gd           # Leveling: XP curve, rewards, tuning constants
 │   ├── player/{player_controller,camera_rig}.gd
 │   ├── interaction/interactable.gd
-│   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station}.gd
+│   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station,slot_reels_3d,slot_symbols}.gd
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
 │   ├── shop/{merchant,shop_ui}.gd
 │   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
-│   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel}.gd
+│   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
@@ -159,6 +159,11 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
 - **Slots**: weights 32/24/18/13/8/5, triple payouts x8/14/28/55/130/350, pair on reels 1-2 pays x0.5.
   Theoretical return is about 93% (the game prints the exact RTP at startup). Bets 10/20/50/100.
+  The reels are 3D drums with 3D symbols (`SlotSymbols`, text labels as fallback), a lever, a marquee and a
+  win light. Teasing: when reels 1-2 match, reel 3 slows down and stops later (+1.0 s, +1.6 s for Orb/Gem/Seven),
+  with chasing lights and sparks. It is visual only: the result is rolled before the reels move. Wins spark
+  (`CPUParticles3D`, at most 132 at once), a jackpot adds a coin shower. F1 > Reduced effects (saved in
+  `settings.cfg`) turns off sparks and flashing. Triples and jackpots print a `SlotFX` frame-time line.
 - **Gacha**: 50 tokens per pull (x10 = 500). Rates Common 60 / Rare 28 / Epic 9 / Legendary 3. The pity counter counts pulls
   since the last Legendary; pull #50 is a guaranteed Legendary. New creatures start at Lv 5/10/15/20 by tier.
 - **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,

@@ -4,9 +4,13 @@ Paste feedback here after each play session, then ask Claude to turn the top ite
 
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
-- [ ] Make the lever and screen effects visible: they run on the placeholder Lever/Screen nodes (there is no
-  `slot_machine.glb`, so the placeholders are what's in the tavern), but the full-screen slot UI covers the
-  machine while it spins. Plan: move the lever and lights into the slot UI, keep a short world lever pull on open
+- [x] Make the lever and screen effects visible: the lever and lights now live in the slot UI; the world
+  machine's lever gives a short pull when the UI opens (there is no `slot_machine.glb`; placeholders stay)
+- [x] 3D reel symbols (text fallback), visual-only teasing, marquee/win light, CPUParticles sparks and jackpot
+  coin shower (capped at 132), F1 reduced effects and "Next spin: jackpot"
+- [x] Jackpot frame rate in the browser (2026-12-17, Safari, fresh tab): 60 fps with full and reduced effects,
+  worst frame 17-20 ms. The first jackpot used to stall 121 ms on WebGL shader compiles; the reels now draw
+  every effect once, invisibly, on the first open (`SlotReels3D._warm_up`)
 - [x] Stop the hidden reel SubViewports from redrawing every frame (they now update only while the slot UI is open)
 - [x] Test the web build in a browser (2026-12-17, Godot 4.7.2, Safari): sound was silent on the web because
   the SFX/Music buses were created at runtime; fixed by shipping `default_bus_layout.tres`
@@ -33,10 +37,11 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 ## Ideas backlog
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
-- Slot machine win animations and sound; shrine summon cinematic
+- Shrine summon cinematic
 - Day/night cycle and weather
 - NPCs and quests in the tavern
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
 - [x] Creature XP and levelling (scripts/data/leveling.gd)
 - [x] Real creature models in battle (SubViewport, scripts/battle/creature_view.gd)
+- [x] Slot machine win animations and sound (3D reels, teasing, sparks, jackpot shower)
