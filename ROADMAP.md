@@ -2,6 +2,14 @@
 
 Paste feedback here after each play session, then ask Claude to turn the top items into the next iteration.
 
+## Open items
+Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
+- [ ] Make the lever and screen effects work on the real slot machine model (they currently target the
+  placeholder nodes, which `slot_machine.glb` replaces, so nothing visible moves in the tavern)
+- [ ] Stop the hidden reel SubViewports from redrawing every frame (set them to update only while the slot UI is open)
+- [ ] Test the web build in a browser and tick the roadmap item
+- [ ] Plan the shrine summon cinematic
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls

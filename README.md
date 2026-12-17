@@ -3,6 +3,22 @@
 Third-person low-poly hub town with a tavern casino, a gacha shrine, and tall-grass creature battles.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
+## Setup on a new machine
+- **Tools:** Godot 4.7.2 with its export templates (the project is saved with 4.7 features, and the web
+  deploy pins 4.7.2), git, and Claude Code.
+- **Asset packs are NOT in the repo.** The files the game uses are already copied into `assets/`, so the game
+  runs without them; you need the packs only to add new models or sounds, or to rerun `tools/make_sfx.py`.
+  Put them in `~/asset_packs/` (all CC0, see `CREDITS.md`):
+  - Fantasy Props MegaKit [Standard] (Quaternius)
+  - Medieval Village MegaKit [Standard] (Quaternius)
+  - Ultimate Animated Character Pack (Quaternius)
+  - Ultimate Monsters (Quaternius)
+  - Kenney Nature Kit (`kenney_nature-kit`)
+  - Kenney Casino Audio (`kenney_casino-audio`: `tools/make_sfx.py` reads `~/asset_packs/kenney_casino-audio/Audio`)
+- **After cloning:** `git switch feature/slot-shrine-juice`, then `godot --headless --import`.
+- **Save and settings** live in `~/.local/share/godot/app_userdata/Lowpoly Gacha Trainer/` (`savegame.tres`,
+  `settings.cfg`). Copy them over to keep your progress.
+
 ## Controls
 | Input | Action |
 |---|---|
