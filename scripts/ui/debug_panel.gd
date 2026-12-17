@@ -43,6 +43,7 @@ func _build_ui() -> void:
 	grant.pressed.connect(_on_grant)
 	grant_row.add_child(grant)
 
+	_add_button(root, "Grant 8 random creatures (new species)", _on_grant_eight)
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
 	_add_button(root, "Close (F1)", close)
@@ -120,6 +121,21 @@ func _on_grant() -> void:
 	var level: int = GachaSystem.TIER_START_LEVEL[data.tier]
 	GameManager.add_creature(data, level)
 	GameManager.toast("Granted %s." % data.display_name)
+	_refresh_status()
+
+
+## Adds up to 8 species not owned yet (an owned species would only stack +5%, not add a row).
+func _on_grant_eight() -> void:
+	var unowned: Array[CreatureData] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		if not GameManager.has_species(data.id):
+			unowned.append(data)
+	unowned.shuffle()
+	var count: int = mini(8, unowned.size())
+	for i: int in count:
+		var data: CreatureData = unowned[i]
+		GameManager.add_creature(data, GachaSystem.TIER_START_LEVEL[data.tier])
+	GameManager.toast("Granted %d new creature%s." % [count, "" if count == 1 else "s"])
 	_refresh_status()
 
 

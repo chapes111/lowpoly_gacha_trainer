@@ -58,7 +58,7 @@ func _ready() -> void:
 
 	# Controls hint (bottom left)
 	var hint := UIKit.make_label(
-		"WASD move  |  Space jump  |  Click: mouse look (Esc frees)  |  Hold RMB steer  |  Wheel zoom  |  E interact  |  F1 debug",
+		"WASD move  |  Space jump  |  Click: mouse look (Esc frees)  |  Hold RMB steer  |  Wheel zoom  |  E interact  |  P party  |  F1 debug",
 		13, Color(1.0, 1.0, 1.0, 0.7)
 	)
 	_anchor_strip(hint, false, -34.0, -8.0)
@@ -121,4 +121,6 @@ func _on_pity_changed(value: int) -> void:
 
 
 func _on_roster_changed() -> void:
-	_roster_label.text = "Roster: %d creatures" % GameManager.get_roster().size()
+	_roster_label.text = "Roster: %d  |  Party %d/%d" % [
+		GameManager.get_roster().size(), GameManager.get_party().size(), GameManager.MAX_PARTY_SIZE
+	]

@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_battles()
 	_test_save_load()
 	await _test_models()
+	await _test_party()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -326,6 +327,10 @@ func _test_scene_ui() -> void:
 	_check(battle._player_view.has_model() and battle._enemy_view.has_model(), "battle shows both creature models")
 	var p_anim := battle._player_view._anim
 	_check(p_anim != null and p_anim.is_playing(), "battle creature model animates (%s)" % (p_anim.current_animation if p_anim else "none"))
+	await _frames(20)
+	_check(_skins_bound(battle._player_view._model) and _skins_bound(battle._enemy_view._model),
+		"battle creature meshes are attached to their skeletons (no T-pose)")
+	_check(_bones_posed(battle._player_view._model), "battle creature animation moves the bones")
 	_check(battle._player_view._model.rotation.y > 0.0 and battle._enemy_view._model.rotation.y < 0.0, "creature models turn towards each other")
 	await _seconds(2.0)
 	var guard: int = 0
@@ -376,6 +381,150 @@ func _test_scene_ui() -> void:
 	await _frames(2)
 
 
+# --- Party management ---------------------------------------------------------
+
+## A fresh game holding `count` different species (starter first).
+func _game_with(count: int) -> void:
+	_fresh_game(500)
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		if GameManager.get_roster().size() >= count:
+			break
+		GameManager.add_creature(data, 5)
+
+
+func _roster_ids() -> Array:
+	return GameManager.get_roster().map(func(c: CreatureInstance) -> StringName: return c.data.id)
+
+
+func _test_party() -> void:
+	# GameManager helpers with 10 creatures.
+	_game_with(10)
+	var changes: Array[int] = [0]
+	var counter := func() -> void: changes[0] += 1
+	GameManager.roster_changed.connect(counter)
+	var ids: Array = _roster_ids()
+	_check(GameManager.get_party().size() == 6 and GameManager.get_storage().size() == 4, "10 creatures: party 6, storage 4")
+	GameManager.swap_roster(0, 3)
+	_check(_roster_ids()[0] == ids[3] and _roster_ids()[3] == ids[0], "swap_roster reorders the party")
+	GameManager.swap_roster(1, 8)
+	_check(GameManager.get_party()[1].data.id == ids[8] and GameManager.get_storage()[2].data.id == ids[1], "swap_roster swaps party and storage")
+	var before: Array = _roster_ids()
+	var changes_before: int = changes[0]
+	GameManager.swap_roster(2, 2)
+	GameManager.swap_roster(-1, 3)
+	GameManager.swap_roster(0, 99)
+	GameManager.move_roster_to_front(0)
+	GameManager.move_roster_to_front(42)
+	_check(_roster_ids() == before and changes[0] == changes_before, "out-of-range and a == b calls change nothing")
+	GameManager.move_roster_to_front(9)
+	_check(_roster_ids()[0] == before[9] and _roster_ids()[1] == before[0] and _roster_ids().size() == 10,
+		"move_roster_to_front makes a storage creature lead")
+	_check(changes[0] == changes_before + 1, "roster_changed fires once per change")
+	GameManager.roster_changed.disconnect(counter)
+
+	# Battle uses the new order; a fainted lead hands over to the next conscious creature.
+	var wild := CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 3)
+	var lead: CreatureInstance = GameManager.get_party()[0]
+	_check(BattleState.new(GameManager.get_party(), wild).active == lead, "next battle starts with the new lead")
+	lead.current_hp = 0
+	_check(BattleState.new(GameManager.get_party(), wild).active == GameManager.get_party()[1], "fainted lead: the next conscious creature starts")
+	GameManager.heal_all()
+
+	# Order persists through save/load (test save path).
+	var order: Array = _roster_ids()
+	GameManager.save_game()
+	GameManager.new_game()
+	GameManager.load_game()
+	_check(_roster_ids() == order, "party order persists after save and load")
+
+	# PartyUI.
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var party := main.get_node("PartyUI") as PartyUI
+	var p_key := InputEventAction.new()
+	p_key.action = &"party"
+	p_key.pressed = true
+	party._unhandled_input(p_key)
+	await _frames(2)
+	_check(party.is_open and GameManager.is_input_locked, "P opens the party screen")
+	_check(party._rows.size() == 10 and party._party_box.get_child_count() == 6, "party screen lists 6 party rows + 4 storage rows")
+	order = _roster_ids()
+	party._on_row_pressed(4)
+	await _frames(1)
+	var detail_head := party._detail_box.get_child(0) as Label
+	_check(party._selected == 4 and detail_head.text.begins_with(GameManager.get_roster()[4].get_display_name()),
+		"click selects a creature and shows its details")
+	party._on_row_pressed(1)
+	await _frames(2)
+	_check(_roster_ids()[1] == order[4] and _roster_ids()[4] == order[1] and party._selected == -1, "clicking a second creature swaps them")
+	party._on_row_pressed(7)
+	party._on_row_pressed(7)
+	await _frames(1)
+	_check(party._selected == -1 and _roster_ids()[7] == order[7], "clicking the same creature twice deselects")
+	order = _roster_ids()
+	party._on_row_pressed(8)
+	party._on_make_lead()
+	await _frames(2)
+	_check(_roster_ids()[0] == order[8], "Make Lead moves a storage creature to slot 1")
+	order = _roster_ids()
+	for i: int in PartyUI.SORT_MODES.size():
+		party._cycle_sort()
+		await _frames(1)
+	_check(_roster_ids() == order and party._rows.size() == 10, "storage sorting doesn't change roster order")
+	# All party fainted with a conscious creature in storage: allowed, but warned.
+	for i: int in 6:
+		GameManager.get_roster()[i].current_hp = 0
+	party._on_row_pressed(0)
+	party._on_row_pressed(1)
+	await _frames(1)
+	_check(party._status_label.text.begins_with("Warning"), "warns when nobody in the party can fight")
+	GameManager.heal_all()
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	party._unhandled_input(esc)
+	_check(not party.is_open and not GameManager.is_input_locked, "Esc closes the party screen and unlocks input")
+	var slot_ui := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
+	slot_ui.open()
+	party._unhandled_input(p_key)
+	_check(not party.is_open and GameManager._input_locks == 1, "P is ignored while another menu is open")
+	slot_ui.close()
+	var gacha := main.get_node("Town/GachaShrine/GachaUI") as GachaUI
+	gacha.open()
+	gacha._open_party()
+	await _frames(2)
+	_check(party.is_open and not gacha.is_open and GameManager._input_locks == 1, "shrine's Manage Party opens the party screen (1 lock)")
+	party.close()
+	_check(GameManager._input_locks == 0, "lock count back to 0")
+
+	# Edge cases: 1 creature and exactly 6.
+	_fresh_game(0)
+	party.open()
+	await _frames(2)
+	_check(party._rows.size() == 1 and party._party_box.get_child_count() == 6 and party._lead_button.disabled,
+		"new game: 1 creature, 5 empty slots, nothing to lead")
+	party._on_row_pressed(0)
+	party._on_make_lead()
+	await _frames(1)
+	_check(GameManager.get_roster().size() == 1, "1 creature: Make Lead is a safe no-op")
+	party.close()
+	_game_with(6)
+	party.open()
+	await _frames(2)
+	_check(party._rows.size() == 6 and GameManager.get_storage().is_empty(), "exactly 6: full party, empty storage")
+	party.close()
+
+	# Debug panel: Grant 8 adds 8 new rows.
+	_fresh_game(0)
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	dbg._on_grant_eight()
+	_check(GameManager.get_roster().size() == 9, "debug Grant 8 adds 8 new species")
+	_check(GameManager._input_locks == 0, "no input lock left after party tests")
+	main.queue_free()
+	await _frames(2)
+
+
 # --- Models (assets/asset_manifest.json) -------------------------------------
 
 func _test_models() -> void:
@@ -419,6 +568,9 @@ func _test_models() -> void:
 		_check(h > 1.6 and h < 2.4, "player model height %.2f m fits the 1.8 m capsule" % h)
 		var anim := main.get_node("Player").get("_anim") as AnimationPlayer
 		_check(anim != null and anim.is_playing(), "player model animates (%s)" % (anim.current_animation if anim else "none"))
+		await _frames(20)
+		_check(_skins_bound(player_slot.get_child(0)), "player mesh is attached to its skeleton (no T-pose)")
+		_check(_bones_posed(player_slot.get_child(0)), "player animation moves the bones away from the rest pose")
 	var missing: Array[String] = []
 	for data: CreatureData in CreatureDB.get_all_creatures():
 		var inst: Node = data.model_scene.instantiate() if data.model_scene != null else null
@@ -442,6 +594,33 @@ func _test_models() -> void:
 	view.queue_free()
 	main.queue_free()
 	await _frames(2)
+
+
+## Every skinned mesh under `root` points at a Skeleton3D (else it renders in its rest/T pose).
+func _skins_bound(root: Node) -> bool:
+	var any: bool = false
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.skin == null:
+			continue
+		any = true
+		if not (mi.get_node_or_null(mi.skeleton) is Skeleton3D):
+			return false
+	return any
+
+
+## The first Skeleton3D under `root` has bones posed away from their rest transforms.
+func _bones_posed(root: Node) -> bool:
+	var skel: Skeleton3D = null
+	for node: Node in root.find_children("*", "Skeleton3D", true, false):
+		skel = node as Skeleton3D
+		break
+	if skel == null:
+		return false
+	for b: int in skel.get_bone_count():
+		if not skel.get_bone_pose(b).is_equal_approx(skel.get_bone_rest(b)):
+			return true
+	return false
 
 
 func _world_aabb(n: Node) -> AABB:

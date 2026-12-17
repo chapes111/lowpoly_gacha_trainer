@@ -12,6 +12,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Hold right mouse | Orbit camera and steer the character to face it (WoW style) |
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
 | E / F | Interact (slot machines, shrine) |
+| P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, save wipe) |
 
@@ -58,7 +59,7 @@ res://
 │   ├── interactables/slot_machine_station.tscn
 │   ├── interactables/gacha_shrine.tscn
 │   ├── world/tall_grass_zone.tscn
-│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui}.tscn
+│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,debug_panel}.tscn
 ├── scripts/
 │   ├── data/creature_db.gd        # scans resources/ for creatures + moves
 │   ├── player/{player_controller,camera_rig}.gd
@@ -66,7 +67,7 @@ res://
 │   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station}.gd
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
 │   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
-│   ├── ui/{ui_kit,modal_ui,game_hud}.gd
+│   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel}.gd
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 └── tools/{generate_content.py,generate_world.py,serve_web.py}   # regenerate .tres / main.tscn, serve web build
@@ -122,7 +123,8 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 
 ## Systems at a glance
 - **GameManager**: `add_tokens / spend_tokens`, pity get/set, `add_creature` (a duplicate species adds +5% stats
-  to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `save_game / load_game`
+  to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `get_storage()` (the rest),
+  `swap_roster(a, b)` / `move_roster_to_front(i)` (reorder and save), `save_game / load_game`
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
 - **Slots**: weights 32/24/18/13/8/5, triple payouts x8/14/28/55/130/350, pair on reels 1-2 pays x0.5.
   Theoretical return is about 93% (the game prints the exact RTP at startup). Bets 10/20/50/100.
@@ -131,6 +133,9 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 - **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,
   same-element bonus. Orbs cost 5 tokens, and the catch chance rises as the wild creature's HP drops.
   Winning pays tokens; losing the whole team costs 20 tokens and sends you back to town (team healed).
+- **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
+  Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
+  selection to slot 1. The first conscious party member leads each battle.
 
 ## Swapping in your own art
 See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edit `assets/asset_manifest.json`.

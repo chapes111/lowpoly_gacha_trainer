@@ -94,6 +94,7 @@ func _load_model(scene: PackedScene) -> void:
 	if model == null:
 		return
 	_stage.add_child(model)
+	ModelSlot.bind_skins(model)
 	# Fit: scale the largest dimension to FIT_SIZE, centre on x/z, stand on y = 0.
 	var box := _local_aabb(model)
 	var largest: float = maxf(box.size.y, maxf(box.size.x, box.size.z))

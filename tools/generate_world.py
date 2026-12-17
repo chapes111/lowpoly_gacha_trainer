@@ -379,6 +379,7 @@ def build():
     r_grass = s.ext_resource("PackedScene", "res://scenes/world/tall_grass_zone.tscn")
     r_tree = s.ext_resource("PackedScene", "res://scenes/props/lowpoly_tree.tscn")
     s.slot_res = s.ext_resource("Script", "res://scripts/world/model_slot.gd")
+    r_party = s.ext_resource("PackedScene", "res://scenes/ui/party_ui.tscn")
     rng = random.Random(11)
 
     # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
@@ -563,6 +564,7 @@ def build():
     s.node("HUD", None, ".", None, instance=r_hud)
     s.node("BattleUI", None, ".", None, instance=r_battle)
     s.node("DebugPanel", None, ".", None, instance=r_debug)
+    s.node("PartyUI", None, ".", None, instance=r_party)
     return s.render()
 
 
