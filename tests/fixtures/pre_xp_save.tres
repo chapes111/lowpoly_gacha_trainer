@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="SaveData" format=3]
+
+[ext_resource type="Script" path="res://resources/creature_instance.gd" id="1_8igrl"]
+[ext_resource type="Resource" path="res://resources/creatures/emberpup.tres" id="2_b015u"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="3_hicl0"]
+[ext_resource type="Resource" path="res://resources/creatures/tideserpent.tres" id="4_d1d8r"]
+[ext_resource type="Resource" path="res://resources/creatures/leafkit.tres" id="5_weplg"]
+[ext_resource type="Script" path="res://resources/save_data.gd" id="6_6mn3r"]
+
+[sub_resource type="Resource" id="Resource_o1hi5"]
+script = ExtResource("1_8igrl")
+data = ExtResource("2_b015u")
+current_hp = 7
+
+[sub_resource type="Resource" id="Resource_pfexh"]
+script = ExtResource("1_8igrl")
+data = ExtResource("3_hicl0")
+level = 10
+duplicates = 1
+current_hp = 31
+
+[sub_resource type="Resource" id="Resource_6rw7i"]
+script = ExtResource("1_8igrl")
+data = ExtResource("4_d1d8r")
+level = 15
+current_hp = 53
+
+[sub_resource type="Resource" id="Resource_v4pjn"]
+script = ExtResource("1_8igrl")
+data = ExtResource("5_weplg")
+level = 4
+current_hp = 0
+
+[resource]
+script = ExtResource("6_6mn3r")
+tokens = 321
+pity_counter = 7
+total_pulls = 12
+roster = Array[ExtResource("1_8igrl")]([SubResource("Resource_o1hi5"), SubResource("Resource_pfexh"), SubResource("Resource_6rw7i"), SubResource("Resource_v4pjn")])

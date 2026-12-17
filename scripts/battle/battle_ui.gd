@@ -5,6 +5,8 @@ extends ModalUI
 ## (CreatureData.model_scene) through a CreatureView; without a model only the tint and name show.
 
 const LINE_DELAY: float = 0.75
+const XP_COLOR: Color = Color(0.35, 0.6, 1.0)
+const XP_TWEEN_TIME: float = 0.6
 
 var _state: BattleState
 var _busy: bool = false
@@ -17,6 +19,11 @@ var _player_name: Label
 var _player_bar: ProgressBar
 var _player_art: PanelContainer
 var _player_view: CreatureView
+var _player_xp_bar: ProgressBar
+var _player_xp_label: Label
+## What the XP bar currently shows, so a gain can be animated (and a level-up filled to the top first).
+var _xp_shown_for: CreatureInstance = null
+var _xp_shown_level: int = 0
 var _log_label: Label
 var _hint_label: Label
 var _menu_box: VBoxContainer
@@ -52,6 +59,19 @@ func _build_ui() -> void:
 	player_col.add_child(_player_name)
 	_player_bar = _make_hp_bar()
 	player_col.add_child(_player_bar)
+	var xp_row := HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 8)
+	player_col.add_child(xp_row)
+	_player_xp_bar = ProgressBar.new()
+	_player_xp_bar.show_percentage = false
+	_player_xp_bar.custom_minimum_size = Vector2(0.0, 8.0)
+	_player_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_player_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_player_xp_bar.add_theme_stylebox_override("background", UIKit.make_flat_style(Color(0.1, 0.1, 0.1), 3))
+	_player_xp_bar.add_theme_stylebox_override("fill", UIKit.make_flat_style(XP_COLOR, 3))
+	xp_row.add_child(_player_xp_bar)
+	_player_xp_label = UIKit.make_label("", 12, Color(0.7, 0.8, 1.0))
+	xp_row.add_child(_player_xp_label)
 	_player_art = _make_creature_panel()
 	_player_view = _player_art.get_child(0) as CreatureView
 	_player_view.faces_right = true
@@ -92,6 +112,7 @@ func start_battle(wild: CreatureInstance) -> void:
 	if is_open:
 		return
 	_state = BattleState.new(GameManager.get_party(), wild)
+	_xp_shown_for = null  # first refresh sets the XP bar directly
 	if _state.active == null:
 		GameManager.toast("Your team is exhausted! Rest at the shrine.")
 		return
@@ -235,6 +256,30 @@ func _refresh_panels() -> void:
 	_apply_creature(_enemy_name, _enemy_bar, _enemy_art, _state.wild)
 	_player_view.show_creature(_state.active)
 	_enemy_view.show_creature(_state.wild)
+	_update_xp_bar(_state.active)
+
+
+## Same creature and level: tween to the new XP. Levelled up: fill to the top, then restart from 0
+## at the new level's size. Different creature: jump straight to its values.
+func _update_xp_bar(inst: CreatureInstance) -> void:
+	var need: int = Leveling.xp_to_next(inst.level)
+	_player_xp_label.text = "XP %d/%d" % [inst.xp, need] if need > 0 else "XP MAX"
+	var target_max: float = float(maxi(need, 1))
+	var target_value: float = float(inst.xp) if need > 0 else target_max
+	if inst != _xp_shown_for:
+		_player_xp_bar.max_value = target_max
+		_player_xp_bar.value = target_value
+	elif inst.level != _xp_shown_level:
+		var tween := create_tween()
+		tween.tween_property(_player_xp_bar, "value", _player_xp_bar.max_value, XP_TWEEN_TIME * 0.5)
+		tween.tween_callback(func() -> void:
+			_player_xp_bar.max_value = target_max
+			_player_xp_bar.value = 0.0)
+		tween.tween_property(_player_xp_bar, "value", target_value, XP_TWEEN_TIME)
+	elif not is_equal_approx(_player_xp_bar.value, target_value):
+		create_tween().tween_property(_player_xp_bar, "value", target_value, XP_TWEEN_TIME)
+	_xp_shown_for = inst
+	_xp_shown_level = inst.level
 
 
 func _apply_creature(name_label: Label, bar: ProgressBar, art: PanelContainer, inst: CreatureInstance) -> void:

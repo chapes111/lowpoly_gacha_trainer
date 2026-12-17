@@ -278,6 +278,7 @@ func _make_row(index: int, inst: CreatureInstance, slot_text: String) -> Button:
 	name_label.clip_text = true
 	_add_to_line(line, name_label, 0.0)
 	_add_to_line(line, UIKit.make_label("Lv%d" % inst.level, 15), 44.0)
+	_add_to_line(line, _make_xp_bar(inst, Vector2(50.0, 6.0)), 0.0)
 	_add_to_line(line, UIKit.make_label(CreatureData.element_name(inst.data.element), 14, Color(0.8, 0.8, 0.85)), 66.0)
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
@@ -327,6 +328,13 @@ func _show_detail(inst: CreatureInstance) -> void:
 	if inst.duplicates > 0:
 		head += "   +%d%% stats (x%d duplicates)" % [roundi(CreatureInstance.DUPLICATE_BONUS * 100.0 * inst.duplicates), inst.duplicates]
 	_detail_box.add_child(UIKit.make_label(head, 18, CreatureData.tier_color(inst.data.tier)))
+	var need: int = Leveling.xp_to_next(inst.level)
+	var xp_row := HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 10)
+	var xp_text: String = "XP %d / %d to Lv %d" % [inst.xp, need, inst.level + 1] if need > 0 else "XP MAX (Lv %d)" % Leveling.MAX_LEVEL
+	xp_row.add_child(UIKit.make_label(xp_text, 14, Color(0.7, 0.8, 1.0)))
+	xp_row.add_child(_make_xp_bar(inst, Vector2(220.0, 8.0)))
+	_detail_box.add_child(xp_row)
 	_detail_box.add_child(UIKit.make_label("HP %d / %d     ATK %d     DEF %d     SPD %d" % [
 		inst.current_hp, inst.get_max_hp(), inst.get_attack(), inst.get_defense(), inst.get_speed()
 	], 15))
@@ -340,6 +348,20 @@ func _show_detail(inst: CreatureInstance) -> void:
 	_detail_box.add_child(UIKit.make_label(
 		"Moves:  " + ("   |   ".join(moves) if not moves.is_empty() else "none"), 14, Color(0.85, 0.85, 0.9)
 	))
+
+
+func _make_xp_bar(inst: CreatureInstance, bar_size: Vector2) -> ProgressBar:
+	var need: int = Leveling.xp_to_next(inst.level)
+	var bar := ProgressBar.new()
+	bar.name = "XPBar"
+	bar.show_percentage = false
+	bar.max_value = float(maxi(need, 1))
+	bar.value = float(inst.xp) if need > 0 else bar.max_value
+	bar.custom_minimum_size = bar_size
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", UIKit.make_flat_style(Color(0.08, 0.08, 0.08), 2))
+	bar.add_theme_stylebox_override("fill", UIKit.make_flat_style(BattleUI.XP_COLOR, 2))
+	return bar
 
 
 func _set_status(text: String, warn: bool) -> void:

@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_save_load()
 	await _test_models()
 	await _test_party()
+	await _test_leveling()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -377,6 +378,219 @@ func _test_scene_ui() -> void:
 	_check(GameManager.has_living_party_member(), "team healed after whiteout")
 	_check(not GameManager.is_input_locked, "unlocked after whiteout")
 
+	main.queue_free()
+	await _frames(2)
+
+
+# --- Levelling ----------------------------------------------------------------
+
+const OLD_SAVE_FIXTURE: String = "res://tests/fixtures/pre_xp_save.tres"
+
+
+func _make(id: StringName, level: int) -> CreatureInstance:
+	return CreatureInstance.create(CreatureDB.get_creature(id), level)
+
+
+## Keeps attacking until the battle ends (moves can miss). Returns all log lines.
+func _fight_to_end(state: BattleState) -> Array[String]:
+	var lines: Array[String] = []
+	var guard: int = 0
+	while not state.is_over() and guard < 60:
+		guard += 1
+		if state.phase == BattleState.Phase.FORCED_SWITCH:
+			for i: int in state.party.size():
+				if not state.party[i].is_fainted():
+					lines.append_array(state.player_switch(i))
+					break
+		else:
+			lines.append_array(state.player_use_move(0))
+	return lines
+
+
+func _test_leveling() -> void:
+	seed(2024)
+	# Curve and rewards.
+	var increasing: bool = true
+	for level: int in range(1, Leveling.MAX_LEVEL - 1):
+		increasing = increasing and Leveling.xp_to_next(level + 1) > Leveling.xp_to_next(level)
+	_check(increasing, "XP curve is strictly increasing")
+	_check(Leveling.xp_to_next(5) >= 80 and Leveling.xp_to_next(5) <= 95, "Lv5 needs %d XP (target 80-95)" % Leveling.xp_to_next(5))
+	_check(Leveling.xp_to_next(Leveling.MAX_LEVEL) == 0, "nothing to earn at max level")
+	var wild8 := _make(&"leafkit", 8)
+	var base8: float = Leveling.base_reward(wild8)
+	var in_range: bool = true
+	for i: int in 300:
+		var r: int = Leveling.xp_reward(wild8)
+		in_range = in_range and r >= floori(base8 * 0.9) and r <= ceili(base8 * 1.1)
+	_check(in_range, "rewards stay within +/-10%% of %.1f" % base8)
+	_check(Leveling.base_reward(_make(&"leafkit", 10)) < Leveling.base_reward(_make(&"cinderfox", 10))
+		and Leveling.base_reward(_make(&"cinderfox", 10)) < Leveling.base_reward(_make(&"magmadrake", 10))
+		and Leveling.base_reward(_make(&"magmadrake", 10)) < Leveling.base_reward(_make(&"aurelion", 10)),
+		"rewards rise by tier at equal level")
+
+	# add_xp.
+	var a := _make(&"emberpup", 5)
+	a.current_hp = a.get_max_hp() - 5
+	var hp_before: int = a.current_hp
+	var max_before: int = a.get_max_hp()
+	_check(a.add_xp(Leveling.xp_to_next(5) - 1) == 0 and a.level == 5, "one XP short of the threshold: no level")
+	_check(a.add_xp(1) == 1 and a.level == 6 and a.xp == 0, "reaching the threshold gives exactly one level")
+	_check(a.current_hp == hp_before + (a.get_max_hp() - max_before) and a.current_hp < a.get_max_hp(),
+		"level-up adds the max-HP gain without a full heal")
+	var b := _make(&"emberpup", 5)
+	var gained: int = b.add_xp(Leveling.xp_to_next(5) + Leveling.xp_to_next(6) + Leveling.xp_to_next(7) + 3)
+	_check(gained == 3 and b.level == 8 and b.xp == 3, "one big award gives several levels (+%d)" % gained)
+	var c := _make(&"emberpup", 5)
+	c.current_hp = 0
+	c.add_xp(1000)
+	_check(c.level > 5 and c.current_hp == 0, "a fainted creature levels but stays fainted")
+	var d := _make(&"emberpup", Leveling.MAX_LEVEL)
+	_check(d.add_xp(5000) == 0 and d.xp == 0 and d.level == Leveling.MAX_LEVEL, "max level: no XP, no level, no error")
+	var e := _make(&"emberpup", Leveling.MAX_LEVEL - 1)
+	_check(e.add_xp(999999) == 1 and e.level == Leveling.MAX_LEVEL and e.xp == 0, "reaching max level mid-award zeroes XP")
+
+	# Battle awards: participants only, fainted participants included.
+	_fresh_game(1000)
+	GameManager.save_data.roster.clear()
+	var starter := _make(&"emberpup", 30)
+	var switched_in := _make(&"voltlynx", 30)
+	var bench := _make(&"leafkit", 30)
+	GameManager.save_data.roster.append_array([starter, switched_in, bench])
+	var wild := _make(&"pebblepup", 2)
+	var state := BattleState.new(GameManager.get_party(), wild)
+	state.player_switch(1)
+	starter.current_hp = 0  # fought, then fainted: still counts
+	var xp_before: Array[int] = [starter.xp, switched_in.xp, bench.xp]
+	var lines := _fight_to_end(state)
+	_check(state.phase == BattleState.Phase.WON and state.xp_awarded > 0, "won the participant battle (%d XP each)" % state.xp_awarded)
+	_check(starter.xp - xp_before[0] == state.xp_awarded and switched_in.xp - xp_before[1] == state.xp_awarded,
+		"every participant gets the full reward, fainted or switched in")
+	_check(bench.xp == xp_before[2], "a party member that never fought gets nothing")
+	_check(lines.any(func(l: String) -> bool: return l.ends_with("gained %d XP!" % state.xp_awarded)), "log says who gained XP")
+
+	# Multi-level in one battle, with log lines and level_ups.
+	GameManager.save_data.roster.clear()
+	var rookie := _make(&"emberpup", 1)
+	var veteran := _make(&"voltlynx", 30)
+	GameManager.save_data.roster.append_array([rookie, veteran])
+	state = BattleState.new(GameManager.get_party(), _make(&"cinderfox", 10))
+	state.player_switch(1)
+	lines = _fight_to_end(state)
+	_check(rookie.level >= 3, "a Lv1 participant jumps several levels in one battle (now Lv %d)" % rookie.level)
+	_check(lines.any(func(l: String) -> bool: return l == "Emberpup grew to Lv %d!" % rookie.level), "log says it grew to its new level")
+	_check(state.level_ups.size() >= 1 and state.level_ups[0]["old_level"] == 1 and state.level_ups[0]["new_level"] == rookie.level,
+		"level_ups records old and new level")
+
+	# Max-level participant: nothing awarded to it, no errors.
+	GameManager.save_data.roster.clear()
+	var champ := _make(&"aurelion", Leveling.MAX_LEVEL)
+	GameManager.save_data.roster.append(champ)
+	state = BattleState.new(GameManager.get_party(), _make(&"leafkit", 3))
+	lines = _fight_to_end(state)
+	_check(state.phase == BattleState.Phase.WON and champ.xp == 0 and state.level_ups.is_empty()
+		and not lines.any(func(l: String) -> bool: return l.contains("XP")), "max-level participant: no XP lines, no level-ups")
+
+	# Capture gives half; fleeing and losing give nothing.
+	GameManager.save_data.roster.clear()
+	var catcher := _make(&"voltlynx", 30)
+	GameManager.save_data.roster.append(catcher)
+	var target := _make(&"splashling", 8)
+	target.current_hp = 1
+	state = BattleState.new(GameManager.get_party(), target)
+	var guard: int = 0
+	while state.phase == BattleState.Phase.PLAYER_INPUT and guard < 60:
+		guard += 1
+		state.player_throw_orb()
+		target.current_hp = 1
+	var base_catch: float = Leveling.base_reward(target) * Leveling.CAPTURE_SHARE
+	_check(state.phase == BattleState.Phase.CAUGHT and catcher.xp == state.xp_awarded
+		and state.xp_awarded >= floori(base_catch * 0.9) and state.xp_awarded <= ceili(base_catch * 1.1),
+		"capture gives 50%% (%d XP vs full ~%.0f)" % [state.xp_awarded, Leveling.base_reward(target)])
+	var runner := _make(&"voltlynx", 30)
+	GameManager.save_data.roster.clear()
+	GameManager.save_data.roster.append(runner)
+	state = BattleState.new(GameManager.get_party(), _make(&"leafkit", 3))
+	guard = 0
+	while state.phase != BattleState.Phase.FLED and guard < 60:
+		guard += 1
+		state.player_flee()
+	_check(state.phase == BattleState.Phase.FLED and runner.xp == 0 and state.xp_awarded == 0, "fleeing gives no XP")
+	var loser := _make(&"leafkit", 2)
+	GameManager.save_data.roster.clear()
+	GameManager.save_data.roster.append(loser)
+	state = BattleState.new(GameManager.get_party(), _make(&"aurelion", 60))
+	_fight_to_end(state)
+	_check(state.phase == BattleState.Phase.LOST and loser.xp == 0 and state.xp_awarded == 0, "losing gives no XP")
+
+	# Saves: an old save (no xp field) loads with xp 0; new xp persists.
+	GameManager.save_path = OLD_SAVE_FIXTURE
+	GameManager.load_game()  # read only: nothing here saves
+	GameManager.save_path = TEST_SAVE
+	var old := GameManager.save_data
+	var levels: Array = old.roster.map(func(ci: CreatureInstance) -> int: return ci.level)
+	_check(old.tokens == 321 and old.roster.size() == 4 and old.roster.all(func(ci: CreatureInstance) -> bool: return ci.xp == 0),
+		"pre-levelling save loads, every creature at 0 XP")
+	_check(levels == [5, 10, 15, 4] and old.roster[1].duplicates == 1 and old.roster[0].current_hp == 7 and old.roster[3].current_hp == 0,
+		"old save keeps levels, duplicates and HP")
+	var lead_old: CreatureInstance = old.roster[0]
+	_check(lead_old.add_xp(Leveling.xp_to_next(5)) == 1, "a creature from an old save can level up")
+	_fresh_game(0)
+	GameManager.get_roster()[0].xp = 42
+	GameManager.save_game()
+	GameManager.new_game()
+	GameManager.load_game()
+	_check(GameManager.get_roster()[0].xp == 42, "XP persists through save and load")
+
+	# UI: battle XP bar, party screen, debug buttons.
+	_fresh_game(1000)
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var battle := main.get_node("BattleUI") as BattleUI
+	var lead: CreatureInstance = GameManager.get_roster()[0]
+	lead.level = 20
+	lead.xp = 10
+	lead.heal_full()
+	var foe := _make(&"leafkit", 8)
+	foe.current_hp = 1
+	GameManager.request_wild_battle(foe)
+	await _seconds(2.0)
+	_check(is_equal_approx(battle._player_xp_bar.max_value, float(Leveling.xp_to_next(20)))
+		and is_equal_approx(battle._player_xp_bar.value, 10.0), "battle XP bar starts at the lead's XP")
+	guard = 0
+	while not battle._state.is_over() and guard < 30:
+		guard += 1
+		battle._on_move_pressed(0)
+		while battle._busy:
+			await _seconds(0.2)
+	await _seconds(1.5)
+	_check(battle._state.phase == BattleState.Phase.WON and is_equal_approx(battle._player_xp_bar.value, float(lead.xp))
+		and lead.xp > 10, "battle XP bar animates to the new XP (%d)" % lead.xp)
+	battle._finish()
+	await _frames(2)
+	var party := main.get_node("PartyUI") as PartyUI
+	party.open()
+	await _frames(2)
+	var row_bar := (party._rows[0] as Node).find_child("XPBar", true, false) as ProgressBar
+	_check(row_bar != null and is_equal_approx(row_bar.value, float(lead.xp)), "party rows show an XP bar")
+	party._on_row_pressed(0)
+	await _frames(2)
+	var detail_text: String = ""
+	for label: Node in party._detail_box.find_children("*", "Label", true, false):
+		detail_text += (label as Label).text + "\n"
+	_check(detail_text.contains("XP %d / %d to Lv %d" % [lead.xp, Leveling.xp_to_next(lead.level), lead.level + 1]), "party details show XP to next level")
+	party.close()
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	_fresh_game(0)
+	dbg._on_lead_xp()
+	_check(GameManager.get_roster()[0].level == 8, "debug +500 XP takes a Lv5 lead to Lv 8 (got %d)" % GameManager.get_roster()[0].level)
+	dbg._level_spin.value = 20
+	dbg._on_set_lead_level()
+	var set_lead: CreatureInstance = GameManager.get_roster()[0]
+	_check(set_lead.level == 20 and set_lead.xp == 0 and set_lead.current_hp == set_lead.get_max_hp(), "debug Set lead level works")
+	var report: String = dbg._on_print_curve()
+	_check(report.split("\n").size() == 3 + Leveling.MAX_LEVEL, "Print XP curve lists levels 1-50")
+	_check(GameManager._input_locks == 0, "no input lock left after levelling tests")
 	main.queue_free()
 	await _frames(2)
 
