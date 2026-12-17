@@ -10,7 +10,7 @@ Ticked items are covered by `tests/smoke_test.tscn`; the rest need a real window
 - [x] Tall grass: encounters roughly every 15-25 steps, cooldown after battle
 - [x] Battle: moves, switch, orb catch, flee, forced switch, whiteout
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
-- [ ] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
+- [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 
 ## Feedback / next iteration
 -
