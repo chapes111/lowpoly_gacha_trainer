@@ -39,7 +39,7 @@ func build() -> bool:
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
 	_viewport.msaa_3d = Viewport.MSAA_2X
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED  # SlotMachineUI turns it on while open
 	add_child(_viewport)
 
 	var env := WorldEnvironment.new()
@@ -68,6 +68,16 @@ func build() -> bool:
 		_set_angle(_angles[i], i)
 	_viewport.add_child(_make_payline())
 	return _drums.size() == SlotMachineLogic.REEL_COUNT and _viewport != null
+
+
+## Renders every frame while `active` (slot UI open); otherwise the SubViewport does not redraw at all.
+func set_active(active: bool) -> void:
+	if _viewport != null:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+
+
+func is_active() -> bool:
+	return _viewport != null and _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
 
 
 ## Shows `symbols` at once (no animation).

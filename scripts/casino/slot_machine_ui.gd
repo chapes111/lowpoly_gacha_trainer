@@ -133,9 +133,12 @@ func _build_ui() -> void:
 func _on_closed() -> void:
 	if _reels_3d != null:
 		_reels_3d.clear_glow()
+		_reels_3d.set_active(false)
 
 
 func _on_opened() -> void:
+	if _reels_3d != null:
+		_reels_3d.set_active(true)
 	_message_label.text = "Pull the lever!"
 	_refresh_tokens(GameManager.get_tokens())
 

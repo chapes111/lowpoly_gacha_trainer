@@ -4,9 +4,10 @@ Paste feedback here after each play session, then ask Claude to turn the top ite
 
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
-- [ ] Make the lever and screen effects work on the real slot machine model (they currently target the
-  placeholder nodes, which `slot_machine.glb` replaces, so nothing visible moves in the tavern)
-- [ ] Stop the hidden reel SubViewports from redrawing every frame (set them to update only while the slot UI is open)
+- [ ] Make the lever and screen effects visible: they run on the placeholder Lever/Screen nodes (there is no
+  `slot_machine.glb`, so the placeholders are what's in the tavern), but the full-screen slot UI covers the
+  machine while it spins. Plan: move the lever and lights into the slot UI, keep a short world lever pull on open
+- [x] Stop the hidden reel SubViewports from redrawing every frame (they now update only while the slot UI is open)
 - [x] Test the web build in a browser (2026-12-17, Godot 4.7.2, Safari): sound was silent on the web because
   the SFX/Music buses were created at runtime; fixed by shipping `default_bus_layout.tres`
 - [ ] Plan the shrine summon cinematic

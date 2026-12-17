@@ -461,6 +461,13 @@ func _test_reels() -> void:
 	var reels := slot.get_reels_3d()
 	_check(reels != null and not slot._reels_box_2d.visible, "slot UI uses the 3D reels")
 	_check(reels.displayed_symbols() == ([0, 2, 4] as Array[int]), "3D reels start on the idle symbols")
+	var idle_reels: Array = get_tree().get_nodes_in_group(&"slot_station").map(
+		func(st: SlotMachineStation) -> bool: return st.get_ui().get_reels_3d() != null and not st.get_ui().get_reels_3d().is_active())
+	_check(idle_reels.size() == 3 and not idle_reels.has(false), "closed slot UIs don't redraw their reel viewports")
+	slot.open()
+	_check(reels.is_active(), "open slot UI redraws its reels")
+	slot.close()
+	_check(not reels.is_active(), "closing the slot UI stops the reel redraws")
 
 	# 100 sped-up spins through the same spin_to() path (the F1 button), every landing checked.
 	var dbg := main.get_node("DebugPanel") as DebugPanel
