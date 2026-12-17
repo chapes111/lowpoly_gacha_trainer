@@ -1,13 +1,16 @@
 class_name CreatureDB
 extends RefCounted
 ## Lazy registry of every CreatureData / MoveData .tres found in res://resources/.
-## Add a new .tres file and it is picked up automatically (gacha pool + wild zone).
+## Add a new .tres file and it is picked up automatically (gacha pool; wild zones list species in
+## resources/zones/*.tres, see WildZoneData).
 
 const CREATURE_DIR: String = "res://resources/creatures/"
 const MOVE_DIR: String = "res://resources/moves/"
+const ZONE_DIR: String = "res://resources/zones/"
 
 static var _creatures: Dictionary = {}
 static var _moves: Dictionary = {}
+static var _zones: Array[WildZoneData] = []
 static var _loaded: bool = false
 
 
@@ -45,6 +48,48 @@ static func get_wild_pool() -> Array[CreatureData]:
 	return out
 
 
+## Every WildZoneData in resources/zones/, sorted by id.
+static func get_zones() -> Array[WildZoneData]:
+	_ensure_loaded()
+	return _zones.duplicate()
+
+
+static func get_zone(id: StringName) -> WildZoneData:
+	for zone: WildZoneData in get_zones():
+		if zone.id == id:
+			return zone
+	return null
+
+
+## Weighted random entry from a zone's table, or null if it has none.
+static func pick_from_zone(zone: WildZoneData) -> WildEntry:
+	if zone == null:
+		return null
+	var total: float = zone.total_weight()
+	if total <= 0.0:
+		return null
+	var roll: float = randf() * total
+	var running: float = 0.0
+	var last: WildEntry = null
+	for entry: WildEntry in zone.entries:
+		if entry.species == null or entry.weight <= 0.0:
+			continue
+		last = entry
+		running += entry.weight
+		if roll <= running:
+			return entry
+	return last
+
+
+## A ready-to-fight wild creature from a zone: weighted species, level within that entry's range.
+static func roll_zone_encounter(zone: WildZoneData) -> CreatureInstance:
+	var entry := pick_from_zone(zone)
+	if entry == null:
+		return null
+	return CreatureInstance.create(entry.species, randi_range(entry.min_level, maxi(entry.min_level, entry.max_level)))
+
+
+## Legacy global pool. Only TallGrassZones without zone_data still use this.
 ## Weighted random pick from the wild pool (uses CreatureData.wild_weight).
 static func pick_weighted_wild() -> CreatureData:
 	var pool := get_wild_pool()
@@ -74,6 +119,11 @@ static func _ensure_loaded() -> void:
 		var move := res as MoveData
 		if move != null:
 			_moves[move.id] = move
+	for res: Resource in _load_dir(ZONE_DIR):
+		var zone := res as WildZoneData
+		if zone != null:
+			_zones.append(zone)
+	_zones.sort_custom(func(a: WildZoneData, b: WildZoneData) -> bool: return String(a.id) < String(b.id))
 
 
 static func _load_dir(path: String) -> Array[Resource]:

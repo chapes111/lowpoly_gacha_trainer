@@ -1,11 +1,19 @@
 extends Node3D
 ## World root: places the player at the spawn marker, wires the HUD prompt and shows
-## WoW-style zone banners as you cross between areas.
+## WoW-style zone banners for the area the player is actually in:
+## a tall-grass zone's display_name inside its grass, the village inside the gate, "Wilds" elsewhere.
 
-const ZONE_LIMITS: Array[float] = [26.0, 66.0]
-const ZONE_NAMES: Array[String] = ["Goldmeadow Village", "Whisperwood Trail", "The Thornreach"]
+const TOWN_NAME: String = "Goldmeadow Village"
+const WILDS_NAME: String = "Wilds"
+## Everything west of the town gate counts as the village.
+const TOWN_EDGE_X: float = 24.0
+## Seconds outside every grass patch before the banner switches to "Wilds" (no flicker on the path).
+const WILDS_DELAY: float = 1.5
 
-var _zone_index: int = -1
+var _area: String = ""
+var _outside_time: float = 0.0
+## Zone ids entered this session (for the one-time "Entered ..." toast; SaveData is unchanged).
+var _visited_zones: Dictionary = {}
 
 @onready var _player: PlayerController = $Player
 @onready var _hud: GameHUD = $HUD
@@ -20,15 +28,38 @@ func _ready() -> void:
 	print("Slot machine theoretical RTP: %.1f%%" % (SlotMachineLogic.theoretical_rtp() * 100.0))
 
 
-func _process(_delta: float) -> void:
-	var index: int = _zone_for_x(_player.global_position.x)
-	if index != _zone_index:
-		_zone_index = index
-		_hud.show_zone_banner(ZONE_NAMES[index])
+func _process(delta: float) -> void:
+	var zone := _zone_with_player()
+	if zone != null:
+		_outside_time = 0.0
+		_set_area(zone.zone_data.display_name, zone.zone_data.level_text(), zone.zone_data)
+	elif _player.global_position.x < TOWN_EDGE_X:
+		_outside_time = 0.0
+		_set_area(TOWN_NAME, "", null)
+	else:
+		_outside_time += delta
+		if _outside_time >= WILDS_DELAY or _area == TOWN_NAME or _area.is_empty():
+			_set_area(WILDS_NAME, "", null)
 
 
-func _zone_for_x(x: float) -> int:
-	for i: int in ZONE_LIMITS.size():
-		if x < ZONE_LIMITS[i]:
-			return i
-	return ZONE_LIMITS.size()
+func get_current_area() -> String:
+	return _area
+
+
+func _set_area(area_name: String, subtitle: String, zone: WildZoneData) -> void:
+	if area_name == _area:
+		return
+	_area = area_name
+	_hud.show_zone_banner(area_name, subtitle)
+	if zone != null and not _visited_zones.has(zone.id):
+		_visited_zones[zone.id] = true
+		GameManager.toast("Entered %s: wild creatures %s" % [zone.display_name, zone.level_text()])
+
+
+## The tall-grass patch (with zone data) the player is standing in, if any.
+func _zone_with_player() -> TallGrassZone:
+	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
+		var zone := node as TallGrassZone
+		if zone != null and zone.zone_data != null and zone.has_player():
+			return zone
+	return null

@@ -3,7 +3,7 @@ extends RefCounted
 ## XP curve and battle rewards. Every tuning number lives here; CreatureInstance.add_xp applies them.
 ##
 ## Curve: XP needed from level L to L+1 = round(CURVE_BASE * L^CURVE_EXP). A Lv5 Common needs about
-## 4 wins in the Lv 3-8 grass to reach Lv6; later levels get steadily steeper.
+## 5 wins in Goldmeadow Grass (Lv 3-7) to reach Lv6; later levels get steadily steeper.
 ## Reward per win: REWARD_PER_LEVEL * wild level * tier multiplier, +/- REWARD_VARIANCE.
 
 const MAX_LEVEL: int = 50
@@ -39,36 +39,42 @@ static func xp_reward(wild: CreatureInstance) -> int:
 	return maxi(1, roundi(base_reward(wild) * variance))
 
 
-## Human-readable tuning report: the curve for levels 1-50 and average wins per level for a Lv5 Common
-## in each tall-grass level band, using the live wild pool weights. Printed by the F1 debug panel.
+## Human-readable tuning report: the curve for levels 1-50 and average wins per level in each wild zone
+## (from resources/zones/*.tres). Printed by the F1 debug panel.
 static func curve_report() -> String:
-	var bands: Array[Vector2i] = [Vector2i(3, 8), Vector2i(7, 12)]
+	var zones := CreatureDB.get_zones()
 	var avg: Array[float] = []
-	for band: Vector2i in bands:
-		avg.append(_average_wild_reward(band.x, band.y))
+	var avg_text: Array[String] = []
+	var header: String = "Lv  to_next  total_to_reach"
+	for zone: WildZoneData in zones:
+		avg.append(average_zone_reward(zone))
+		avg_text.append("%s %.1f XP" % [zone.display_name, avg[-1]])
+		header += "  %14s" % ("wins@" + String(zone.id).left(9))
 	var lines: Array[String] = [
 		"XP curve (CURVE_BASE %.2f, CURVE_EXP %.2f, REWARD_PER_LEVEL %.2f)" % [CURVE_BASE, CURVE_EXP, REWARD_PER_LEVEL],
-		"Average win: %.1f XP in Lv3-8 grass, %.1f XP in Lv7-12 grass" % [avg[0], avg[1]],
-		"Lv  to_next  total_to_reach  wins@3-8  wins@7-12",
+		"Average win: " + ", ".join(avg_text),
+		header,
 	]
 	var total: int = 0
 	for level: int in range(1, MAX_LEVEL + 1):
 		var need: int = xp_to_next(level)
-		var wins_a: String = "%9.1f" % (float(need) / avg[0]) if need > 0 and avg[0] > 0.0 else "        -"
-		var wins_b: String = "%10.1f" % (float(need) / avg[1]) if need > 0 and avg[1] > 0.0 else "         -"
-		lines.append("%2d  %7d  %14d %s %s" % [level, need, total, wins_a, wins_b])
+		var line: String = "%2d  %7d  %14d" % [level, need, total]
+		for a: float in avg:
+			line += "  %14s" % ("%.1f" % (float(need) / a) if need > 0 and a > 0.0 else "-")
+		lines.append(line)
 		total += need
 	return "\n".join(lines)
 
 
-static func _average_wild_reward(min_level: int, max_level: int) -> float:
-	var pool := CreatureDB.get_wild_pool()
-	var weight_sum: float = 0.0
-	var mult_sum: float = 0.0
-	for data: CreatureData in pool:
-		weight_sum += data.wild_weight
-		mult_sum += data.wild_weight * float(TIER_MULT.get(data.tier, 1.0))
+## Average XP for one win in `zone`: weight-averaged over its entries, using each entry's mid level.
+static func average_zone_reward(zone: WildZoneData) -> float:
+	var weight_sum: float = zone.total_weight()
 	if weight_sum <= 0.0:
 		return 0.0
-	var avg_level: float = float(min_level + max_level) / 2.0
-	return REWARD_PER_LEVEL * avg_level * (mult_sum / weight_sum)
+	var sum: float = 0.0
+	for entry: WildEntry in zone.entries:
+		if entry.species == null or entry.weight <= 0.0:
+			continue
+		var mid: float = float(entry.min_level + entry.max_level) / 2.0
+		sum += entry.weight * REWARD_PER_LEVEL * mid * float(TIER_MULT.get(entry.species.tier, 1.0))
+	return sum / weight_sum

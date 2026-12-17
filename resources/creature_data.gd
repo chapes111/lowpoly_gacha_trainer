@@ -40,7 +40,8 @@ const _TYPE_CHART: Dictionary = {
 ## Chance modifier when thrown an orb (before HP bonus). 0..1
 @export_range(0.01, 1.0) var catch_rate: float = 0.5
 @export_group("Spawning")
-## Relative weight in the wild zone. 0 = never appears in tall grass.
+## Deprecated: only used by TallGrassZones without zone_data (the legacy global pool).
+## Wild species, weights and levels now live in resources/zones/*.tres (WildZoneData).
 @export var wild_weight: float = 0.0
 @export var in_gacha_pool: bool = true
 @export_group("Visuals")

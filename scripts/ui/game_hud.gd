@@ -9,6 +9,7 @@ var _prompt_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
 var _banner_label: Label
+var _banner_subtitle: Label
 var _banner_tween: Tween
 
 
@@ -55,6 +56,12 @@ func _ready() -> void:
 	_banner_label.add_theme_constant_override("outline_size", 12)
 	_banner_label.modulate.a = 0.0
 	root.add_child(_banner_label)
+	_banner_subtitle = UIKit.make_label("", 22, Color(1.0, 0.92, 0.7), true)
+	_anchor_strip(_banner_subtitle, true, 172.0, 204.0)
+	_banner_subtitle.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
+	_banner_subtitle.add_theme_constant_override("outline_size", 8)
+	_banner_subtitle.modulate.a = 0.0
+	root.add_child(_banner_subtitle)
 
 	# Controls hint (bottom left)
 	var hint := UIKit.make_label(
@@ -91,15 +98,28 @@ func set_prompt(text: String) -> void:
 	_prompt_label.text = text
 
 
-func show_zone_banner(zone_name: String) -> void:
+## Fades the zone name (and an optional subtitle such as "Lv 8-14") in, holds, then fades out.
+func show_zone_banner(zone_name: String, subtitle: String = "") -> void:
 	_banner_label.text = zone_name
+	_banner_subtitle.text = subtitle
 	if _banner_tween != null:
 		_banner_tween.kill()
 	_banner_tween = create_tween()
 	_banner_label.modulate.a = 0.0
+	_banner_subtitle.modulate.a = 0.0
 	_banner_tween.tween_property(_banner_label, "modulate:a", 1.0, 0.6)
+	_banner_tween.parallel().tween_property(_banner_subtitle, "modulate:a", 1.0, 0.6)
 	_banner_tween.tween_interval(2.4)
 	_banner_tween.tween_property(_banner_label, "modulate:a", 0.0, 1.0)
+	_banner_tween.parallel().tween_property(_banner_subtitle, "modulate:a", 0.0, 1.0)
+
+
+func get_banner_text() -> String:
+	return _banner_label.text
+
+
+func get_banner_subtitle() -> String:
+	return _banner_subtitle.text
 
 
 func show_toast(message: String) -> void:

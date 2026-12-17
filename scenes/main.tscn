@@ -1,4 +1,4 @@
-[gd_scene load_steps=227 format=3]
+[gd_scene load_steps=252 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" path="res://scenes/props/lowpoly_tree.tscn" id="ext_10"]
 [ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="ext_11"]
 [ext_resource type="PackedScene" path="res://scenes/ui/party_ui.tscn" id="ext_12"]
+[ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_13"]
+[ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_14"]
+[ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_15"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.42, 0.78, 1)
@@ -60,7 +63,7 @@ albedo_color = Color(0.66, 0.58, 0.45, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_11"]
-size = Vector3(62, 0.04, 4)
+size = Vector3(98, 0.04, 4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_12"]
 albedo_color = Color(0.56, 0.44, 0.28, 1)
@@ -848,203 +851,303 @@ rings = 1
 [sub_resource type="BoxMesh" id="BoxMesh_170"]
 size = Vector3(14, 0.1, 0.08)
 
-[sub_resource type="SphereMesh" id="SphereMesh_171"]
-radius = 0.699327
-height = 0.979058
+[sub_resource type="CylinderMesh" id="CylinderMesh_171"]
+top_radius = 0.09
+bottom_radius = 0.11
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_172"]
+albedo_color = Color(0.5, 0.34, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_173"]
+size = Vector3(1.9, 0.75, 0.1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_174"]
+radius = 1.45346
+height = 2.03485
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_172"]
-radius = 0.594428
+[sub_resource type="SphereShape3D" id="SphereShape3D_175"]
+radius = 1.23544
 
-[sub_resource type="SphereMesh" id="SphereMesh_173"]
-radius = 0.676868
-height = 0.947616
+[sub_resource type="SphereMesh" id="SphereMesh_176"]
+radius = 0.802955
+height = 1.12414
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_174"]
-radius = 0.575338
+[sub_resource type="SphereShape3D" id="SphereShape3D_177"]
+radius = 0.682511
 
-[sub_resource type="SphereMesh" id="SphereMesh_175"]
-radius = 1.00201
-height = 1.40281
+[sub_resource type="SphereMesh" id="SphereMesh_178"]
+radius = 1.35088
+height = 1.89123
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_176"]
-radius = 0.851704
+[sub_resource type="SphereShape3D" id="SphereShape3D_179"]
+radius = 1.14825
 
-[sub_resource type="SphereMesh" id="SphereMesh_177"]
-radius = 0.778411
-height = 1.08977
+[sub_resource type="SphereMesh" id="SphereMesh_180"]
+radius = 1.14297
+height = 1.60016
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_178"]
-radius = 0.661649
+[sub_resource type="SphereShape3D" id="SphereShape3D_181"]
+radius = 0.971527
 
-[sub_resource type="SphereMesh" id="SphereMesh_179"]
-radius = 1.60797
-height = 2.25116
+[sub_resource type="SphereMesh" id="SphereMesh_182"]
+radius = 1.64739
+height = 2.30635
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_180"]
-radius = 1.36678
+[sub_resource type="SphereShape3D" id="SphereShape3D_183"]
+radius = 1.40029
 
-[sub_resource type="SphereMesh" id="SphereMesh_181"]
-radius = 1.1911
-height = 1.66754
+[sub_resource type="BoxMesh" id="BoxMesh_184"]
+size = Vector3(30, 0.01, 70)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_185"]
+albedo_color = Color(0.2, 0.34, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_186"]
+radius = 1.08541
+height = 1.51958
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_182"]
-radius = 1.01243
+[sub_resource type="SphereShape3D" id="SphereShape3D_187"]
+radius = 0.9226
 
-[sub_resource type="SphereMesh" id="SphereMesh_183"]
-radius = 0.865697
-height = 1.21198
+[sub_resource type="SphereMesh" id="SphereMesh_188"]
+radius = 0.909917
+height = 1.27388
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_184"]
-radius = 0.735842
+[sub_resource type="SphereShape3D" id="SphereShape3D_189"]
+radius = 0.77343
 
-[sub_resource type="SphereMesh" id="SphereMesh_185"]
-radius = 1.47461
-height = 2.06446
+[sub_resource type="SphereMesh" id="SphereMesh_190"]
+radius = 1.53359
+height = 2.14702
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_186"]
-radius = 1.25342
+[sub_resource type="SphereShape3D" id="SphereShape3D_191"]
+radius = 1.30355
 
-[sub_resource type="SphereMesh" id="SphereMesh_187"]
-radius = 1.61431
-height = 2.26004
+[sub_resource type="SphereMesh" id="SphereMesh_192"]
+radius = 1.43376
+height = 2.00726
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_188"]
-radius = 1.37217
+[sub_resource type="SphereShape3D" id="SphereShape3D_193"]
+radius = 1.21869
 
-[sub_resource type="SphereMesh" id="SphereMesh_189"]
-radius = 1.62093
-height = 2.2693
+[sub_resource type="SphereMesh" id="SphereMesh_194"]
+radius = 1.16261
+height = 1.62765
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_190"]
-radius = 1.37779
+[sub_resource type="SphereShape3D" id="SphereShape3D_195"]
+radius = 0.988217
 
-[sub_resource type="SphereMesh" id="SphereMesh_191"]
-radius = 1.24308
-height = 1.74032
+[sub_resource type="BoxMesh" id="BoxMesh_196"]
+size = Vector3(32, 0.01, 70)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_197"]
+albedo_color = Color(0.4, 0.37, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_198"]
+radius = 1.46729
+height = 2.0542
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_192"]
-radius = 1.05662
+[sub_resource type="SphereShape3D" id="SphereShape3D_199"]
+radius = 1.24719
 
-[sub_resource type="SphereMesh" id="SphereMesh_193"]
-radius = 1.21922
-height = 1.70691
+[sub_resource type="SphereMesh" id="SphereMesh_200"]
+radius = 1.58004
+height = 2.21205
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_194"]
-radius = 1.03634
+[sub_resource type="SphereShape3D" id="SphereShape3D_201"]
+radius = 1.34303
 
-[sub_resource type="SphereMesh" id="SphereMesh_195"]
-radius = 1.27544
-height = 1.78562
+[sub_resource type="SphereMesh" id="SphereMesh_202"]
+radius = 1.3491
+height = 1.88874
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_196"]
-radius = 1.08412
+[sub_resource type="SphereShape3D" id="SphereShape3D_203"]
+radius = 1.14673
 
-[sub_resource type="SphereMesh" id="SphereMesh_197"]
-radius = 1.7081
-height = 2.39134
+[sub_resource type="SphereMesh" id="SphereMesh_204"]
+radius = 0.662467
+height = 0.927454
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_198"]
-radius = 1.45189
+[sub_resource type="SphereShape3D" id="SphereShape3D_205"]
+radius = 0.563097
 
-[sub_resource type="SphereMesh" id="SphereMesh_199"]
-radius = 1.57886
-height = 2.2104
+[sub_resource type="SphereMesh" id="SphereMesh_206"]
+radius = 1.13144
+height = 1.58401
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_200"]
-radius = 1.34203
+[sub_resource type="SphereShape3D" id="SphereShape3D_207"]
+radius = 0.961721
 
-[sub_resource type="SphereMesh" id="SphereMesh_201"]
-radius = 1.34147
-height = 1.87806
+[sub_resource type="SphereMesh" id="SphereMesh_208"]
+radius = 1.23692
+height = 1.73169
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_202"]
-radius = 1.14025
+[sub_resource type="SphereShape3D" id="SphereShape3D_209"]
+radius = 1.05138
 
-[sub_resource type="SphereMesh" id="SphereMesh_203"]
-radius = 1.53515
-height = 2.14921
+[sub_resource type="SphereMesh" id="SphereMesh_210"]
+radius = 1.48114
+height = 2.0736
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_204"]
-radius = 1.30487
+[sub_resource type="SphereShape3D" id="SphereShape3D_211"]
+radius = 1.25897
 
-[sub_resource type="SphereMesh" id="SphereMesh_205"]
-radius = 0.872711
-height = 1.2218
+[sub_resource type="SphereMesh" id="SphereMesh_212"]
+radius = 1.67124
+height = 2.33974
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_206"]
-radius = 0.741805
+[sub_resource type="SphereShape3D" id="SphereShape3D_213"]
+radius = 1.42055
 
-[sub_resource type="SphereMesh" id="SphereMesh_207"]
-radius = 0.725863
-height = 1.01621
+[sub_resource type="SphereMesh" id="SphereMesh_214"]
+radius = 1.42205
+height = 1.99087
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_208"]
-radius = 0.616983
+[sub_resource type="SphereShape3D" id="SphereShape3D_215"]
+radius = 1.20874
 
-[sub_resource type="SphereMesh" id="SphereMesh_209"]
-radius = 1.21256
-height = 1.69759
+[sub_resource type="SphereMesh" id="SphereMesh_216"]
+radius = 0.827779
+height = 1.15889
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_210"]
-radius = 1.03068
+[sub_resource type="SphereShape3D" id="SphereShape3D_217"]
+radius = 0.703612
 
-[sub_resource type="SphereMesh" id="SphereMesh_211"]
-radius = 1.23522
-height = 1.7293
+[sub_resource type="SphereMesh" id="SphereMesh_218"]
+radius = 1.69887
+height = 2.37841
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_212"]
-radius = 1.04993
+[sub_resource type="SphereShape3D" id="SphereShape3D_219"]
+radius = 1.44404
 
-[sub_resource type="SphereMesh" id="SphereMesh_213"]
-radius = 1.33405
-height = 1.86767
+[sub_resource type="SphereMesh" id="SphereMesh_220"]
+radius = 0.672944
+height = 0.942122
 radial_segments = 5
 rings = 3
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_214"]
-radius = 1.13395
+[sub_resource type="SphereShape3D" id="SphereShape3D_221"]
+radius = 0.572003
+
+[sub_resource type="SphereMesh" id="SphereMesh_222"]
+radius = 1.24998
+height = 1.74997
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_223"]
+radius = 1.06248
+
+[sub_resource type="SphereMesh" id="SphereMesh_224"]
+radius = 1.41154
+height = 1.97615
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_225"]
+radius = 1.19981
+
+[sub_resource type="SphereMesh" id="SphereMesh_226"]
+radius = 0.689216
+height = 0.964902
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_227"]
+radius = 0.585834
+
+[sub_resource type="SphereMesh" id="SphereMesh_228"]
+radius = 1.34848
+height = 1.88787
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_229"]
+radius = 1.14621
+
+[sub_resource type="SphereMesh" id="SphereMesh_230"]
+radius = 1.10923
+height = 1.55293
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_231"]
+radius = 0.942848
+
+[sub_resource type="SphereMesh" id="SphereMesh_232"]
+radius = 1.04274
+height = 1.45984
+radial_segments = 5
+rings = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_233"]
+radius = 0.886329
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_234"]
+top_radius = 0.12
+bottom_radius = 0.24
+height = 2.6
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_235"]
+albedo_color = Color(0.26, 0.22, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_236"]
+top_radius = 0.03
+bottom_radius = 0.09
+height = 1.3
+radial_segments = 5
+rings = 1
 
 [node name="Main" type="Node3D"]
 script = ExtResource("ext_1")
@@ -1086,7 +1189,7 @@ mesh = SubResource("BoxMesh_9")
 material_override = SubResource("StandardMaterial3D_10")
 
 [node name="WildPath" type="MeshInstance3D" parent="Terrain"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0.02, 0)
 mesh = SubResource("BoxMesh_11")
 material_override = SubResource("StandardMaterial3D_12")
 
@@ -2958,627 +3061,1157 @@ transform = Transform3D(1.15447, 0, 0, 0, 1.15447, 0, 0, 0, 1.15447, 29.6173, 0,
 
 [node name="TallGrassNorth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -13)
+zone_data = ExtResource("ext_13")
 zone_size = Vector3(16, 3, 14)
-min_level = 3
-max_level = 7
-encounter_chance = 0.12
+tuft_color = Color(0.66, 0.62, 0.22, 1)
+patch_color = Color(0.44, 0.42, 0.16, 1)
 
 [node name="TallGrassSouth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 13)
+zone_data = ExtResource("ext_13")
 zone_size = Vector3(16, 3, 14)
-min_level = 3
-max_level = 8
-encounter_chance = 0.12
+tuft_color = Color(0.66, 0.62, 0.22, 1)
+patch_color = Color(0.44, 0.42, 0.16, 1)
 
-[node name="TallGrassFar" parent="WildZone" instance=ExtResource("ext_9")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)
-zone_size = Vector3(22, 3, 24)
-min_level = 7
-max_level = 12
-encounter_chance = 0.16
+[node name="Sign_goldmeadow_grass" type="Node3D" parent="WildZone"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 28.5, 0, -3.3)
+
+[node name="Post" type="MeshInstance3D" parent="WildZone/Sign_goldmeadow_grass"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_171")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Board" type="MeshInstance3D" parent="WildZone/Sign_goldmeadow_grass"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("BoxMesh_173")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Label" type="Label3D" parent="WildZone/Sign_goldmeadow_grass"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Goldmeadow Grass\nLv 3-7"
+font_size = 48
+outline_size = 12
+billboard = 1
 
 [node name="WildTree0" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.08918, 0, 0, 0, 1.08918, 0, 0, 0, 1.08918, 69.9545, 0, 14.7519)
-
-[node name="Mushrooms0" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.988783, 0, 0.149358, 0, 1, 0, -0.149358, 0, 0.988783, 71.1526, 0, 15.4519)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
+transform = Transform3D(0.906447, 0, 0, 0, 0.906447, 0, 0, 0, 0.906447, 36.5671, 0, 31.9589)
 
 [node name="WildTree1" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.25957, 0, 0, 0, 1.25957, 0, 0, 0, 1.25957, 114.944, 0, -27.1832)
+transform = Transform3D(1.50333, 0, 0, 0, 1.50333, 0, 0, 0, 1.50333, 47.5544, 0, 25.6535)
 
 [node name="WildTree2" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.40282, 0, 0, 0, 1.40282, 0, 0, 0, 1.40282, 92.1195, 0, 25.6125)
+transform = Transform3D(1.59499, 0, 0, 0, 1.59499, 0, 0, 0, 1.59499, 29.4061, 0, 8.92188)
 
 [node name="ModelSlot" parent="WildZone/WildTree2" index="1"]
 asset_id = &"tree_alt"
 
 [node name="WildTree3" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.53625, 0, 0, 0, 1.53625, 0, 0, 0, 1.53625, 89.2211, 0, 18.7691)
-
-[node name="Mushrooms3" type="Node3D" parent="WildZone"]
-transform = Transform3D(-0.40907, 0, -0.912503, 0, 1, 0, 0.912503, 0, -0.40907, 90.911, 0, 19.4691)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
+transform = Transform3D(1.41266, 0, 0, 0, 1.41266, 0, 0, 0, 1.41266, 52.1511, 0, -26.6379)
 
 [node name="WildTree4" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.52563, 0, 0, 0, 1.52563, 0, 0, 0, 1.52563, 58.6096, 0, 11.8493)
+transform = Transform3D(1.21072, 0, 0, 0, 1.21072, 0, 0, 0, 1.21072, 27.8937, 0, 6.48226)
 
 [node name="WildTree5" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.4429, 0, 0, 0, 1.4429, 0, 0, 0, 1.4429, 103.786, 0, -5.3022)
+transform = Transform3D(1.22294, 0, 0, 0, 1.22294, 0, 0, 0, 1.22294, 33.9066, 0, 12.6934)
 
 [node name="ModelSlot" parent="WildZone/WildTree5" index="1"]
 asset_id = &"tree_alt"
 
 [node name="WildTree6" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.31872, 0, 0, 0, 1.31872, 0, 0, 0, 1.31872, 103.122, 0, 4.65968)
-
-[node name="Mushrooms6" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.728799, 0, -0.684728, 0, 1, 0, 0.684728, 0, 0.728799, 104.573, 0, 5.35968)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
+transform = Transform3D(1.04187, 0, 0, 0, 1.04187, 0, 0, 0, 1.04187, 45.4351, 0, 26.9097)
 
 [node name="WildTree7" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.30665, 0, 0, 0, 1.30665, 0, 0, 0, 1.30665, 61.263, 0, 5.29145)
+transform = Transform3D(1.3586, 0, 0, 0, 1.3586, 0, 0, 0, 1.3586, 27.3392, 0, -12.7339)
 
 [node name="WildTree8" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.59499, 0, 0, 0, 1.59499, 0, 0, 0, 1.59499, 34.9776, 0, 8.92188)
+transform = Transform3D(1.52929, 0, 0, 0, 1.52929, 0, 0, 0, 1.52929, 33.0772, 0, -21.1451)
 
 [node name="ModelSlot" parent="WildZone/WildTree8" index="1"]
 asset_id = &"tree_alt"
 
 [node name="WildTree9" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.14133, 0, 0, 0, 1.14133, 0, 0, 0, 1.14133, 104.542, 0, 14.6053)
-
-[node name="Mushrooms9" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.999903, 0, 0.013937, 0, 1, 0, -0.013937, 0, 0.999903, 105.797, 0, 15.3053)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree10" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.912837, 0, 0, 0, 0.912837, 0, 0, 0, 0.912837, 66.3255, 0, 21.6557)
-
-[node name="WildTree11" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.30096, 0, 0, 0, 1.30096, 0, 0, 0, 1.30096, 93.2683, 0, -30.0935)
-
-[node name="ModelSlot" parent="WildZone/WildTree11" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree12" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.37375, 0, 0, 0, 1.37375, 0, 0, 0, 1.37375, 69.8432, 0, -17.2658)
-
-[node name="Mushrooms12" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.995978, 0, 0.089599, 0, 1, 0, -0.089599, 0, 0.995978, 71.3544, 0, -16.5658)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree13" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.85848, 0, 0, 0, 0.85848, 0, 0, 0, 0.85848, 108.08, 0, -15.6269)
-
-[node name="WildTree14" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.18145, 0, 0, 0, 1.18145, 0, 0, 0, 1.18145, 106.798, 0, 10.2394)
-
-[node name="ModelSlot" parent="WildZone/WildTree14" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree15" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.34942, 0, 0, 0, 1.34942, 0, 0, 0, 1.34942, 105.58, 0, -11.0745)
-
-[node name="Mushrooms15" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.838789, 0, 0.544456, 0, 1, 0, -0.544456, 0, 0.838789, 107.065, 0, -10.3745)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree16" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.5102, 0, 0, 0, 1.5102, 0, 0, 0, 1.5102, 98.121, 0, 26.5102)
-
-[node name="WildTree17" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.08737, 0, 0, 0, 1.08737, 0, 0, 0, 1.08737, 61.4444, 0, 5.31886)
-
-[node name="ModelSlot" parent="WildZone/WildTree17" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree18" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.38341, 0, 0, 0, 1.38341, 0, 0, 0, 1.38341, 100.827, 0, 22.3181)
-
-[node name="Mushrooms18" type="Node3D" parent="WildZone"]
-transform = Transform3D(-0.412359, 0, -0.911021, 0, 1, 0, 0.911021, 0, -0.412359, 102.349, 0, 23.0181)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree19" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.976847, 0, 0, 0, 0.976847, 0, 0, 0, 0.976847, 110.65, 0, -14.2851)
-
-[node name="WildTree20" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.01056, 0, 0, 0, 1.01056, 0, 0, 0, 1.01056, 67.2065, 0, -14.3896)
-
-[node name="ModelSlot" parent="WildZone/WildTree20" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree21" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.22041, 0, 0, 0, 1.22041, 0, 0, 0, 1.22041, 64.0167, 0, 8.04695)
-
-[node name="Mushrooms21" type="Node3D" parent="WildZone"]
-transform = Transform3D(-0.996894, 0, -0.078755, 0, 1, 0, 0.078755, 0, -0.996894, 65.3591, 0, 8.74695)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree22" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.58653, 0, 0, 0, 1.58653, 0, 0, 0, 1.58653, 55.4373, 0, 21.7036)
-
-[node name="WildTree23" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.873614, 0, 0, 0, 0.873614, 0, 0, 0, 0.873614, 67.3655, 0, -27.2205)
-
-[node name="ModelSlot" parent="WildZone/WildTree23" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree24" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.38147, 0, 0, 0, 1.38147, 0, 0, 0, 1.38147, 103.936, 0, -29.3447)
-
-[node name="Mushrooms24" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.951164, 0, -0.308686, 0, 1, 0, 0.308686, 0, 0.951164, 105.456, 0, -28.6447)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree25" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.951911, 0, 0, 0, 0.951911, 0, 0, 0, 0.951911, 96.8617, 0, -30.7767)
-
-[node name="WildTree26" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.47225, 0, 0, 0, 1.47225, 0, 0, 0, 1.47225, 67.5704, 0, -30.4175)
-
-[node name="ModelSlot" parent="WildZone/WildTree26" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree27" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.885207, 0, 0, 0, 0.885207, 0, 0, 0, 0.885207, 48.6546, 0, -22.984)
-
-[node name="Mushrooms27" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.369875, 0, 0.929082, 0, 1, 0, -0.929082, 0, 0.369875, 49.6283, 0, -22.284)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree28" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.36337, 0, 0, 0, 1.36337, 0, 0, 0, 1.36337, 98.2425, 0, 29.3415)
-
-[node name="WildTree29" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.20415, 0, 0, 0, 1.20415, 0, 0, 0, 1.20415, 43.5457, 0, -31.3109)
-
-[node name="ModelSlot" parent="WildZone/WildTree29" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree30" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.05427, 0, 0, 0, 1.05427, 0, 0, 0, 1.05427, 90.1329, 0, -20.5377)
-
-[node name="Mushrooms30" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.071829, 0, -0.997417, 0, 1, 0, 0.997417, 0, 0.071829, 91.2926, 0, -19.8377)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree31" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.24032, 0, 0, 0, 1.24032, 0, 0, 0, 1.24032, 58.0793, 0, 12.6279)
-
-[node name="WildTree32" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.14514, 0, 0, 0, 1.14514, 0, 0, 0, 1.14514, 81.4569, 0, 16.3972)
-
-[node name="ModelSlot" parent="WildZone/WildTree32" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree33" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.915407, 0, 0, 0, 0.915407, 0, 0, 0, 0.915407, 96.8981, 0, 25.9992)
-
-[node name="Mushrooms33" type="Node3D" parent="WildZone"]
-transform = Transform3D(-0.556894, 0, 0.830584, 0, 1, 0, -0.830584, 0, -0.556894, 97.9051, 0, 26.6992)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree34" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(0.947432, 0, 0, 0, 0.947432, 0, 0, 0, 0.947432, 109.137, 0, 14.2321)
-
-[node name="WildTree35" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.27661, 0, 0, 0, 1.27661, 0, 0, 0, 1.27661, 107.167, 0, -7.88462)
-
-[node name="ModelSlot" parent="WildZone/WildTree35" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree36" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.55819, 0, 0, 0, 1.55819, 0, 0, 0, 1.55819, 104.501, 0, 18.9931)
-
-[node name="Mushrooms36" type="Node3D" parent="WildZone"]
-transform = Transform3D(0.999966, 0, -0.008233, 0, 1, 0, 0.008233, 0, 0.999966, 106.215, 0, 19.6931)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
-
-[node name="WildTree37" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.38825, 0, 0, 0, 1.38825, 0, 0, 0, 1.38825, 99.1961, 0, 9.06344)
-
-[node name="WildTree38" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.58537, 0, 0, 0, 1.58537, 0, 0, 0, 1.58537, 46.5568, 0, 25.599)
-
-[node name="ModelSlot" parent="WildZone/WildTree38" index="1"]
-asset_id = &"tree_alt"
-
-[node name="WildTree39" parent="WildZone" instance=ExtResource("ext_10")]
-transform = Transform3D(1.53249, 0, 0, 0, 1.53249, 0, 0, 0, 1.53249, 96.7985, 0, -11.4947)
-
-[node name="Mushrooms39" type="Node3D" parent="WildZone"]
-transform = Transform3D(-0.511336, 0, 0.859381, 0, 1, 0, -0.859381, 0, -0.511336, 98.4842, 0, -10.7947)
-script = ExtResource("ext_11")
-asset_id = &"mushrooms"
+transform = Transform3D(1.13831, 0, 0, 0, 1.13831, 0, 0, 0, 1.13831, 54.4266, 0, 24.3372)
 
 [node name="Rock0" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102.453, 0.244764, -9.69555)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.1129, 0.508711, 22.3181)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_171")
+mesh = SubResource("SphereMesh_174")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock0"]
-shape = SubResource("SphereShape3D_172")
+shape = SubResource("SphereShape3D_175")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock0"]
-transform = Transform3D(0.55922, 0, 0.419918, 0, 0.699327, 0, -0.419918, 0, 0.55922, 0, -0.244764, 0)
+transform = Transform3D(-0.913995, 0, -1.13012, 0, 1.45346, 0, 1.13012, 0, -0.913995, 0, -0.508711, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock1" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.4717, 0.236904, 19.785)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.5, 0.281034, -14.2851)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_173")
+mesh = SubResource("SphereMesh_176")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock1"]
-shape = SubResource("SphereShape3D_174")
+shape = SubResource("SphereShape3D_177")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock1"]
-transform = Transform3D(0.650464, 0, 0.18721, 0, 0.676868, 0, -0.18721, 0, 0.650464, 0, -0.236904, 0)
+transform = Transform3D(-0.646358, 0, -0.4764, 0, 0.802955, 0, 0.4764, 0, -0.646358, 0, -0.281034, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock2" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97.5878, 0.350702, -20.9346)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.4224, 0.472808, -5.50497)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock2"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_175")
+mesh = SubResource("SphereMesh_178")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock2"]
-shape = SubResource("SphereShape3D_176")
+shape = SubResource("SphereShape3D_179")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock2"]
-transform = Transform3D(0.948622, 0, -0.322694, 0, 1.00201, 0, 0.322694, 0, 0.948622, 0, -0.350702, 0)
+transform = Transform3D(-0.957454, 0, -0.952974, 0, 1.35088, 0, 0.952974, 0, -0.957454, 0, -0.472808, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock3" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.5478, 0.272444, -23.008)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.1736, 0.40004, 30.8503)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_177")
+mesh = SubResource("SphereMesh_180")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock3"]
-shape = SubResource("SphereShape3D_178")
+shape = SubResource("SphereShape3D_181")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock3"]
-transform = Transform3D(-0.758929, 0, -0.173063, 0, 0.778411, 0, 0.173063, 0, -0.758929, 0, -0.272444, 0)
+transform = Transform3D(0.941833, 0, -0.647563, 0, 1.14297, 0, 0.647563, 0, 0.941833, 0, -0.40004, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock4" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.9377, 0.56279, 14.3082)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2404, 0.576588, -29.9849)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock4"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_179")
+mesh = SubResource("SphereMesh_182")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock4"]
-shape = SubResource("SphereShape3D_180")
+shape = SubResource("SphereShape3D_183")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock4"]
-transform = Transform3D(-1.28366, 0, -0.968394, 0, 1.60797, 0, 0.968394, 0, -1.28366, 0, -0.56279, 0)
+transform = Transform3D(-1.3864, 0, -0.889836, 0, 1.64739, 0, 0.889836, 0, -1.3864, 0, -0.576588, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
+[node name="Decor0" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.92338, 0, 0.383887, 0, 1, 0, -0.383887, 0, 0.92338, 28.2447, 0, 13.3524)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor1" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.865183, 0, -0.501456, 0, 1, 0, 0.501456, 0, 0.865183, 50.7454, 0, -30.7767)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor2" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.750975, 0, 0.660331, 0, 1, 0, -0.660331, 0, -0.750975, 27.7418, 0, 21.0988)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor3" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.602677, 0, -0.797985, 0, 1, 0, 0.797985, 0, 0.602677, 34.1223, 0, -22.984)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor4" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.518098, 0, -0.855321, 0, 1, 0, 0.855321, 0, 0.518098, 28.4083, 0, 8.26754)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor5" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.630629, 0, 0.776085, 0, 1, 0, -0.776085, 0, -0.630629, 55.7538, 0, 11.8075)
+script = ExtResource("ext_11")
+asset_id = &"flower_yellow"
+
+[node name="Decor6" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.356611, 0, 0.934253, 0, 1, 0, -0.934253, 0, -0.356611, 32.3606, 0, -31.3109)
+script = ExtResource("ext_11")
+asset_id = &"flower_red"
+
+[node name="Decor7" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.810205, 0, 0.586147, 0, 1, 0, -0.586147, 0, 0.810205, 32.373, 0, -14.5693)
+script = ExtResource("ext_11")
+asset_id = &"flower_red"
+
+[node name="Decor8" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.81429, 0, -0.580459, 0, 1, 0, 0.580459, 0, -0.81429, 50.758, 0, 25.9992)
+script = ExtResource("ext_11")
+asset_id = &"flower_red"
+
+[node name="Decor9" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.626304, 0, -0.779579, 0, 1, 0, 0.779579, 0, 0.626304, 29.6163, 0, 27.6866)
+script = ExtResource("ext_11")
+asset_id = &"flower_red"
+
+[node name="Decor10" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.897622, 0, 0.440766, 0, 1, 0, -0.440766, 0, 0.897622, 48.6713, 0, -23.6858)
+script = ExtResource("ext_11")
+asset_id = &"flower_purple"
+
+[node name="Decor11" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.329348, 0, 0.944209, 0, 1, 0, -0.944209, 0, -0.329348, 54.299, 0, -7.88462)
+script = ExtResource("ext_11")
+asset_id = &"flower_purple"
+
+[node name="Decor12" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.931679, 0, -0.363282, 0, 1, 0, 0.363282, 0, 0.931679, 44.0644, 0, 24.2765)
+script = ExtResource("ext_11")
+asset_id = &"flower_purple"
+
+[node name="Decor13" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.150463, 0, -0.988616, 0, 1, 0, 0.988616, 0, -0.150463, 50.903, 0, 28.4325)
+script = ExtResource("ext_11")
+asset_id = &"flower_purple"
+
+[node name="Decor14" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.98764, 0, -0.15674, 0, 1, 0, 0.15674, 0, -0.98764, 33.1468, 0, 14.2039)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor15" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.801135, 0, 0.598484, 0, 1, 0, -0.598484, 0, 0.801135, 53.9995, 0, 30.7516)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor16" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.006682, 0, -0.999978, 0, 1, 0, 0.999978, 0, 0.006682, 54.2997, 0, 22.7701)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor17" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.975026, 0, -0.222091, 0, 1, 0, 0.222091, 0, 0.975026, 37.4552, 0, -26.7026)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor18" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.496461, 0, 0.868059, 0, 1, 0, -0.868059, 0, -0.496461, 27.8523, 0, 19.785)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Ground_whisperwood" type="MeshInstance3D" parent="Terrain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0.005, 0)
+mesh = SubResource("BoxMesh_184")
+material_override = SubResource("StandardMaterial3D_185")
+
+[node name="WhisperwoodNorth" parent="WildZone" instance=ExtResource("ext_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0, -13)
+zone_data = ExtResource("ext_14")
+zone_size = Vector3(16, 3, 14)
+tuft_color = Color(0.14, 0.44, 0.36, 1)
+patch_color = Color(0.09, 0.28, 0.23, 1)
+
+[node name="WhisperwoodSouth" parent="WildZone" instance=ExtResource("ext_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0, 13)
+zone_data = ExtResource("ext_14")
+zone_size = Vector3(16, 3, 14)
+tuft_color = Color(0.14, 0.44, 0.36, 1)
+patch_color = Color(0.09, 0.28, 0.23, 1)
+
+[node name="Sign_whisperwood" type="Node3D" parent="WildZone"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 60.5, 0, -3.3)
+
+[node name="Post" type="MeshInstance3D" parent="WildZone/Sign_whisperwood"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_171")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Board" type="MeshInstance3D" parent="WildZone/Sign_whisperwood"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("BoxMesh_173")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Label" type="Label3D" parent="WildZone/Sign_whisperwood"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Whisperwood\nLv 8-14"
+font_size = 48
+outline_size = 12
+billboard = 1
+
+[node name="WildTree10" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.979672, 0, 0, 0, 0.979672, 0, 0, 0, 0.979672, 60.7936, 0, 19.191)
+
+[node name="WildTree11" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.23739, 0, 0, 0, 1.23739, 0, 0, 0, 1.23739, 62.934, 0, -22.4848)
+
+[node name="ModelSlot" parent="WildZone/WildTree11" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree12" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.21944, 0, 0, 0, 1.21944, 0, 0, 0, 1.21944, 78.3024, 0, 28.5278)
+
+[node name="WildTree13" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.01606, 0, 0, 0, 1.01606, 0, 0, 0, 1.01606, 85.5763, 0, -26.4945)
+
+[node name="WildTree14" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.52539, 0, 0, 0, 1.52539, 0, 0, 0, 1.52539, 69.6741, 0, 22.0967)
+
+[node name="ModelSlot" parent="WildZone/WildTree14" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree15" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.57633, 0, 0, 0, 1.57633, 0, 0, 0, 1.57633, 64.8307, 0, 22.4494)
+
+[node name="WildTree16" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.23701, 0, 0, 0, 1.23701, 0, 0, 0, 1.23701, 59.7772, 0, 30.0419)
+
+[node name="WildTree17" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.25404, 0, 0, 0, 1.25404, 0, 0, 0, 1.25404, 78.3476, 0, -27.7824)
+
+[node name="ModelSlot" parent="WildZone/WildTree17" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree18" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.54256, 0, 0, 0, 1.54256, 0, 0, 0, 1.54256, 70.5857, 0, 29.2394)
+
+[node name="WildTree19" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.46179, 0, 0, 0, 1.46179, 0, 0, 0, 1.46179, 62.5551, 0, -4.24463)
+
+[node name="WildTree20" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.947096, 0, 0, 0, 0.947096, 0, 0, 0, 0.947096, 76.3011, 0, 27.2173)
+
+[node name="ModelSlot" parent="WildZone/WildTree20" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree21" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.99558, 0, 0, 0, 0.99558, 0, 0, 0, 0.99558, 80.8201, 0, -30.5417)
+
+[node name="WildTree22" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.39817, 0, 0, 0, 1.39817, 0, 0, 0, 1.39817, 76.3535, 0, -25.2873)
+
+[node name="WildTree23" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.08624, 0, 0, 0, 1.08624, 0, 0, 0, 1.08624, 84.275, 0, -11.7841)
+
+[node name="ModelSlot" parent="WildZone/WildTree23" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree24" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.59877, 0, 0, 0, 1.59877, 0, 0, 0, 1.59877, 84.8375, 0, -18.0388)
+
+[node name="WildTree25" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.02951, 0, 0, 0, 1.02951, 0, 0, 0, 1.02951, 83.8512, 0, -23.4283)
+
+[node name="WildTree26" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.16622, 0, 0, 0, 1.16622, 0, 0, 0, 1.16622, 61.7164, 0, 21.2588)
+
+[node name="ModelSlot" parent="WildZone/WildTree26" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree27" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.15208, 0, 0, 0, 1.15208, 0, 0, 0, 1.15208, 81.1182, 0, -23.9358)
+
+[node name="WildTree28" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.0007, 0, 0, 0, 1.0007, 0, 0, 0, 1.0007, 78.186, 0, -30.8634)
+
+[node name="WildTree29" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.57628, 0, 0, 0, 1.57628, 0, 0, 0, 1.57628, 78.1067, 0, 26.3279)
+
+[node name="ModelSlot" parent="WildZone/WildTree29" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree30" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.878077, 0, 0, 0, 0.878077, 0, 0, 0, 0.878077, 60.9755, 0, -25.2049)
+
+[node name="WildTree31" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.988402, 0, 0, 0, 0.988402, 0, 0, 0, 0.988402, 74.9248, 0, -22.6205)
+
+[node name="WildTree32" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.921435, 0, 0, 0, 0.921435, 0, 0, 0, 0.921435, 86.7284, 0, 27.3211)
+
+[node name="ModelSlot" parent="WildZone/WildTree32" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree33" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.19655, 0, 0, 0, 1.19655, 0, 0, 0, 1.19655, 60.7345, 0, 28.8957)
+
+[node name="WildTree34" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.4832, 0, 0, 0, 1.4832, 0, 0, 0, 1.4832, 59.3709, 0, 12.8659)
+
+[node name="WildTree35" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.51989, 0, 0, 0, 1.51989, 0, 0, 0, 1.51989, 73.3517, 0, -31.0133)
+
+[node name="ModelSlot" parent="WildZone/WildTree35" index="1"]
+asset_id = &"tree_alt"
+
 [node name="Rock5" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.9753, 0.416884, 28.5278)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.1005, 0.379894, 8.28072)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock5"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_181")
+mesh = SubResource("SphereMesh_186")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock5"]
-shape = SubResource("SphereShape3D_182")
+shape = SubResource("SphereShape3D_187")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock5"]
-transform = Transform3D(0.061046, 0, 1.18953, 0, 1.1911, 0, -1.18953, 0, 0.061046, 0, -0.416884, 0)
+transform = Transform3D(0.068088, 0, -1.08327, 0, 1.08541, 0, 1.08327, 0, 0.068088, 0, -0.379894, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock6" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110.576, 0.302994, -26.4945)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.515, 0.318471, 19.5086)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock6"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_183")
+mesh = SubResource("SphereMesh_188")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock6"]
-shape = SubResource("SphereShape3D_184")
+shape = SubResource("SphereShape3D_189")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock6"]
-transform = Transform3D(-0.843914, 0, 0.192977, 0, 0.865697, 0, -0.192977, 0, -0.843914, 0, -0.302994, 0)
+transform = Transform3D(0.079477, 0, -0.906439, 0, 0.909917, 0, 0.906439, 0, 0.079477, 0, -0.318471, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock7" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.8197, 0.516114, -13.4291)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.5164, 0.536755, 15.6438)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock7"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_185")
+mesh = SubResource("SphereMesh_190")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock7"]
-shape = SubResource("SphereShape3D_186")
+shape = SubResource("SphereShape3D_191")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock7"]
-transform = Transform3D(-1.13645, 0, -0.939656, 0, 1.47461, 0, 0.939656, 0, -1.13645, 0, -0.516114, 0)
+transform = Transform3D(1.53026, 0, -0.100862, 0, 1.53359, 0, 0.100862, 0, 1.53026, 0, -0.536755, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock8" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.1177, 0.565009, -7.60211)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.1033, 0.501815, 24.3099)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock8"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_187")
+mesh = SubResource("SphereMesh_192")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock8"]
-shape = SubResource("SphereShape3D_188")
+shape = SubResource("SphereShape3D_193")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock8"]
-transform = Transform3D(-1.54829, 0, -0.456935, 0, 1.61431, 0, 0.456935, 0, -1.54829, 0, -0.565009, 0)
+transform = Transform3D(0.242977, 0, 1.41302, 0, 1.43376, 0, -1.41302, 0, 0.242977, 0, -0.501815, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock9" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106.346, 0.567324, -18.6727)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.9754, 0.406913, -10.13)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock9"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_189")
+mesh = SubResource("SphereMesh_194")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock9"]
-shape = SubResource("SphereShape3D_190")
+shape = SubResource("SphereShape3D_195")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock9"]
-transform = Transform3D(0.681474, 0, 1.47071, 0, 1.62093, 0, -1.47071, 0, 0.681474, 0, -0.567324, 0)
+transform = Transform3D(0.185904, 0, -1.14765, 0, 1.16261, 0, 1.14765, 0, 0.185904, 0, -0.406913, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
+[node name="Decor19" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.482833, 0, -0.875712, 0, 1, 0, 0.875712, 0, -0.482833, 59.2966, 0, -9.23922)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor20" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.995014, 0, -0.099733, 0, 1, 0, 0.099733, 0, 0.995014, 65.499, 0, 28.4592)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor21" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.735754, 0, -0.677249, 0, 1, 0, 0.677249, 0, 0.735754, 77.4733, 0, 4.45283)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor22" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.880366, 0, -0.474295, 0, 1, 0, 0.474295, 0, 0.880366, 86.9968, 0, 9.10498)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor23" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.999955, 0, 0.009494, 0, 1, 0, -0.009494, 0, 0.999955, 86.4424, 0, -30.5395)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor24" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.198375, 0, 0.980126, 0, 1, 0, -0.980126, 0, -0.198375, 60.4128, 0, -19.4915)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor25" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.142629, 0, -0.989776, 0, 1, 0, 0.989776, 0, 0.142629, 69.5189, 0, -25.6993)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor26" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.849066, 0, -0.528287, 0, 1, 0, 0.528287, 0, 0.849066, 66.0248, 0, 25.9612)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor27" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.738044, 0, -0.674752, 0, 1, 0, 0.674752, 0, -0.738044, 86.0798, 0, 4.35062)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor28" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.797678, 0, -0.603083, 0, 1, 0, 0.603083, 0, 0.797678, 86.8629, 0, 8.83281)
+script = ExtResource("ext_11")
+asset_id = &"mushrooms"
+
+[node name="Decor29" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.009978, 0, -0.99995, 0, 1, 0, 0.99995, 0, 0.009978, 81.6668, 0, -27.1235)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor30" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.997762, 0, 0.066866, 0, 1, 0, -0.066866, 0, -0.997762, 60.2632, 0, 27.5298)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor31" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.18748, 0, 0.982268, 0, 1, 0, -0.982268, 0, 0.18748, 76.1128, 0, -28.2531)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor32" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.728692, 0, 0.684841, 0, 1, 0, -0.684841, 0, 0.728692, 85.4677, 0, -5.07495)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor33" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.457233, 0, 0.889347, 0, 1, 0, -0.889347, 0, -0.457233, 67.2891, 0, -31.1032)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Decor34" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.245611, 0, 0.969369, 0, 1, 0, -0.969369, 0, -0.245611, 65.8606, 0, -29.2625)
+script = ExtResource("ext_11")
+asset_id = &"bush"
+
+[node name="Ground_thornreach" type="MeshInstance3D" parent="Terrain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0.005, 0)
+mesh = SubResource("BoxMesh_196")
+material_override = SubResource("StandardMaterial3D_197")
+
+[node name="TallGrassFar" parent="WildZone" instance=ExtResource("ext_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0, 0)
+zone_data = ExtResource("ext_15")
+zone_size = Vector3(22, 3, 24)
+tuft_color = Color(0.6, 0.38, 0.2, 1)
+patch_color = Color(0.38, 0.26, 0.17, 1)
+
+[node name="Sign_thornreach" type="Node3D" parent="WildZone"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 90.5, 0, -3.3)
+
+[node name="Post" type="MeshInstance3D" parent="WildZone/Sign_thornreach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_171")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Board" type="MeshInstance3D" parent="WildZone/Sign_thornreach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("BoxMesh_173")
+material_override = SubResource("StandardMaterial3D_172")
+
+[node name="Label" type="Label3D" parent="WildZone/Sign_thornreach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Thornreach\nLv 12-20"
+font_size = 48
+outline_size = 12
+billboard = 1
+
+[node name="WildTree36" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.14247, 0, 0, 0, 1.14247, 0, 0, 0, 1.14247, 93.6976, 0, 16.2972)
+
+[node name="WildTree37" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.887619, 0, 0, 0, 0.887619, 0, 0, 0, 0.887619, 115.926, 0, 15.8952)
+
+[node name="WildTree38" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(0.905128, 0, 0, 0, 0.905128, 0, 0, 0, 0.905128, 118.663, 0, 28.4453)
+
+[node name="ModelSlot" parent="WildZone/WildTree38" index="1"]
+asset_id = &"tree_alt"
+
+[node name="WildTree39" parent="WildZone" instance=ExtResource("ext_10")]
+transform = Transform3D(1.03278, 0, 0, 0, 1.03278, 0, 0, 0, 1.03278, 103.328, 0, 30.2828)
+
 [node name="Rock10" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.85, 0.43508, -19.1381)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104.701, 0.51355, 27.9853)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock10"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_191")
+mesh = SubResource("SphereMesh_198")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock10"]
-shape = SubResource("SphereShape3D_192")
+shape = SubResource("SphereShape3D_199")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock10"]
-transform = Transform3D(0.502977, 0, 1.13678, 0, 1.24308, 0, -1.13678, 0, 0.502977, 0, -0.43508, 0)
+transform = Transform3D(1.07576, 0, -0.997835, 0, 1.46729, 0, 0.997835, 0, 1.07576, 0, -0.51355, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock11" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.4147, 0.426727, 30.0419)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.051, 0.553012, 30.6445)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock11"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_193")
+mesh = SubResource("SphereMesh_200")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock11"]
-shape = SubResource("SphereShape3D_194")
+shape = SubResource("SphereShape3D_201")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock11"]
-transform = Transform3D(-1.16237, 0, -0.367972, 0, 1.21922, 0, 0.367972, 0, -1.16237, 0, -0.426727, 0)
+transform = Transform3D(1.26139, 0, 0.951528, 0, 1.58004, 0, -0.951528, 0, 1.26139, 0, -0.553012, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock12" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.8508, 0.446404, 19.2684)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.109, 0.472184, -24.634)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock12"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_195")
+mesh = SubResource("SphereMesh_202")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock12"]
-shape = SubResource("SphereShape3D_196")
+shape = SubResource("SphereShape3D_203")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock12"]
-transform = Transform3D(-0.366602, 0, 1.22162, 0, 1.27544, 0, -1.22162, 0, -0.366602, 0, -0.446404, 0)
+transform = Transform3D(-0.993357, 0, 0.912856, 0, 1.3491, 0, -0.912856, 0, -0.993357, 0, -0.472184, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock13" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.9983, 0.597836, 29.2394)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102.671, 0.231863, -18.966)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock13"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_197")
+mesh = SubResource("SphereMesh_204")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock13"]
-shape = SubResource("SphereShape3D_198")
+shape = SubResource("SphereShape3D_205")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock13"]
-transform = Transform3D(1.26186, 0, -1.15122, 0, 1.7081, 0, 1.15122, 0, 1.26186, 0, -0.597836, 0)
+transform = Transform3D(0.041813, 0, -0.661146, 0, 0.662467, 0, 0.661146, 0, 0.041813, 0, -0.231863, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock14" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.0462, 0.552601, -4.24463)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104.843, 0.396003, -24.0431)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock14"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_199")
+mesh = SubResource("SphereMesh_206")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock14"]
-shape = SubResource("SphereShape3D_200")
+shape = SubResource("SphereShape3D_207")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock14"]
-transform = Transform3D(-1.20491, 0, 1.02029, 0, 1.57886, 0, -1.02029, 0, -1.20491, 0, -0.552601, 0)
+transform = Transform3D(0.100497, 0, 1.12696, 0, 1.13144, 0, -1.12696, 0, 0.100497, 0, -0.396003, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock15" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.5977, 0.469516, -19.7471)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.586, 0.432922, 17.7899)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock15"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_201")
+mesh = SubResource("SphereMesh_208")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock15"]
-shape = SubResource("SphereShape3D_202")
+shape = SubResource("SphereShape3D_209")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock15"]
-transform = Transform3D(0.470192, 0, -1.25637, 0, 1.34147, 0, 1.25637, 0, 0.470192, 0, -0.469516, 0)
+transform = Transform3D(1.15051, 0, 0.454207, 0, 1.23692, 0, -0.454207, 0, 1.15051, 0, -0.432922, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock16" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.499, 0.537301, -23.7145)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.929, 0.5184, 28.9686)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock16"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_203")
+mesh = SubResource("SphereMesh_210")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock16"]
-shape = SubResource("SphereShape3D_204")
+shape = SubResource("SphereShape3D_211")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock16"]
-transform = Transform3D(-0.823035, 0, -1.29587, 0, 1.53515, 0, 1.29587, 0, -0.823035, 0, -0.537301, 0)
+transform = Transform3D(-1.477, 0, 0.110737, 0, 1.48114, 0, -0.110737, 0, -1.477, 0, -0.5184, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock17" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.9824, 0.305449, -19.5772)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.1523, 0.584934, -24.7124)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock17"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_205")
+mesh = SubResource("SphereMesh_212")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock17"]
-shape = SubResource("SphereShape3D_206")
+shape = SubResource("SphereShape3D_213")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock17"]
-transform = Transform3D(0.273193, 0, 0.828849, 0, 0.872711, 0, -0.828849, 0, 0.273193, 0, -0.305449, 0)
+transform = Transform3D(0.061871, 0, 1.67009, 0, 1.67124, 0, -1.67009, 0, 0.061871, 0, -0.584934, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock18" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.9152, 0.254052, 7.66505)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99.7755, 0.497716, -14.6232)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock18"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_207")
+mesh = SubResource("SphereMesh_214")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock18"]
-shape = SubResource("SphereShape3D_208")
+shape = SubResource("SphereShape3D_215")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock18"]
-transform = Transform3D(0.293965, 0, 0.663673, 0, 0.725863, 0, -0.663673, 0, 0.293965, 0, -0.254052, 0)
+transform = Transform3D(1.14072, 0, 0.8491, 0, 1.42205, 0, -0.8491, 0, 1.14072, 0, -0.497716, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock19" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91.5878, 0.424397, -24.1419)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.993, 0.289722, 16.2144)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock19"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_209")
+mesh = SubResource("SphereMesh_216")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock19"]
-shape = SubResource("SphereShape3D_210")
+shape = SubResource("SphereShape3D_217")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock19"]
-transform = Transform3D(0.766836, 0, -0.939293, 0, 1.21256, 0, 0.939293, 0, 0.766836, 0, -0.424397, 0)
+transform = Transform3D(-0.824758, 0, 0.070655, 0, 0.827779, 0, -0.070655, 0, -0.824758, 0, -0.289722, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock20" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.689, 0.432326, -5.54227)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.4688, 0.594603, 30.7021)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock20"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_211")
+mesh = SubResource("SphereMesh_218")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock20"]
-shape = SubResource("SphereShape3D_212")
+shape = SubResource("SphereShape3D_219")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock20"]
-transform = Transform3D(-1.08814, 0, 0.584568, 0, 1.23522, 0, -0.584568, 0, -1.08814, 0, -0.432326, 0)
+transform = Transform3D(-1.55867, 0, 0.675792, 0, 1.69887, 0, -0.675792, 0, -1.55867, 0, -0.594603, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Rock21" type="StaticBody3D" parent="WildZone"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.0769, 0.466919, 22.4805)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115.363, 0.23553, -29.4715)
 
 [node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock21"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("SphereMesh_213")
+mesh = SubResource("SphereMesh_220")
 material_override = SubResource("StandardMaterial3D_90")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock21"]
-shape = SubResource("SphereShape3D_214")
+shape = SubResource("SphereShape3D_221")
 
 [node name="ModelSlot" type="Node3D" parent="WildZone/Rock21"]
-transform = Transform3D(1.18128, 0, -0.619891, 0, 1.33405, 0, 0.619891, 0, 1.18128, 0, -0.466919, 0)
+transform = Transform3D(-0.668681, 0, -0.075626, 0, 0.672944, 0, 0.075626, 0, -0.668681, 0, -0.23553, 0)
 script = ExtResource("ext_11")
 asset_id = &"rock"
 placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock22" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.7, 0.437492, -25.4419)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_222")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock22"]
+shape = SubResource("SphereShape3D_223")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock22"]
+transform = Transform3D(-0.557629, 0, 1.1187, 0, 1.24998, 0, -1.1187, 0, -0.557629, 0, -0.437492, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock23" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91.1748, 0.494038, -26.4677)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock23"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_224")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock23"]
+shape = SubResource("SphereShape3D_225")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock23"]
+transform = Transform3D(-1.39289, 0, 0.228653, 0, 1.41154, 0, -0.228653, 0, -1.39289, 0, -0.494038, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock24" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.345, 0.241226, 21.6674)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_226")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock24"]
+shape = SubResource("SphereShape3D_227")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock24"]
+transform = Transform3D(-0.459989, 0, -0.513253, 0, 0.689216, 0, 0.513253, 0, -0.459989, 0, -0.241226, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock25" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92.5937, 0.471968, 19.7877)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_228")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock25"]
+shape = SubResource("SphereShape3D_229")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock25"]
+transform = Transform3D(-1.21928, 0, 0.575985, 0, 1.34848, 0, -0.575985, 0, -1.21928, 0, -0.471968, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock26" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112.063, 0.388231, -18.3575)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_230")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock26"]
+shape = SubResource("SphereShape3D_231")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock26"]
+transform = Transform3D(0.439963, 0, -1.01825, 0, 1.10923, 0, 1.01825, 0, 0.439963, 0, -0.388231, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Rock27" type="StaticBody3D" parent="WildZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.7422, 0.364959, 19.8321)
+
+[node name="Mesh" type="MeshInstance3D" parent="WildZone/Rock27"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_232")
+material_override = SubResource("StandardMaterial3D_90")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WildZone/Rock27"]
+shape = SubResource("SphereShape3D_233")
+
+[node name="ModelSlot" type="Node3D" parent="WildZone/Rock27"]
+transform = Transform3D(0.678075, 0, -0.792162, 0, 1.04274, 0, 0.792162, 0, 0.678075, 0, -0.364959, 0)
+script = ExtResource("ext_11")
+asset_id = &"rock"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="DeadTree0" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.560717, 0, 1.09382, 0, 1.22917, 0, -1.09382, 0, -0.560717, 108.61, 0, 31.3076)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree0"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree0"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree1" type="Node3D" parent="WildZone"]
+transform = Transform3D(-1.00766, 0, 0.492451, 0, 1.12156, 0, -0.492451, 0, -1.00766, 111.383, 0, 26.9328)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree1"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree1"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree2" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.836581, 0, 0.449751, 0, 0.949813, 0, -0.449751, 0, 0.836581, 91.9105, 0, 24.0114)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree2"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree2"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree3" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.296809, 0, 1.26285, 0, 1.29726, 0, -1.26285, 0, 0.296809, 112.265, 0, -27.1309)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree3"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree3"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree4" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.205952, 0, -1.30018, 0, 1.31639, 0, 1.30018, 0, -0.205952, 91.4513, 0, -12.5565)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree4"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree4"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree5" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.837039, 0, 1.04075, 0, 1.33559, 0, -1.04075, 0, -0.837039, 97.4875, 0, -22.8532)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree5"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree5"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree6" type="Node3D" parent="WildZone"]
+transform = Transform3D(-0.31424, 0, -1.20114, 0, 1.24156, 0, 1.20114, 0, -0.31424, 99.9918, 0, -24.4875)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree6"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree6"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree7" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.994773, 0, -0.602097, 0, 1.1628, 0, 0.602097, 0, 0.994773, 116.557, 0, 28.1559)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree7"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree7"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree8" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.011894, 0, 1.11695, 0, 1.11702, 0, -1.11695, 0, 0.011894, 117.04, 0, 25.2626)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree8"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree8"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree9" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.783292, 0, -0.727285, 0, 1.06887, 0, 0.727285, 0, 0.783292, 94.2978, 0, 16.5726)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree9"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree9"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree10" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.314102, 0, -0.884307, 0, 0.938434, 0, 0.884307, 0, 0.314102, 117.992, 0, 9.67706)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree10"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree10"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="DeadTree11" type="Node3D" parent="WildZone"]
+transform = Transform3D(0.819728, 0, 0.478178, 0, 0.949004, 0, -0.478178, 0, 0.819728, 105.404, 0, 18.436)
+
+[node name="Trunk" type="MeshInstance3D" parent="WildZone/DeadTree11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch0" type="MeshInstance3D" parent="WildZone/DeadTree11"]
+transform = Transform3D(0.788011, 0.615661, 0, -0.615661, 0.788011, 0, 0, 0, 1, 0.42, 2.35, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="Branch1" type="MeshInstance3D" parent="WildZone/DeadTree11"]
+transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_235")
+
+[node name="TeleportPoints" type="Node3D" parent="."]
+
+[node name="Town" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 10)
+
+[node name="Goldmeadow" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.5, 0)
+
+[node name="Whisperwood" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.5, 0)
+
+[node name="Thornreach" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0.5, 0)
 
 [node name="Player" parent="." instance=ExtResource("ext_3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)

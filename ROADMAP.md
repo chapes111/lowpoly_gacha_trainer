@@ -3,7 +3,7 @@
 Paste feedback here after each play session, then ask Claude to turn the top items into the next iteration.
 
 ## Test checklist
-Slots, shrine, battle, party and levelling are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
+Slots, shrine, battle, party, levelling and zones are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
 - [x] Slots: spin at every bet, win/loss messages, tokens update, can't close mid-spin
 - [x] Shrine: x1 and x10 pulls, pity bar, pity guarantee (debug: set pity 49), duplicates +5%
@@ -13,16 +13,17 @@ Slots, shrine, battle, party and levelling are re-checked automatically by `test
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
 - [x] Web build: loads, click locks the pointer (mouse look), Esc releases cursor, no console errors
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
+- [ ] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
 
 ## Feedback / next iteration
 -
 
 ## Ideas backlog
-- More wild zones with different species and level ranges
-- Wild level scaling or higher-level zones: wild creatures top out at Lv 12, so levelling past ~15 is a grind
+- Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Shop for orbs and healing items; daily token reward
 - Slot machine win animations and sound; shrine summon cinematic
 - Day/night cycle and weather
 - NPCs and quests in the tavern
+- [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
 - [x] Creature XP and levelling (scripts/data/leveling.gd)
 - [x] Real creature models in battle (SubViewport, scripts/battle/creature_view.gd)

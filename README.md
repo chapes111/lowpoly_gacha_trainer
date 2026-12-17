@@ -14,7 +14,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | E / F | Interact (slot machines, shrine) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -34,7 +34,8 @@ Esc releases the pointer; click the game to lock it again. The game also autosav
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
-- **Wild zone** (east gate, follow the dirt path): walk through tall grass to trigger battles.
+- **Wild areas** (east gate, follow the dirt path): Goldmeadow Grass (Lv 3-7), then Whisperwood (Lv 8-14),
+  then Thornreach (Lv 12-20). A sign marks each one; walk through its tall grass to trigger battles.
 
 ## Folder structure
 ```
@@ -46,9 +47,11 @@ res://
 │   ├── creature_data.gd           # CreatureData  (species .tres)
 │   ├── creature_instance.gd       # CreatureInstance (owned creature: level, XP, HP, duplicates)
 │   ├── move_data.gd               # MoveData (.tres)
+│   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
-│   └── moves/*.tres               # 17 moves
+│   ├── moves/*.tres               # 17 moves
+│   └── zones/*.tres               # goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web export preset
 ├── .github/workflows/deploy-web.yml  # auto-publish to GitHub Pages
 ├── assets/                        # models/ + asset_manifest.json (see assets/README.md)
@@ -83,7 +86,7 @@ Main (Node3D, main.gd)
 ├── SpawnPoint (Marker3D)
 ├── Terrain
 │   ├── Ground (StaticBody3D)   # layer 1 "world"
-│   ├── TownPlaza, WildPath     # flat meshes
+│   ├── TownPlaza, WildPath     # flat meshes (+ Ground_whisperwood/thornreach tints)
 │   └── WorldBounds             # invisible walls
 ├── Town
 │   ├── Tavern                  # Floor, Walls (StaticBody3D), Roof, BarCounter, Tables, lights
@@ -91,8 +94,12 @@ Main (Node3D, main.gd)
 │   ├── GachaShrine             # instance of gacha_shrine.tscn
 │   ├── HouseA..C, LampPosts, Gate, Trees
 ├── WildZone
-│   ├── TallGrassNorth/South/Far  # instances of tall_grass_zone.tscn (zone_size, levels, rate exported)
-│   └── WildTree0..N
+│   ├── TallGrassNorth/South      # Goldmeadow Grass patches (tall_grass_zone.tscn, zone_data = goldmeadow_grass)
+│   ├── WhisperwoodNorth/South    # Whisperwood patches
+│   ├── TallGrassFar              # Thornreach patch
+│   ├── Sign_<zone id>            # entrance sign: name + level range
+│   └── WildTree*, Rock*, Decor*, DeadTree*
+├── TeleportPoints              # Marker3Ds Town/Goldmeadow/Whisperwood/Thornreach (F1 teleports)
 ├── Player                      # instance of player.tscn
 ├── HUD (CanvasLayer)           # layer 5
 └── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
@@ -138,6 +145,18 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 - **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
   Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
   selection to slot 1. The first conscious party member leads each battle.
+- **Wild zones** (`WildZoneData`, `resources/zones/*.tres`): each TallGrassZone points at a zone that lists its
+  species (weight, min/max level), encounter chance and step distance. Patches without `zone_data` use the old
+  global pool (`CreatureData.wild_weight`, deprecated) and their own exported levels and chance.
+
+  | Zone | Levels | Chance | Species |
+  |---|---|---|---|
+  | Goldmeadow Grass | 3-7 | 12% | Commons only: Leafkit, Pebblepup, Sparkmouse, Splashling, Emberpup |
+  | Whisperwood | 8-14 | 12% | Emberpup, Splashling, Sparkmouse, Pebblepup; Rares (Cinderfox, Reefclaw, Thornstag, Voltlynx) 18.5% |
+  | Thornreach | 12-20 | 14% | Rares 88%, Pebblepup 10%, Epics (Duskwolf, Magmadrake, Tideserpent) 2% at Lv 17-20 |
+
+  Legendaries are gacha-only. The banner shows the zone you are in with its level range ("Wilds" on the path
+  after 1.5 s, "Goldmeadow Village" inside the gate), and the first visit to each zone per session shows a toast.
 - **Levelling** (`Leveling`, `CreatureInstance.add_xp`): max Lv 50. XP to the next level is
   `round(4.7 * level^1.8)` (Lv5 needs 85, Lv20 needs 1,033). A win pays `3.5 * wild level` XP times the tier
   (Common 1 / Rare 1.5 / Epic 2.2 / Legendary 3), +/-10%, to every creature that was active at any point in the
@@ -152,7 +171,9 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 
 ## Adding content
 - New creature: duplicate any file in `resources/creatures/`, edit it in the Inspector. It joins the gacha pool of its
-  tier automatically; give it `wild_weight > 0` to also appear in tall grass.
+  tier automatically. To make it appear in the wild, add a WildEntry for it to a zone in `resources/zones/`.
+- New wild zone: duplicate a `resources/zones/*.tres`, give it a new `id`, `display_name` and entries, then add its
+  area (x range, colours, patches) to `ZONES` in `tools/generate_world.py` and rerun the generator.
 - New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
 - Tune the economy in `GachaSystem` (rates, cost, pity) and `SlotMachineLogic` (weights, payouts).
 
