@@ -4,6 +4,13 @@ extends ModalUI
 
 const REVEAL_DELAY: float = 0.16
 
+## Set by GachaShrine. Plays after the pulls are resolved and saved; null = rows only.
+var cinematic: SummonCinematic = null
+## Tests raise this to run the cinematic faster.
+var cinematic_speed: float = 1.0
+## The pulls of the last summon, in order (tests compare the rows against them).
+var last_results: Array[GachaSystem.PullResult] = []
+
 var _busy: bool = false
 var _tokens_label: Label
 var _pity_label: Label
@@ -117,6 +124,13 @@ func _on_pull(count: int) -> void:
 			break
 		results.append(result)
 	GameManager.save_game()
+	last_results = results
+
+	# Purely visual: the results above are final. can_close stays false until the cinematic has finished.
+	if cinematic != null and not results.is_empty():
+		cinematic.play(results, cinematic_speed)
+		if cinematic.is_playing():
+			await cinematic.finished
 
 	for result: GachaSystem.PullResult in results:
 		_add_result_row(result)

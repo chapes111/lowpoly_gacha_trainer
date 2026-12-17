@@ -45,6 +45,7 @@ func _run() -> void:
 	await _test_zones()
 	await _test_shop()
 	await _test_reels()
+	await _test_summon_cinematic()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -329,12 +330,11 @@ func _test_scene_ui() -> void:
 
 	# Gacha.
 	var gacha := main.get_node("Town/GachaShrine/GachaUI") as GachaUI
+	gacha.cinematic_speed = 20.0
 	gacha.open()
 	var roster_before: int = GameManager.save_data.total_pulls
-	gacha._on_pull(1)
-	await _seconds(0.5)
-	gacha._on_pull(10)
-	await _seconds(3.0)
+	await gacha._on_pull(1)
+	await gacha._on_pull(10)
 	_check(GameManager.save_data.total_pulls == roster_before + 11, "gacha UI pulled 11 times")
 	gacha._show_roster()
 	gacha._on_heal()
@@ -700,6 +700,195 @@ func _reel_snapshots(slot: SlotMachineUI, reels: SlotReels3D, dbg: DebugPanel) -
 		vp.get_texture().get_image().save_png(dir.path_join("jackpot_%d.png" % n))
 	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"])
 	print("Reel snapshots saved to ", dir)
+
+
+# --- Summon cinematic ----------------------------------------------------------------
+
+const CINE_SPEED: float = 8.0
+
+
+## Starts a summon of `count` (not awaited) and waits until the cinematic is playing.
+func _start_summon(gacha: GachaUI, count: int) -> void:
+	gacha._on_pull(count)
+	await _frames(1)
+
+
+func _wait_summon_done(gacha: GachaUI) -> void:
+	var limit: int = Time.get_ticks_msec() + 20000
+	while gacha._busy and Time.get_ticks_msec() < limit:
+		await _frames(1)
+
+
+## True when the rows show exactly gacha.last_results (name and NEW/Duplicate per row).
+func _rows_match(gacha: GachaUI) -> bool:
+	var rows: Array[Node] = gacha._results_box.get_children()
+	if rows.size() != gacha.last_results.size() or rows.is_empty():
+		return false
+	for i: int in rows.size():
+		var r: GachaSystem.PullResult = gacha.last_results[i]
+		var name_label := rows[i].get_child(1) as Label
+		var note := rows[i].get_child(2) as Label
+		if name_label.text != r.data.display_name or note.text.begins_with("NEW!") != r.is_new:
+			return false
+	return true
+
+
+## Everything a cinematic borrows is back: camera, Player, GachaUI, lock count, crystal.
+func _cine_restored(cine: SummonCinematic, gacha: GachaUI, rig_cam: Camera3D, player: Node3D, locks: int) -> bool:
+	var hud_visible: bool = get_tree().get_nodes_in_group(&"hud").all(func(h: Node) -> bool: return (h as CanvasLayer).visible)
+	return not cine.is_playing() and get_viewport().get_camera_3d() == rig_cam and player.visible and hud_visible \
+		and gacha.visible and GameManager._input_locks == locks and not cine.get_camera().current
+
+
+## CamStart and CamClose must not sit inside or right next to world geometry, and must see the crystal.
+func _check_cine_points(shrine: GachaShrine, cine: SummonCinematic, player: Node3D) -> void:
+	var space := shrine.get_world_3d().direct_space_state
+	var crystal := shrine.get_node("Crystal") as Node3D
+	for point_name: String in ["CamStart", "CamClose"]:
+		var p: Vector3 = (shrine.get_node("CinePoints/" + point_name) as Node3D).global_position
+		var probe := PhysicsShapeQueryParameters3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = 0.35
+		probe.shape = ball
+		probe.transform = Transform3D(Basis.IDENTITY, p)
+		probe.collide_with_areas = false
+		var near: Array[Dictionary] = space.intersect_shape(probe, 8)
+		var ray := PhysicsRayQueryParameters3D.create(p, crystal.global_position)
+		var hit: Dictionary = space.intersect_ray(ray)
+		var inside: Array[String] = []
+		for node: Node in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree() or cine.is_ancestor_of(mi) or player.is_ancestor_of(mi):
+				continue
+			if (mi.global_transform * mi.get_aabb()).grow(0.1).has_point(p):
+				inside.append(String(mi.get_path()).get_file())
+		_check(near.is_empty() and hit.is_empty() and inside.is_empty(),
+			"%s is clear of world geometry and sees the crystal (colliders %d, ray %s, inside %s)"
+			% [point_name, near.size(), "blocked" if not hit.is_empty() else "clear", str(inside)])
+
+
+## Opt-in: run the smoke test windowed with `-- --summon-snapshot=<dir>` to save what the cinematic camera
+## sees from CamStart and CamClose (and, from stage (b) on, each tier's reveal shot).
+func _summon_snapshot_dir() -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--summon-snapshot="):
+			return arg.trim_prefix("--summon-snapshot=")
+	return ""
+
+
+func _summon_snapshots(_main: Node3D, shrine: GachaShrine, cine: SummonCinematic) -> void:
+	var dir: String = _summon_snapshot_dir()
+	if dir == "" or DisplayServer.get_name() == "headless":
+		return
+	var cam := cine.get_camera()
+	var prev := get_viewport().get_camera_3d()
+	var crystal := shrine.get_node("Crystal") as Node3D
+	for h: Node in get_tree().get_nodes_in_group(&"hud"):
+		(h as CanvasLayer).visible = false
+	for point_name: String in ["CamStart", "CamClose"]:
+		cam.global_position = (shrine.get_node("CinePoints/" + point_name) as Node3D).global_position
+		cam.look_at(crystal.global_position, Vector3.UP)
+		cam.make_current()
+		await _frames(6)
+		get_viewport().get_texture().get_image().save_png(dir.path_join("cine_%s.png" % point_name.to_lower()))
+	cam.current = false
+	if prev != null:
+		prev.make_current()
+	for h: Node in get_tree().get_nodes_in_group(&"hud"):
+		(h as CanvasLayer).visible = true
+
+
+func _test_summon_cinematic() -> void:
+	_fresh_game(100000)
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var gacha := shrine.get_node("GachaUI") as GachaUI
+	var cine := shrine.get_cinematic()
+	var player := main.get_node("Player") as Node3D
+	var rig_cam := player.find_child("Camera3D", true, false) as Camera3D
+	rig_cam.make_current()
+	_check(cine != null and gacha.cinematic == cine, "shrine owns a SummonCinematic wired into GachaUI")
+	_check_cine_points(shrine, cine, player)
+	await _summon_snapshots(main, shrine, cine)
+	gacha.cinematic_speed = CINE_SPEED
+	gacha.open()
+	var locks_open: int = GameManager._input_locks
+
+	# Full run.
+	await _start_summon(gacha, 1)
+	var hud := main.get_node("HUD") as CanvasLayer
+	_check(cine.is_playing() and get_viewport().get_camera_3d() == cine.get_camera() and not player.visible
+		and not hud.visible and not gacha.visible and GameManager._input_locks == locks_open + 1 and not gacha.can_close,
+		"cinematic takes the camera, hides Player, HUD and GachaUI, holds one extra lock, blocks closing")
+	await _wait_summon_done(gacha)
+	_check(_cine_restored(cine, gacha, rig_cam, player, locks_open), "cinematic restores camera, Player, GachaUI and lock")
+	_check(_rows_match(gacha) and gacha.can_close, "result rows show the summoned creature afterwards")
+
+	# Esc mid-sequence skips only the cinematic (consumed before ModalUI sees it).
+	await _start_summon(gacha, 1)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	get_viewport().push_input(esc)
+	await _frames(1)
+	_check(not cine.is_playing() and gacha.is_open, "Esc mid-sequence skips the cinematic but leaves the shrine open")
+	await _wait_summon_done(gacha)
+	_check(_cine_restored(cine, gacha, rig_cam, player, locks_open) and _rows_match(gacha), "after an Esc skip the rows still match")
+
+	# Space, click and the Skip button skip too.
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(200, 200)
+	for spec: Array in [["Space", space], ["click", click], ["Skip button", null]]:
+		await _start_summon(gacha, 1)
+		var was_playing: bool = cine.is_playing()
+		if spec[1] == null:
+			cine._skip_button.pressed.emit()
+		else:
+			get_viewport().push_input(spec[1] as InputEvent)
+		await _frames(1)
+		_check(was_playing and not cine.is_playing() and gacha.is_open, "%s skips the cinematic" % spec[0])
+		await _wait_summon_done(gacha)
+	_check(_cine_restored(cine, gacha, rig_cam, player, locks_open), "state restored after every kind of skip")
+
+	# Watchdog: a timeline that never completes still ends, with the lock released.
+	cine.test_stall = true
+	await _start_summon(gacha, 1)
+	_check(cine.is_playing(), "stalled cinematic is playing")
+	await _seconds((cine.get_duration() + SummonCinematic.WATCHDOG_MARGIN) / CINE_SPEED + 0.3)
+	cine.test_stall = false
+	await _wait_summon_done(gacha)
+	_check(_cine_restored(cine, gacha, rig_cam, player, locks_open) and _rows_match(gacha), "watchdog ends a stalled cinematic and restores everything")
+
+	# The camera that was current gets freed mid-sequence: fall back to the Player's camera.
+	var temp_cam := Camera3D.new()
+	main.add_child(temp_cam)
+	temp_cam.make_current()
+	await _start_summon(gacha, 1)
+	temp_cam.free()
+	cine.skip()
+	await _wait_summon_done(gacha)
+	_check(get_viewport().get_camera_3d() == rig_cam and GameManager._input_locks == locks_open, "a freed previous camera falls back to the rig camera")
+
+	gacha.close()
+	_check(GameManager._input_locks == 0, "no input lock left after closing the shrine")
+
+	# The shrine leaves the tree mid-sequence: the cinematic still pops its own lock.
+	gacha.open()
+	await _start_summon(gacha, 1)
+	var locks_mid: int = GameManager._input_locks
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == locks_mid - 1, "freeing the shrine mid-sequence pops the cinematic's lock")
+	GameManager._input_locks = 0  # the freed GachaUI never closed; reset its lock for the next tests
+	GameManager.input_lock_changed.emit(false)
 
 
 # --- Shop, inventory, economy -------------------------------------------------

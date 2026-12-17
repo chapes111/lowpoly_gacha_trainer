@@ -85,6 +85,17 @@ light_color = Color(0.7, 0.45, 1, 1)
 light_energy = 2.0
 omni_range = 8.0
 
+[node name="CinePoints" type="Node3D" parent="."]
+
+[node name="CamStart" type="Marker3D" parent="CinePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 6)
+
+[node name="CamClose" type="Marker3D" parent="CinePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 4.2)
+
+[node name="Pedestal" type="Marker3D" parent="CinePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
 [node name="Solid" type="StaticBody3D" parent="."]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Solid"]
