@@ -1,7 +1,7 @@
-# Lowpoly Gacha Trainer (Godot 4.3+, GDScript)
+# Lowpoly Gacha Trainer (Godot 4.7+, GDScript)
 
 Third-person low-poly hub town with a tavern casino, a gacha shrine, and tall-grass creature battles.
-Open this folder in Godot 4.3 or newer (Project Manager > Import) and press F5.
+Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
 ## Controls
 | Input | Action |
@@ -25,7 +25,7 @@ The project uses the Compatibility (WebGL 2) renderer, which is what Godot web e
 
 **Shareable link that updates on every push:** put the project in a GitHub repo, set
 Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/workflows/deploy-web.yml`
-exports and publishes it. The workflow pins `barichello/godot-ci:4.3`; change the tag if you use another Godot version.
+exports and publishes it. The workflow pins `barichello/godot-ci:4.7.2`; change the tag if you use another Godot version.
 
 Web notes: saves persist in the browser (per site). Click the canvas first so it gets keyboard and pointer lock.
 Esc releases the pointer in browsers; right-click-drag re-captures it. The game also autosaves when the tab loses focus.
