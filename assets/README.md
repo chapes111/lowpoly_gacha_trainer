@@ -29,7 +29,7 @@ Where the slots are: `tools/generate_world.py` writes them into `scenes/main.tsc
 (`godot --headless res://tests/smoke_test.tscn`) checks every manifest model loads, replaces its placeholder,
 and touches the ground.
 
-Credits (not required by CC0, but appreciated): Quaternius (quaternius.com) and Kenney (kenney.nl).
+Credits: see `CREDITS.md` in the project root (add a line for every new asset source).
 
 ## Free (CC0 / permissive) sources that fit a fantasy low-poly look
 Check each pack's license page before use. Names below are what I know of; availability can change.

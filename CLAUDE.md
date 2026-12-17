@@ -1,0 +1,42 @@
+# Lowpoly Gacha Trainer: rules for Claude
+
+Godot 4.7.2 (GDScript, Compatibility renderer), shipped as a web build. README.md has the layout and controls.
+Live build: https://chapes111.github.io/lowpoly_gacha_trainer/. Every push to `main` deploys it, so pushing publishes.
+
+## Before saying a change is done
+1. Import and run the smoke test headless. Fix every `SCRIPT ERROR`, `ERROR`, `WARNING` and `FAIL` it prints:
+   ```
+   godot --headless --import
+   godot --headless res://tests/smoke_test.tscn      # must end "SMOKE TEST PASSED", exit 0
+   ```
+   For a stricter pass, create `override.cfg` containing `[debug]` and
+   `gdscript/warnings/treat_warnings_as_errors=true`, rerun, then delete `override.cfg`.
+2. When a change adds a system, add checks for it to `tests/smoke_test.gd`.
+3. **Anything touching rendering** (models, materials, shaders, lights, environment, viewports, textures,
+   post-processing, project rendering settings) also needs a web export. The browser build (WebGL 2,
+   Compatibility renderer, single-threaded) has limits the desktop doesn't have:
+   ```
+   godot --headless --export-release "Web" build/web/index.html
+   ls -la build/web/index.pck          # game data: keep under about 30 MB
+   ```
+   The export must finish without errors. To try it in a browser, run `python3 tools/serve_web.py` and open
+   http://localhost:8060. `build/` is git-ignored.
+4. Update `ROADMAP.md`: tick finished items and move done backlog ideas out of the backlog. Update `CREDITS.md`
+   whenever an asset from a new source is added.
+
+## Standing rules
+- **Placeholders must keep working.** Every model goes through `assets/asset_manifest.json` and a `ModelSlot`.
+  Things with collision keep a primitive placeholder and their collider. The game must run with any model
+  file deleted. Don't hard-code model paths in scripts.
+- **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm`, about 38 MB)
+  is fixed and not counted. Prefer glTF/GLB with shared atlases, downscale textures to 1024 px or less,
+  and copy only the files actually used from `~/asset_packs`.
+- **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
+  (`python3 tools/generate_world.py`). Don't hand-edit main.tscn, because the next regeneration would undo it.
+- **Never touch the real save** (`user://savegame.tres`, the user's progress). The smoke test redirects
+  `GameManager.save_path`. Don't run project code through `godot -s <script>`: the GameManager autoload then
+  autosaves to the real save on quit. Put such checks in the smoke test instead.
+- **Big features need a plan first.** For levelling/XP, a shop, the party screen, new zones, or anything that
+  touches several systems or the save format: ask the user to switch to Plan mode, and edit nothing until
+  they approve the plan. Small fixes and tweaks can go straight ahead.
+- Commit only when the user asks. Pushing deploys the public build, so confirm before pushing.
