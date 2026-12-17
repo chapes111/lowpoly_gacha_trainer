@@ -12,6 +12,9 @@ var _picker: OptionButton
 var _creatures: Array[CreatureData] = []
 var _status: Label
 var _level_spin: SpinBox
+var _volume_sliders: Dictionary = {}
+var _mute_check: CheckBox
+var _fx_check: CheckBox
 
 
 func _build_ui() -> void:
@@ -110,6 +113,50 @@ func _build_ui() -> void:
 		b.pressed.connect(spec[1] as Callable)
 		item_row.add_child(b)
 	_add_button(right, "Print economy report", _on_print_economy)
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 8)
+	right.add_child(slot_row)
+	for spec: Array in [["Run 100 slot spins (assert landing)", _on_slot_landing_test],
+			["Next spin: jackpot", _on_force_jackpot]]:
+		var b := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(spec[1])
+		slot_row.add_child(b)
+
+	# Audio: SFX / Music volume and mute (saved to user://settings.cfg).
+	for bus: StringName in [AudioManager.BUS_SFX, AudioManager.BUS_MUSIC]:
+		var vol_row := HBoxContainer.new()
+		vol_row.add_theme_constant_override("separation", 8)
+		right.add_child(vol_row)
+		var vol_label := UIKit.make_label("%s volume" % bus, 15)
+		vol_label.custom_minimum_size = Vector2(110.0, 0.0)
+		vol_row.add_child(vol_label)
+		var slider := HSlider.new()
+		slider.name = "%sSlider" % bus
+		slider.min_value = 0.0
+		slider.max_value = 100.0
+		slider.step = 5.0
+		slider.value = AudioManager.get_volume(bus) * 100.0
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(v: float) -> void: AudioManager.set_volume(bus, v / 100.0))
+		vol_row.add_child(slider)
+		_volume_sliders[bus] = slider
+	_mute_check = CheckBox.new()
+	_mute_check.text = "Mute all sound (M)"
+	_mute_check.button_pressed = AudioManager.is_muted()
+	_mute_check.toggled.connect(func(on: bool) -> void:
+		if on != AudioManager.is_muted():
+			AudioManager.set_muted(on))
+	_fx_check = CheckBox.new()
+	_fx_check.text = "Reduced effects (no sparks/flashing)"
+	_fx_check.button_pressed = FxSettings.is_reduced()
+	_fx_check.toggled.connect(FxSettings.set_reduced)
+	var toggle_row := HBoxContainer.new()
+	toggle_row.add_theme_constant_override("separation", 12)
+	toggle_row.add_child(_mute_check)
+	toggle_row.add_child(_fx_check)
+	right.add_child(toggle_row)
 
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)
@@ -130,6 +177,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_opened() -> void:
+	for bus: StringName in _volume_sliders:
+		(_volume_sliders[bus] as HSlider).set_value_no_signal(AudioManager.get_volume(bus) * 100.0)
+	_mute_check.set_pressed_no_signal(AudioManager.is_muted())
+	_fx_check.set_pressed_no_signal(FxSettings.is_reduced())
 	if _picker.item_count == 0:
 		_creatures = CreatureDB.get_all_creatures()
 		_creatures.sort_custom(func(a: CreatureData, b: CreatureData) -> bool:
@@ -315,6 +366,36 @@ func _on_print_economy() -> String:
 	print(report)
 	GameManager.toast("Economy report printed to the Output panel / browser console.")
 	return report
+
+
+## Spins the first slot machine's 3D reels 100 times (visual only, sped up) and checks each landing.
+## Returns the mismatches (empty = all landed); also prints a summary.
+func _on_slot_landing_test() -> Array[String]:
+	var station := get_tree().get_first_node_in_group(&"slot_station") as SlotMachineStation
+	var reels: SlotReels3D = station.get_ui().get_reels_3d() if station != null else null
+	if reels == null:
+		GameManager.toast("No 3D slot reels in this scene.")
+		return ["no reels"]
+	GameManager.toast("Spinning 100 times...")
+	var mismatches: Array[String] = await reels.run_landing_test(100)
+	for line: String in mismatches:
+		print("Slot landing mismatch: ", line)
+	var summary: String = "Slot landing test: %d/100 landed on the rolled symbols." % (100 - mismatches.size())
+	print(summary)
+	GameManager.toast(summary)
+	return mismatches
+
+
+## Every slot machine's next spin lands SEVEN-SEVEN-SEVEN (real bet and payout), for testing the jackpot
+## effects and their frame rate. Returns how many machines were set.
+func _on_force_jackpot() -> int:
+	var seven: int = SlotMachineLogic.Symbol.SEVEN
+	var count: int = 0
+	for node: Node in get_tree().get_nodes_in_group(&"slot_station"):
+		(node as SlotMachineStation).get_ui().forced_reels = [seven, seven, seven] as Array[int]
+		count += 1
+	GameManager.toast("Next spin on any slot machine: JACKPOT (%d machines)." % count)
+	return count
 
 
 func _on_save() -> void:

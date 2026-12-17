@@ -22,6 +22,7 @@ const _KEY_BINDINGS: Dictionary = {
 	&"jump": [KEY_SPACE],
 	&"interact": [KEY_E, KEY_F],
 	&"party": [KEY_P],
+	&"mute": [KEY_M],
 }
 
 var save_data: SaveData
@@ -38,6 +39,12 @@ var is_input_locked: bool:
 func _ready() -> void:
 	_register_input_actions()
 	load_game()
+
+
+## Autoloads leave the tree while the game shuts down, before the renderer does: release the cached
+## creature models now so they are freed while the renderer still exists (see CreatureDB.unload()).
+func _exit_tree() -> void:
+	CreatureDB.unload()
 
 
 func _notification(what: int) -> void:

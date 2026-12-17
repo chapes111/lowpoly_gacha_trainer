@@ -30,6 +30,7 @@ var _menu_box: VBoxContainer
 
 
 func _build_ui() -> void:
+	menu_sounds = false  # battles get their own sounds later; no menu open/close clicks
 	GameManager.wild_battle_requested.connect(start_battle)
 
 	var dim := UIKit.make_dim_overlay(Color(0.05, 0.12, 0.05, 0.92))
