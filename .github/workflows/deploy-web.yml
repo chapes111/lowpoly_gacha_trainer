@@ -26,9 +26,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install export templates
+        # The image keeps them under /root; Actions runs with HOME=/github/home. Copy whatever version is there
+        # (newer images no longer expose GODOT_VERSION at run time).
         run: |
           mkdir -v -p ~/.local/share/godot/export_templates/
-          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          cp -r /root/.local/share/godot/export_templates/. ~/.local/share/godot/export_templates/
+          ls ~/.local/share/godot/export_templates/
 
       - name: Import project resources
         run: godot --headless --import || true
