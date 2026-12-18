@@ -231,7 +231,11 @@ func _start_combat(mob: WildMob) -> void:
 func set_target(mob: WildMob) -> void:
 	if mob == target:
 		return
+	if target != null and is_instance_valid(target):
+		target.set_targeted(false)
 	target = mob
+	if mob != null:
+		mob.set_targeted(true)
 	if unit != null and unit.is_casting() and mob == null:
 		unit.cancel_cast()
 	target_changed.emit(mob)

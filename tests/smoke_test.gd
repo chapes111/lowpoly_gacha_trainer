@@ -3363,6 +3363,90 @@ func _test_world_combat() -> void:
 	_check(esc_hidden and evade_hidden and shown_again and not ring.visible, "the ring hides on Esc, evade and death")
 	fmob = _place_mob(spawner, 2, &"pebblepup", 5, avatar.global_position + Vector3(0.0, 0.0, -2.0))
 
+	# Overhead HP bar: fill follows HP, colour bands, red border on the target, visibility rules, reuse.
+	wc.set_target(null)
+	await _frames(1)
+	var hb: OverheadBar = fmob.bar
+	_check(hb.visible and is_equal_approx(hb.ratio, 1.0) and hb.border.material_override == OverheadBar.border_material(false)
+		and hb.get_child_count() == 3, "a nearby mob shows a full bar (3 quads) with a gray border")
+	fmob.take_hit(fmob.unit.max_hp * 0.4, avatar)
+	var r_hit: float = hb.ratio
+	var c_hit: Color = hb.fill_material.get_shader_parameter(&"color")
+	_check(absf(r_hit - fmob.unit.hp_ratio()) < 0.001 and c_hit == OverheadBar.GREEN, "after a hit the fill matches HP (%.2f), still green" % r_hit)
+	fmob.take_hit(fmob.unit.max_hp * 0.2, avatar)
+	var c_mid: Color = hb.fill_material.get_shader_parameter(&"color")
+	fmob.take_hit(fmob.unit.max_hp * 0.3, avatar)
+	var c_low: Color = hb.fill_material.get_shader_parameter(&"color")
+	_check(c_mid == OverheadBar.YELLOW and c_low == OverheadBar.RED and absf(hb.ratio - fmob.unit.hp_ratio()) < 0.001,
+		"fill turns yellow at 40% and red at 10%")
+	wc.set_target(fmob)
+	var red_border: bool = hb.border.material_override == OverheadBar.border_material(true) and fmob.targeted
+	wc.set_target(null)
+	_check(red_border and hb.border.material_override == OverheadBar.border_material(false) and not fmob.targeted,
+		"the border turns red on target and gray again on untarget")
+	fmob.force_evade()
+	await _frames(1)
+	var hidden_evade: bool = not hb.visible
+	var limit_home: int = Time.get_ticks_msec() + 8000
+	while fmob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit_home:
+		await _frames(2)
+	await _seconds(0.15)
+	_check(hidden_evade and is_equal_approx(hb.ratio, 1.0) and hb.fill_material.get_shader_parameter(&"color") == OverheadBar.GREEN,
+		"hidden while evading; full and green again after the heal at home")
+	# Distance rule: idle at full HP shows within 25 m, hides beyond.
+	var far_mob := _place_mob(spawner, 4, &"leafkit", 4, player.global_position + Vector3(20.0, 0.0, 0.0))
+	await _seconds(0.15)
+	var near_shown: bool = far_mob.bar.visible
+	far_mob.global_position = player.global_position + Vector3(32.0, 0.0, 0.0)
+	avatar.global_position = player.global_position
+	await _seconds(0.15)
+	_check(near_shown and not far_mob.bar.visible, "an idle full-HP mob shows its bar at 20 m, not at 32 m")
+	wc.set_target(far_mob)
+	await _frames(1)
+	var shown_targeted: bool = far_mob.bar.visible
+	far_mob.take_hit(1e9, null)
+	await _frames(1)
+	_check(shown_targeted and not far_mob.bar.visible, "targeted shows it at any distance; dead hides it")
+	# Reuse: a pooled shell respawned as another species/level resets nameplate and bar.
+	wc.set_target(fmob)
+	fmob.take_hit(fmob.unit.max_hp * 0.5, avatar)
+	spawner.release(fmob)
+	var reused := _place_mob(spawner, 2, &"sparkmouse", 7, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	await _frames(1)
+	_check(reused == fmob and fmob._nameplate.text.contains("Lv7") and fmob._nameplate.text.contains(fmob.get_instance().get_display_name())
+		and is_equal_approx(fmob.bar.ratio, 1.0) and not fmob.targeted
+		and fmob.bar.border.material_override == OverheadBar.border_material(false), "a reused mob shell gets a fresh nameplate and bar")
+	# Warm-up: one bar drawn for a few frames under the camera, then freed.
+	OverheadBar.warmed_up = false
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam_children: int = cam.get_child_count()
+	OverheadBar.warm_up(cam)
+	var during: bool = cam.get_child_count() == cam_children + 1
+	await _frames(5)
+	_check(during and OverheadBar.warmed_up and cam.get_child_count() == cam_children, "the HP-bar warm-up draws one bar briefly, then frees it")
+
+	# No per-frame allocations: resources and nodes stay the same over 100 frames of a fight.
+	fmob.unit.hp = fmob.unit.max_hp
+	wc.set_target(fmob)
+	avatar.global_position = fmob.global_position + Vector3(0.0, 0.0, 1.5)
+	avatar.face_towards(fmob.global_position)
+	wc.begin_possession()
+	fmob.pull(avatar)
+	await _frames(20)
+	var res0: int = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var nodes0: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var ring_mat0: Material = ring.disc.material_override
+	var fill_mat0: Material = fmob.bar.fill_material
+	for i: int in 100:
+		if fmob.unit.hp < fmob.unit.max_hp * 0.3:
+			fmob.unit.hp = fmob.unit.max_hp
+		await _frames(1)
+	var res1: int = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var nodes1: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	_check(res1 == res0 and nodes1 == nodes0 and ring.disc.material_override == ring_mat0 and fmob.bar.fill_material == fill_mat0,
+		"100 fight frames: resources %d -> %d, nodes %d -> %d, same ring/bar materials" % [res0, res1, nodes0, nodes1])
+	wc.end_possession()
+
 	# A mob's first hit auto-targets it when nothing is targeted.
 	wc.set_target(null)
 	fmob.pull(avatar)

@@ -80,3 +80,6 @@ static func is_safe(pos: Vector3) -> bool:
 const FACING_HALF_ANGLE: float = 70.0
 ## "You must face your target" shows at most once per this many seconds.
 const FACING_NOTICE_COOLDOWN: float = 1.5
+## A wild mob's overhead HP bar shows within this distance of the trainer/creature (or when targeted,
+## fighting or hurt).
+const BAR_SHOW_DISTANCE: float = 25.0
