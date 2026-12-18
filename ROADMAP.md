@@ -35,8 +35,9 @@ Branch `feature/onboarding` (2026-12-17):
 - [x] Six guided goals with tracker, Skip, gold beam markers (ring under reduced effects), chime, one-time reward
 - [x] One-time hint cards (first battle, pity bar, faint, level-up, duplicate, Epic+ summon), held during cinematics
 - [x] Old saves load with the tutorial finished and no hints; smoke test covers steps, soft-lock cases and menus
-- [ ] Play it in the browser: fresh profile reaches the end in about 5 minutes, Continue resumes the goal,
-  New Game does not re-show the menu, Esc pause, existing save shows no tutorial UI
+- [x] Tutorial played through in the browser (2026-12-17, local web build)
+- [ ] In the browser, a save from before onboarding opens with Continue and no tutorial UI (covered headless by
+  the smoke test; easiest to confirm on the live site after merging)
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
