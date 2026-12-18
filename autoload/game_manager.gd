@@ -259,6 +259,19 @@ func has_living_party_member() -> bool:
 	return false
 
 
+## The whole team fainted (any battle kind): lose up to Economy.WHITEOUT_PENALTY tokens (never below 0),
+## heal the team, send the trainer back to the spawn point. Returns the tokens lost.
+func whiteout() -> int:
+	var penalty: int = mini(get_tokens(), Economy.WHITEOUT_PENALTY)
+	spend_tokens(penalty)
+	heal_all()
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player != null:
+		player.respawn()
+	toast("You blacked out and lost %d tokens. Your team was healed." % penalty)
+	return penalty
+
+
 func heal_all() -> void:
 	for inst: CreatureInstance in save_data.roster:
 		inst.heal_full()
