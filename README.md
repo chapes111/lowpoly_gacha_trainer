@@ -1,6 +1,7 @@
 # Lowpoly Gacha Trainer (Godot 4.7+, GDScript)
 
-Third-person low-poly hub town with a tavern casino, a gacha shrine, and tall-grass creature battles.
+Third-person low-poly hub town with a tavern casino, a gacha shrine, and wild creature battles: real-time in
+Goldmeadow Grass, turn-based in the other wild areas.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
 ## Setup on a new machine
@@ -29,8 +30,11 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
 | E / F | Interact (slot machines, shrine, merchant) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
-| Esc | Free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
+| Esc | Clear the combat target, free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
 | H | Controls: the full key list (ignored while another menu is open) |
+| Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
+| 1-6 | World combat: your lead creature's abilities (takes control of it) |
+| T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
 
@@ -66,7 +70,12 @@ load with it finished and with no hints.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
 - **Merchant** (plaza, west of the fountain): buy orbs and potions, sell items back at half price.
 - **Wild areas** (east gate, follow the dirt path): Goldmeadow Grass (Lv 3-7), then Whisperwood (Lv 8-14),
-  then Thornreach (Lv 12-20). A sign marks each one; walk through its tall grass to trigger battles.
+  then Thornreach (Lv 12-20). A sign marks each one.
+  - Goldmeadow uses **world combat**: wild creatures roam the grass. Tab picks a target and 1-6 or a creature
+    attacking you hands control and the camera to your lead creature, which auto-attacks in range. Kills pay
+    tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none left you white out.
+    Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
+  - Whisperwood and Thornreach roll turn-based battles while you walk through their tall grass.
 
 ## Folder structure
 ```
@@ -96,20 +105,23 @@ res://
 │   ├── interactables/gacha_shrine.tscn
 │   ├── interactables/merchant.tscn
 │   ├── world/tall_grass_zone.tscn
+│   ├── world/wild_mob.tscn         # pooled wild mob shell (model and nameplate built in code)
 │   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,shop_ui,debug_panel,onboarding,start_menu,settings_panel,controls_panel}.tscn
 ├── scripts/
 │   ├── data/creature_db.gd        # scans resources/ for creatures + moves
 │   ├── data/economy.gd            # Economy: pull cost, rewards, bonuses, starter kit, economy report
 │   ├── data/leveling.gd           # Leveling: XP curve, rewards, tuning constants
-│   ├── player/{player_controller,camera_rig}.gd
+│   ├── player/{player_controller,camera_rig,locomotion}.gd
 │   ├── interaction/interactable.gd
 │   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station,slot_reels_3d,slot_symbols}.gd
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
 │   ├── shop/{merchant,shop_ui}.gd
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
-│   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
+│   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
+│   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
+│   ├── combat/{world_combat,creature_avatar,wild_mob,mob_spawner,combat_text,target_ring}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
-│   ├── ui/{start_menu,settings_panel,controls_panel}.gd
+│   ├── ui/{start_menu,settings_panel,controls_panel,combat_hud}.gd
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
@@ -136,6 +148,7 @@ Main (Node3D, main.gd)
 │   ├── WhisperwoodNorth/South    # Whisperwood patches
 │   ├── TallGrassFar              # Thornreach patch
 │   ├── Sign_<zone id>            # entrance sign: name + level range
+│   ├── MobSpawner_<zone id>      # spawns WildMobs (layer 7 "mob") only when the zone has world_combat
 │   └── WildTree*, Rock*, Decor*, DeadTree*
 ├── TeleportPoints              # Marker3Ds Town/Goldmeadow/Whisperwood/Thornreach (F1 teleports)
 ├── Player                      # instance of player.tscn
@@ -144,7 +157,10 @@ Main (Node3D, main.gd)
 ├── DebugPanel, PartyUI
 ├── Onboarding (Node)           # tutorial: listens to GameManager.game_event; GoalMarker + TipLayer (layer 25)
 ├── StartMenu (CanvasLayer)     # layer 30: boot menu and Esc pause menu
-└── SettingsPanel, ControlsPanel  # layer 31
+├── SettingsPanel, ControlsPanel  # layer 31
+├── WorldCombat (Node)          # last, so its input runs first (Esc clears a target before the pause menu);
+│                               #   CreatureAvatar (layer 6 "creature"), TargetRing, CombatText
+└── CombatHUD (CanvasLayer)     # layer 6: target / creature frames, hotbar, cast bar
 
 Player (CharacterBody3D, player_controller.gd)       layer 2 "player", mask 1
 ├── CollisionShape3D (Capsule)
@@ -152,7 +168,7 @@ Player (CharacterBody3D, player_controller.gd)       layer 2 "player", mask 1
 │   ├── ModelSlot (Node3D)      # <-- drop your player .glb here
 │   ├── PlaceholderBody (MeshInstance3D, capsule)
 │   └── PlaceholderNose (MeshInstance3D)  # marks the -Z forward direction
-├── CameraRig (Node3D, camera_rig.gd)   # yaw lives here; the Player root never rotates
+├── CameraRig (Node3D, camera_rig.gd)   # top_level; follows the trainer, or the creature in world combat
 │   └── SpringArm3D                      # pitch + zoom + wall collision
 │       └── Camera3D
 └── InteractionSensor (Area3D)  # mask = layer 4; finds the nearest Interactable
@@ -267,7 +283,10 @@ godot --headless res://tests/smoke_test.tscn
 ```
 
 It checks the creature/move data, slot RTP, gacha rates/pity/duplicates, 200 random battles, save/load,
-and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). It prints PASS/FAIL per check
+and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). For world combat it checks
+the damage formula against the turn-based one, hit/crit rates, timers, time-to-kill bands, mob aggro/leash/
+safe zone/respawn/pooling, Tab targeting (also with a focused button), possession, rewards, party swap,
+whiteout, orb throws, the HUD and the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 

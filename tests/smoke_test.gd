@@ -54,6 +54,7 @@ func _run() -> void:
 	await _test_onboarding()
 	await _test_mobs()
 	await _test_world_combat()
+	await _test_world_tutorial()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -2794,6 +2795,14 @@ func _test_mobs() -> void:
 	for mob: WildMob in spawner.mobs:
 		in_grass = in_grass and gold_ids.has(mob.get_instance().data.id) and mob.region.has_point(Vector3(mob.home.x, mob.region.position.y + 0.1, mob.home.z))
 	_check(in_grass, "mobs are Goldmeadow species spawned inside the grass patches")
+	# Rough desktop cost of the world with 6 live mobs (physics frame time, headless).
+	var phys_ms: float = 0.0
+	for i: int in 60:
+		await get_tree().physics_frame
+		phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	phys_ms /= 60.0
+	print("  World physics with 6 mobs: %.2f ms per physics frame" % phys_ms)
+	_check(phys_ms < 8.0, "6 live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % phys_ms)
 
 	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
 	var mob: WildMob = spawner.mobs[0]
@@ -3239,3 +3248,90 @@ func _test_world_combat() -> void:
 	await _frames(2)
 	WorldCombat.enabled = false
 	WildMob.aggro_enabled = true
+
+
+# --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+func _test_world_tutorial() -> void:
+	Onboarding.enabled = true
+	WorldCombat.enabled = true
+	FxSettings.set_skip_summon_cinematics(true)
+	GameManager.new_game()
+	GameManager.save_game()
+	var main: Node3D = await _spawn_main()
+	var ob := main.get_node("Onboarding") as Onboarding
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var player := main.get_node("Player") as PlayerController
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var merchant := main.get_node("Town/Merchant") as Merchant
+	await _frames(2)
+	# Steps 0-2 are covered by the turn-based walkthrough; jump to "Find tall grass".
+	dbg.skip_to_step(3)
+	await _frames(2)
+	var marked := ob.marker.get_target() as TallGrassZone
+	player.teleport(marked.global_position + Vector3(2.0, 0.6, 1.0))
+	await _seconds(0.3)
+	_check(ob.get_step() == 4 and ob.tracker_text.text.contains("Tab"), "world tutorial: the grass completes goal 4; goal 5 explains Tab, 1-6 and T")
+	_check(is_equal_approx(WildMob.damage_mult, CombatConfig.TUTORIAL_MOB_DAMAGE), "mobs hit at x0.7 during the tutorial")
+
+	# F1 "Force encounter" in Goldmeadow spawns a mob in front of the player (no battle screen).
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	var battle := main.get_node("BattleUI") as BattleUI
+	var forced := dbg._on_force_nearest()
+	await _frames(2)
+	var mob: WildMob = null
+	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
+		if (node as WildMob).get_instance() == forced:
+			mob = node as WildMob
+	_check(forced != null and mob != null and not battle.visible
+		and WildMob._flat_dist(mob.global_position, player.global_position) < 7.0, "F1 force encounter spawns a mob 6 m ahead in Goldmeadow")
+
+	# Tab to target, 1 to attack; the creature's hits and auto-attacks win the fight.
+	for other: Node in get_tree().get_nodes_in_group(&"hostile"):
+		if other != mob:
+			(other.get_parent() as MobSpawner).release(other as WildMob)
+	await _tab()
+	_check(wc.target == mob, "Tab targets the forced mob")
+	mob.unit.take_damage(mob.unit.max_hp * 0.8)
+	await _tap_key(KEY_1)
+	var limit: int = Time.get_ticks_msec() + 15000
+	var world_tip_text: Array[bool] = [false]
+	while mob.is_alive() and Time.get_ticks_msec() < limit:
+		if ob.get_card_id() == "first_battle" and ob.card_text.text.contains("Tab targets"):
+			world_tip_text[0] = true
+		elif ob.get_card_id() != "":
+			ob.dismiss_card()  # the goal-complete card first
+		if wc.unit != null and wc.state == WorldCombat.State.POSSESSED:
+			wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 1.5)
+			wc.use_ability(0)
+		await _seconds(0.25)
+	var waited: int = Time.get_ticks_msec() + 8000
+	while not world_tip_text[0] and Time.get_ticks_msec() < waited:
+		if ob.get_card_id() == "first_battle" and ob.card_text.text.contains("Tab targets"):
+			world_tip_text[0] = true
+		elif ob.get_card_id() != "":
+			ob.dismiss_card()
+		await _frames(2)
+	ob.dismiss_card()
+	_check(world_tip_text[0] and ob.shown_cards.count("first_battle") == 1 and GameManager.save_data.tips_seen.has("first_battle"),
+		"the first world fight shows the world-combat first-battle tip, once")
+	_check(not mob.is_alive() and ob.get_step() == 5, "a world-combat win completes goal 5")
+	await _seconds(0.3)
+
+	# Step 5 -> DONE at the merchant, as in the turn-based walkthrough.
+	var tokens_before: int = GameManager.get_tokens()
+	wc.end_possession()
+	merchant.interact(player)
+	await _frames(2)
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == tokens_before + Economy.TUTORIAL_REWARD,
+		"the world tutorial reaches DONE and pays the reward")
+	merchant.get_shop().close()
+	await _frames(1)
+	_check(is_equal_approx(WildMob.damage_mult, 1.0) or wc.process_mode == Node.PROCESS_MODE_DISABLED, "mob damage back to x1 after the tutorial")
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after the world tutorial")
+	Onboarding.enabled = false
+	WorldCombat.enabled = false
+	FxSettings.set_skip_summon_cinematics(false)

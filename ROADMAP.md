@@ -38,6 +38,20 @@ Branch `feature/onboarding` (2026-12-17):
 - [x] Tutorial played through in the browser (2026-12-17, local web build)
 - [x] In the browser, an existing save opens with Continue and no tutorial UI (2026-12-17)
 
+Branch `feature/combat-core`, slice 1: world combat core (2026-12-18):
+- [x] Goldmeadow uses real-time combat (`WildZoneData.world_combat`); Whisperwood and Thornreach stay turn-based
+- [x] Wild mobs: pooled, 6 per zone (8 max), aggro 9 m, 30 m leash, evade home with a full heal, 20 s respawn,
+  village safe zone, frozen while a menu is open
+- [x] The lead creature is possessed on engage (camera blend 0.4 s): auto-attack in range, 1-6 abilities with
+  GCD, cooldowns, Focus and casts (moving cancels), Tab/Shift+Tab targeting, Esc clears the target
+- [x] Kills and catches pay through the shared reward path; a fainted lead swaps to the next living member,
+  none left is a whiteout; HP regen 2%/s out of combat; tutorial mob damage x0.7
+- [x] Combat HUD (target and creature frames, hotbar with cooldown sweeps, cast bar), floating text pool,
+  target ring; T throws the cheapest orb (2.5 s, T again or moving cancels)
+- [x] Tutorial goal 5 and the first-battle tip explain the world-combat keys; F1 force encounter spawns a mob
+- [x] Playtested in the browser (2026-12-18, local web build): Tab stays in the canvas, leash, orb, swap,
+  whiteout, menu pause, Whisperwood still turn-based
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -52,6 +66,7 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
 - [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
 - [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
+- [x] World combat (Goldmeadow): Tab targeting, abilities, auto-attack, leash/evade, orb throw, party swap, whiteout, pause (desktop + web)
 
 ## Feedback / next iteration
 -
@@ -63,6 +78,8 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - Day/night cycle and weather
 - NPCs and quests in the tavern
 - [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
+- [x] World combat core, slice 1 (scripts/combat/)
+- Next combat slices: creature roles, fighting with the party, threat, the trainer's own action bar
 - [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
