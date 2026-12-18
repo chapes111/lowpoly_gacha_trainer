@@ -2,6 +2,8 @@ class_name GameHUD
 extends CanvasLayer
 ## Always-on overlay: token count, pity, interaction prompt, toasts, control hints.
 
+## Holds the onboarding goal tracker panel under the stats (empty when no goal is active).
+var tracker_slot: VBoxContainer
 var _tokens_label: Label
 var _items_label: Label
 var _pity_label: Label
@@ -23,10 +25,19 @@ func _ready() -> void:
 	add_child(root)
 
 	# Top-left stats panel
+	# Left column: stats panel, then a slot for the onboarding goal tracker (filled by Onboarding).
+	var left := VBoxContainer.new()
+	left.position = Vector2(16.0, 16.0)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_theme_constant_override("separation", 8)
+	root.add_child(left)
 	var stats := UIKit.make_panel(Color(0.08, 0.06, 0.05, 0.8), 10)
-	stats.position = Vector2(16.0, 16.0)
 	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(stats)
+	left.add_child(stats)
+	tracker_slot = VBoxContainer.new()
+	tracker_slot.name = "TrackerSlot"
+	tracker_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(tracker_slot)
 	var col := VBoxContainer.new()
 	stats.add_child(col)
 	_tokens_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD)
@@ -69,7 +80,7 @@ func _ready() -> void:
 
 	# Controls hint (bottom left)
 	var hint := UIKit.make_label(
-		"WASD move  |  Space jump  |  Click: mouse look (Esc frees)  |  Hold RMB steer  |  Wheel zoom  |  E interact  |  P party  |  F1 debug",
+		ControlsPanel.hint_text(),
 		13, Color(1.0, 1.0, 1.0, 0.7)
 	)
 	_anchor_strip(hint, false, -34.0, -8.0)

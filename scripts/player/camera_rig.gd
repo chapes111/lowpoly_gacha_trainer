@@ -21,6 +21,7 @@ extends Node3D
 
 ## True while the right mouse button is held (character should face camera yaw).
 var is_steering: bool = false
+var _orbit_reported: bool = false
 
 ## Click-to-lock mouse look is on (pointer captured until released).
 var _mouse_look: bool = false
@@ -68,6 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			deg_to_rad(max_look_up_deg)
 		)
 		_spring_arm.rotation.x = _pitch
+		if not _orbit_reported:
+			_orbit_reported = true
+			GameManager.emit_event(&"camera_orbited")
 
 
 func _process(delta: float) -> void:

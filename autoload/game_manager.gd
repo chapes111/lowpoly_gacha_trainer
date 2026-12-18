@@ -9,6 +9,9 @@ signal input_lock_changed(is_locked: bool)
 signal wild_battle_requested(wild: CreatureInstance)
 signal toast_requested(message: String)
 signal inventory_changed
+## Decoupled gameplay events (moved, shrine_opened, pull_done, battle_won, ...). Only listeners such as
+## the onboarding tutorial use it; gameplay code never depends on who listens.
+signal game_event(id: StringName, data: Dictionary)
 
 const STARTER_ID: StringName = &"emberpup"
 const STARTING_TOKENS: int = Economy.STARTING_TOKENS
@@ -23,12 +26,21 @@ const _KEY_BINDINGS: Dictionary = {
 	&"interact": [KEY_E, KEY_F],
 	&"party": [KEY_P],
 	&"mute": [KEY_M],
+	&"controls": [KEY_H],
 }
 
 var save_data: SaveData
 var _input_locks: int = 0
 ## Where save_game()/load_game() read and write. Tests point this somewhere else.
 var save_path: String = SaveData.SAVE_PATH
+## Session state (not saved; an autoload survives scene reloads).
+## True when load_game() actually read a save file: the start menu offers Continue.
+var loaded_existing_save: bool = false
+## Set right before a New Game scene reload so the start menu does not show again.
+var suppress_start_menu_once: bool = false
+## While true, the player emits one `moved` game event on its next move input, then clears this.
+## A listener (the tutorial's first goal) sets it; a plain bool check keeps the per-frame cost nil.
+var watch_moves: bool = false
 
 ## True while any modal UI (slots, shrine, battle) is open. Player & camera obey this.
 var is_input_locked: bool:
@@ -314,11 +326,39 @@ func toast(message: String) -> void:
 	toast_requested.emit(message)
 
 
+func emit_event(id: StringName, data: Dictionary = {}) -> void:
+	game_event.emit(id, data)
+
+
+# --- Onboarding -------------------------------------------------------------
+
+func get_tutorial_step() -> int:
+	return save_data.tutorial_step
+
+
+func set_tutorial_step(step: int) -> void:
+	save_data.tutorial_step = TutorialSteps.sanitize(step)
+
+
+func is_tutorial_active() -> bool:
+	return TutorialSteps.is_active(save_data.tutorial_step)
+
+
+## Restarts the guided goals and re-enables hints. Tokens, creatures, items and seen tips are unchanged.
+func replay_tutorial() -> void:
+	save_data.tutorial_step = 0
+	save_data.tips_enabled = true
+	save_game()
+	emit_event(&"tutorial_changed")
+
+
 # --- Save / load ------------------------------------------------------------
 
 func new_game() -> void:
 	save_data = SaveData.new()
 	save_data.tokens = STARTING_TOKENS
+	save_data.tutorial_step = 0
+	save_data.tips_enabled = true
 	var starter := CreatureDB.get_creature(STARTER_ID)
 	if starter != null:
 		save_data.roster.append(CreatureInstance.create(starter, 5))
@@ -338,12 +378,15 @@ func save_game() -> Error:
 
 
 func load_game() -> void:
+	loaded_existing_save = false
 	if ResourceLoader.exists(save_path):
 		var loaded := ResourceLoader.load(
 			save_path, "", ResourceLoader.CACHE_MODE_IGNORE
 		) as SaveData
 		if loaded != null:
 			save_data = loaded
+			save_data.tutorial_step = TutorialSteps.sanitize(save_data.tutorial_step)
+			loaded_existing_save = true
 			_emit_all()
 			return
 		push_warning("GameManager: save file unreadable, starting a new game.")

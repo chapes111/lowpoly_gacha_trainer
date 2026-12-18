@@ -16,6 +16,7 @@ var _volume_sliders: Dictionary = {}
 var _mute_check: CheckBox
 var _fx_check: CheckBox
 var _skip_cine_check: CheckBox
+var _step_spin: SpinBox
 
 
 func _build_ui() -> void:
@@ -64,6 +65,29 @@ func _build_ui() -> void:
 	grant_row.add_child(grant)
 
 	_add_button(left, "Grant 8 random creatures (new species)", _on_grant_eight)
+
+	# Onboarding tutorial.
+	left.add_child(UIKit.make_label("Tutorial", 16))
+	var tut_row := HBoxContainer.new()
+	tut_row.add_theme_constant_override("separation", 8)
+	left.add_child(tut_row)
+	for spec: Array in [["Restart tutorial", _on_restart_tutorial], ["Reset all tips", _on_reset_tips]]:
+		var tb := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.pressed.connect(spec[1])
+		tut_row.add_child(tb)
+	var step_row := HBoxContainer.new()
+	step_row.add_theme_constant_override("separation", 8)
+	left.add_child(step_row)
+	step_row.add_child(UIKit.make_label("Step", 16))
+	_step_spin = SpinBox.new()
+	_step_spin.min_value = 0
+	_step_spin.max_value = TutorialSteps.LAST_STEP
+	_step_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	step_row.add_child(_step_spin)
+	var step_button := UIKit.make_button("Skip to step", Vector2(150.0, 40.0))
+	step_button.pressed.connect(func() -> void: skip_to_step(int(_step_spin.value)))
+	step_row.add_child(step_button)
 
 	# Levelling (two rows to keep the panel inside a 720p screen).
 	var xp_row := HBoxContainer.new()
@@ -213,10 +237,34 @@ func _add_button(parent: Control, text: String, callback: Callable) -> void:
 
 
 func _refresh_status() -> void:
-	_status.text = "Tokens %d  |  Pity %d/%d  |  Roster %d  |  Pulls %d" % [
+	var step: int = GameManager.get_tutorial_step()
+	_status.text = "Tokens %d  |  Pity %d/%d  |  Roster %d  |  Pulls %d  |  Tutorial %s" % [
 		GameManager.get_tokens(), GameManager.get_pity(), GachaSystem.PITY_LIMIT,
-		GameManager.get_roster().size(), GameManager.save_data.total_pulls
+		GameManager.get_roster().size(), GameManager.save_data.total_pulls,
+		"goal %d" % (step + 1) if TutorialSteps.is_active(step) else "done"
 	]
+
+
+func _on_restart_tutorial() -> void:
+	GameManager.replay_tutorial()
+	GameManager.toast("Tutorial restarted.")
+	_refresh_status()
+
+
+## Jumps the tutorial to goal `step` (0..TutorialSteps.LAST_STEP), keeping everything else.
+func skip_to_step(step: int) -> void:
+	GameManager.set_tutorial_step(clampi(step, 0, TutorialSteps.LAST_STEP))
+	GameManager.save_game()
+	GameManager.emit_event(&"tutorial_changed")
+	GameManager.toast("Tutorial at goal %d." % (GameManager.get_tutorial_step() + 1))
+	_refresh_status()
+
+
+func _on_reset_tips() -> void:
+	GameManager.save_data.tips_seen.clear()
+	GameManager.save_data.tips_enabled = true
+	GameManager.save_game()
+	GameManager.toast("All tips will show again.")
 
 
 func _on_add_tokens() -> void:

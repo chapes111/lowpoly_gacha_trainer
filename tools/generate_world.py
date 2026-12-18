@@ -504,6 +504,10 @@ def build():
     s.slot_res = s.ext_resource("Script", "res://scripts/world/model_slot.gd")
     r_party = s.ext_resource("PackedScene", "res://scenes/ui/party_ui.tscn")
     r_merchant = s.ext_resource("PackedScene", "res://scenes/interactables/merchant.tscn")
+    r_onboarding = s.ext_resource("PackedScene", "res://scenes/ui/onboarding.tscn")
+    r_start = s.ext_resource("PackedScene", "res://scenes/ui/start_menu.tscn")
+    r_settings = s.ext_resource("PackedScene", "res://scenes/ui/settings_panel.tscn")
+    r_controls = s.ext_resource("PackedScene", "res://scenes/ui/controls_panel.tscn")
     rng = random.Random(11)
 
     # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
@@ -657,6 +661,11 @@ def build():
     s.node("BattleUI", None, ".", None, instance=r_battle)
     s.node("DebugPanel", None, ".", None, instance=r_debug)
     s.node("PartyUI", None, ".", None, instance=r_party)
+    s.node("Onboarding", None, ".", None, instance=r_onboarding)
+    # Start/pause menu, then its panels (later siblings get Esc first, so a panel closes before the menu).
+    s.node("StartMenu", None, ".", None, instance=r_start)
+    s.node("SettingsPanel", None, ".", None, instance=r_settings)
+    s.node("ControlsPanel", None, ".", None, instance=r_controls)
     return s.render()
 
 

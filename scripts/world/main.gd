@@ -24,7 +24,7 @@ func _ready() -> void:
 	_player.spawn_position = _spawn.global_position
 	_player.respawn()
 	_player.prompt_changed.connect(_hud.set_prompt)
-	GameManager.toast("Welcome, trainer! Try the tavern slots and the summoning shrine.")
+	# The welcome toast comes from StartMenu once the boot menu closes (and not during the tutorial).
 	print("Slot machine theoretical RTP: %.1f%%" % (SlotMachineLogic.theoretical_rtp() * 100.0))
 
 

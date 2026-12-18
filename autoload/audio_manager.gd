@@ -6,6 +6,9 @@ extends Node
 ## - Optional music loop: assets/audio/music/village.ogg (not shipped yet).
 ## - Volume and mute live in user://settings.cfg (ConfigFile), not in the save game. M toggles mute.
 
+## Volume or mute changed (any writer: M key, F1 panel, Settings panel). Open panels re-read.
+signal settings_changed
+
 const SFX_DIR: String = "res://assets/audio/sfx/"
 const MUSIC_PATH: String = "res://assets/audio/music/village.ogg"
 const BUS_SFX: StringName = &"SFX"
@@ -117,6 +120,7 @@ func set_muted(muted: bool) -> void:
 	_muted = muted
 	AudioServer.set_bus_mute(0, muted)
 	save_settings()
+	settings_changed.emit()
 
 
 func toggle_mute() -> void:
@@ -132,6 +136,25 @@ func set_volume(bus: StringName, linear: float) -> void:
 	_volumes[bus] = clampf(linear, 0.0, 1.0)
 	_apply_volume(bus)
 	save_settings()
+	settings_changed.emit()
+
+
+# --- Music ----------------------------------------------------------------------
+
+## True when a music track ships with the game (the Settings panel shows a Music slider only then).
+func has_music() -> bool:
+	return ResourceLoader.exists(MUSIC_PATH)
+
+
+## Starts the music loop if there is one and it is not playing (called from a user click, which is
+## what lets a browser start audio). No track: nothing happens.
+func ensure_music() -> void:
+	if _music.playing:
+		return
+	if _music.stream == null:
+		_start_music()
+	elif not _music.playing:
+		_music.play()
 
 
 func load_settings() -> void:

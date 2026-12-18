@@ -29,8 +29,10 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
 | E / F | Interact (slot machines, shrine, merchant) |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
-| Esc | Free the mouse, or close an open menu (opening any menu also frees it) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| Esc | Free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
+| H | Controls: the full key list (ignored while another menu is open) |
+| M | Mute / unmute |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -46,6 +48,18 @@ exports and publishes it. The workflow pins `barichello/godot-ci:4.7.2`; change 
 
 Web notes: saves persist in the browser (per site). Click the canvas first so it gets keyboard and pointer lock.
 Esc releases the pointer; click the game to lock it again. The game also autosaves when the tab loses focus.
+
+## First start and the tutorial
+The game opens on a start menu: Continue (only when a save exists), New Game (asks before erasing a save,
+then restarts the world), Settings (Volume, Mute, Reduced effects, Skip summon cinematics, Replay tutorial;
+the same values the F1 panel shows) and Controls. The first click is also what lets the browser play sound.
+
+A new game starts a short tutorial: a goal panel under the token count (with Skip tutorial) and a gold beam
+over the next place to go (a flat ring under Reduced effects). The goals are: move, visit the shrine, summon
+once, walk into Goldmeadow Grass, win or catch in a battle, visit the merchant. Finishing pays a one-time
+bonus (`Economy.TUTORIAL_REWARD`, once per save even after a replay). One-time hint cards explain the battle
+menu, the pity bar, fainting, level-ups, duplicates and rare summons. Saves from before the tutorial existed
+load with it finished and with no hints.
 
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
@@ -82,7 +96,7 @@ res://
 │   ├── interactables/gacha_shrine.tscn
 │   ├── interactables/merchant.tscn
 │   ├── world/tall_grass_zone.tscn
-│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,shop_ui,debug_panel}.tscn
+│   └── ui/{hud,slot_machine_ui,gacha_ui,battle_ui,party_ui,shop_ui,debug_panel,onboarding,start_menu,settings_panel,controls_panel}.tscn
 ├── scripts/
 │   ├── data/creature_db.gd        # scans resources/ for creatures + moves
 │   ├── data/economy.gd            # Economy: pull cost, rewards, bonuses, starter kit, economy report
@@ -92,12 +106,14 @@ res://
 │   ├── casino/{slot_machine_logic,slot_machine_ui,slot_machine_station,slot_reels_3d,slot_symbols}.gd
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
 │   ├── shop/{merchant,shop_ui}.gd
+│   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
 │   ├── battle/{battle_state,battle_ui,tall_grass_zone}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
+│   ├── ui/{start_menu,settings_panel,controls_panel}.gd
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
-└── tools/{generate_content.py,generate_world.py,serve_web.py}   # regenerate .tres / main.tscn, serve web build
+└── tools/{generate_content.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
 ```
 
 ## Scene trees
@@ -123,8 +139,12 @@ Main (Node3D, main.gd)
 │   └── WildTree*, Rock*, Decor*, DeadTree*
 ├── TeleportPoints              # Marker3Ds Town/Goldmeadow/Whisperwood/Thornreach (F1 teleports)
 ├── Player                      # instance of player.tscn
-├── HUD (CanvasLayer)           # layer 5
-└── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
+├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel)
+├── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
+├── DebugPanel, PartyUI
+├── Onboarding (Node)           # tutorial: listens to GameManager.game_event; GoalMarker + TipLayer (layer 25)
+├── StartMenu (CanvasLayer)     # layer 30: boot menu and Esc pause menu
+└── SettingsPanel, ControlsPanel  # layer 31
 
 Player (CharacterBody3D, player_controller.gd)       layer 2 "player", mask 1
 ├── CollisionShape3D (Capsule)
@@ -157,6 +177,14 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `get_storage()` (the rest),
   `swap_roster(a, b)` / `move_roster_to_front(i)` (reorder and save), `save_game / load_game`
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
+  `game_event(id, data)` is a decoupled event signal (moved, shrine_opened, pull_done, grass_entered,
+  battle_started, battle_won, creature_caught, creature_fainted, level_up, shop_opened, slots_opened);
+  gameplay code only emits it.
+- **Onboarding** (`Onboarding`, `TutorialSteps`): the step lives in `SaveData.tutorial_step` (old saves load as
+  done). `pull_done` is sent when the pull is committed; during a summon cinematic the tutorial still advances
+  and saves at once but holds its chime, tracker update and cards until the cinematic ends. If a replayed
+  tutorial reaches the summon goal short of tokens, the shrine lends the difference once per save; after that
+  the goal is passed instead, so no step can stall.
 - **Slots**: weights 32/24/18/13/8/5, triple payouts x8/14/28/55/130/350, pair on reels 1-2 pays x0.5.
   Theoretical return is about 93% (the game prints the exact RTP at startup). Bets 10/20/50/100.
   The reels are 3D drums with 3D symbols (`SlotSymbols`, text labels as fallback), a lever, a marquee and a

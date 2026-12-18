@@ -5,6 +5,11 @@ extends Interactable
 @onready var _ui: ShopUI = $ShopUI
 
 
+func _ready() -> void:
+	super._ready()
+	add_to_group(&"merchant")
+
+
 func _on_interact(_player: PlayerController) -> void:
 	_ui.open()
 

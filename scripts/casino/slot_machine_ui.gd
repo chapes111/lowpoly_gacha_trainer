@@ -157,6 +157,7 @@ func _on_opened() -> void:
 		_reels_3d.set_active(true)
 	_message_label.text = "Pull the lever!"
 	_refresh_tokens(GameManager.get_tokens())
+	GameManager.emit_event(&"slots_opened")
 
 
 func _change_bet(direction: int) -> void:
