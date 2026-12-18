@@ -11,6 +11,13 @@ extends Resource
 @export var step_distance: float = 2.5
 ## Text for signs, banners and toasts, e.g. "Lv 8-14".
 @export var suggested_level: String = ""
+@export_group("World combat")
+## True: real-time combat with wild mobs roaming the grass (MobSpawner); no turn-based encounter rolls.
+@export var world_combat: bool = false
+## Mobs alive at once (species and levels come from `entries`).
+@export var spawn_max_alive: int = 6
+## Seconds before a killed or caught mob's slot spawns a new one.
+@export var spawn_respawn_delay: float = 20.0
 
 
 ## Lowest min_level and highest max_level over all entries.

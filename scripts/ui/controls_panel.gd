@@ -13,12 +13,15 @@ const CONTROLS: Array[Array] = [
 	["P", "Party"],
 	["M", "Mute"],
 	["H", "Controls"],
-	["Esc", "Menu"],
+	["Tab / Shift+Tab", "Next / previous target"],
+	["1-6", "Your creature's abilities (in combat)"],
+	["T", "Throw an orb at the target (again to cancel)"],
+	["Esc", "Clear target / Menu"],
 	["F1", "Debug panel"],
 ]
 
 ## Short form for the HUD's bottom hint line.
-const HINT_KEYS: Array[String] = ["WASD", "Space", "Hold right mouse", "E", "P", "H", "Esc"]
+const HINT_KEYS: Array[String] = ["WASD", "Space", "Hold right mouse", "E", "P", "H", "Tab / Shift+Tab", "Esc"]
 
 
 static func hint_text() -> String:

@@ -5,6 +5,10 @@ extends CharacterBody3D
 
 ## Emitted when the nearest interactable changes. Empty string = nothing in range.
 signal prompt_changed(text: String)
+## Emitted after respawn() (spawn, falling out of the world, whiteout): followers snap back.
+signal respawned
+## Emitted after teleport() (debug teleports): followers snap back.
+signal teleported
 
 @export var walk_speed: float = 6.0
 @export var acceleration: float = 45.0
@@ -14,6 +18,9 @@ signal prompt_changed(text: String)
 
 ## Set by Main at startup; used by respawn().
 var spawn_position: Vector3 = Vector3(0.0, 1.0, 10.0)
+## False while world combat has handed control to the lead creature: the trainer stands still and
+## ignores move, jump and interact keys (the camera still orbits).
+var controls_enabled: bool = true
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _nearby: Array[Interactable] = []
@@ -34,7 +41,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameManager.is_input_locked:
+	if GameManager.is_input_locked or not controls_enabled:
 		return
 	if event.is_action_pressed(&"interact") and _current != null:
 		_current.interact(self)
@@ -44,11 +51,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var locked: bool = GameManager.is_input_locked
 
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
-
 	var input_dir: Vector2 = Vector2.ZERO
-	if not locked:
+	if not locked and controls_enabled:
 		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		if GameManager.watch_moves and input_dir != Vector2.ZERO:
 			GameManager.watch_moves = false
@@ -56,13 +60,9 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"jump") and is_on_floor():
 			velocity.y = jump_velocity
 
-	var cam_basis := Basis(Vector3.UP, _camera_rig.yaw)
-	var move_dir: Vector3 = (cam_basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var target_velocity: Vector3 = move_dir * walk_speed
-	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
-
-	_update_facing(move_dir, delta)
+	var move_dir: Vector3 = Locomotion.move_dir(input_dir, _camera_rig.yaw)
+	Locomotion.accelerate(self, move_dir, walk_speed, acceleration, _gravity, delta)
+	Locomotion.face(_model_pivot, move_dir, _camera_rig.is_steering, _camera_rig.yaw, turn_speed, delta)
 	move_and_slide()
 	_update_animation()
 
@@ -74,6 +74,13 @@ func _physics_process(delta: float) -> void:
 func respawn() -> void:
 	global_position = spawn_position
 	velocity = Vector3.ZERO
+	respawned.emit()
+
+
+func teleport(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	teleported.emit()
 
 
 ## Finds the model's AnimationPlayer (Quaternius-style clip names: Idle, Run, Jump) and loops
@@ -106,18 +113,6 @@ func _play(clip: StringName) -> void:
 	_anim_state = clip
 	if _anim.has_animation(clip):
 		_anim.play(clip, 0.15)
-
-
-func _update_facing(move_dir: Vector3, delta: float) -> void:
-	var target_angle: float = _model_pivot.rotation.y
-	if _camera_rig.is_steering:
-		target_angle = _camera_rig.yaw
-	elif move_dir.length_squared() > 0.001:
-		# Model faces -Z at rotation 0.
-		target_angle = atan2(-move_dir.x, -move_dir.z)
-	_model_pivot.rotation.y = lerp_angle(
-		_model_pivot.rotation.y, target_angle, clampf(turn_speed * delta, 0.0, 1.0)
-	)
 
 
 func _on_sensor_area_entered(area: Area3D) -> void:

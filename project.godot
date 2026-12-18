@@ -27,6 +27,8 @@ window/stretch/aspect="expand"
 3d_physics/layer_2="player"
 3d_physics/layer_4="interactable"
 3d_physics/layer_5="encounter_zone"
+3d_physics/layer_6="creature"
+3d_physics/layer_7="mob"
 
 [rendering]
 

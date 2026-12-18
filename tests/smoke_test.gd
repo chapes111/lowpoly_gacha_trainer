@@ -26,6 +26,7 @@ func _ready() -> void:
 	GameManager.save_path = TEST_SAVE
 	StartMenu.show_on_boot = false  # scene tests start in the world; _test_onboarding drives the menu
 	Onboarding.enabled = false  # the tutorial would steer other tests; _test_onboarding turns it on
+	WorldCombat.enabled = false  # mobs would attack in scene tests that visit Goldmeadow; combat tests turn it on
 	AudioManager.settings_path = TEST_SETTINGS
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
@@ -41,6 +42,7 @@ func _run() -> void:
 	_test_slots()
 	_test_gacha()
 	_test_battles()
+	_test_combat_core()
 	_test_save_load()
 	await _test_models()
 	await _test_party()
@@ -50,6 +52,9 @@ func _run() -> void:
 	await _test_reels()
 	await _test_summon_cinematic()
 	await _test_onboarding()
+	await _test_mobs()
+	await _test_world_combat()
+	await _test_world_tutorial()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -2395,13 +2400,11 @@ func _test_onboarding_walkthrough() -> void:
 	GameManager.clear_inventory()
 	var wins: int = 0
 	for i: int in 6:
+		# Goldmeadow uses world combat: a real-time duel against the zone's own roll.
 		var starter := CreatureInstance.create(CreatureDB.get_creature(GameManager.STARTER_ID), 5)
-		var team: Array[CreatureInstance] = [starter]
-		var state := BattleState.new(team, patch.roll_wild())
-		_fight_to_end(state)
-		if state.phase == BattleState.Phase.WON:
+		if CombatSim.duel(starter, patch.roll_wild()).player_won:
 			wins += 1
-	_check(wins >= 1, "a Lv5 starter wins Goldmeadow battles without orbs (%d/6)" % wins)
+	_check(wins >= 1, "a Lv5 starter wins Goldmeadow real-time fights without orbs (%d/6)" % wins)
 	for c: CreatureInstance in GameManager.get_roster():
 		c.current_hp = 0
 	var tokens_pre_heal: int = GameManager.get_tokens()  # simulated wins above paid out tokens
@@ -2454,6 +2457,9 @@ func _test_onboarding_cinematic_hold() -> void:
 	ob._card_queue.clear()
 	ob.dismiss_card()
 	GameManager.save_data.tips_seen.erase("first_level_up")
+	# The pull's own tips (duplicate / rare) depend on the roll: mark them seen so only the test tip queues.
+	GameManager.save_data.tips_seen["first_duplicate"] = true
+	GameManager.save_data.tips_seen["first_rare_summon"] = true
 	var locks: int = GameManager._input_locks
 	var chimes: int = ob.chime_count
 	await _start_summon(gacha, 1)
@@ -2615,3 +2621,717 @@ func _test_start_menu() -> void:
 	StartMenu.reload_hook = Callable()
 	StartMenu.show_on_boot = false
 	_check(GameManager._input_locks == 0, "lock count is 0 after every menu closed")
+
+
+# --- World combat: math and timing --------------------------------------------
+
+const GOLD_SPECIES: Array[StringName] = [&"emberpup", &"leafkit", &"pebblepup", &"sparkmouse", &"splashling"]
+
+
+func _test_combat_core() -> void:
+	# Parity: the real-time base is calc_damage() scaled, with the same random draw.
+	var parity: bool = true
+	for a: StringName in GOLD_SPECIES:
+		for d: StringName in GOLD_SPECIES:
+			var att := _make(a, 5)
+			var def := _make(d, 5)
+			for move: MoveData in BattleState.moves_of(att):
+				seed(777)
+				var turn: int = BattleState.calc_damage(att, def, move)
+				seed(777)
+				var real: float = CombatMath.scaled_base(att, def, move, 1.0)
+				parity = parity and is_equal_approx(real, float(turn) * CombatConfig.HP_SCALE)
+	_check(parity, "CombatMath base equals calc_damage x HP_SCALE for every Goldmeadow pair and move")
+
+	# Hit and crit rates over a seeded sample.
+	seed(4242)
+	var att5 := _make(&"emberpup", 5)
+	var def5 := _make(&"pebblepup", 5)
+	var headbutt := CreatureDB.get_move(&"headbutt")
+	var hits: int = 0
+	var crits: int = 0
+	var n: int = 4000
+	for i: int in n:
+		var h := CombatMath.roll(att5, def5, headbutt, 1.0)
+		if h.hit:
+			hits += 1
+			if h.crit:
+				crits += 1
+	var hit_rate: float = float(hits) / float(n)
+	var crit_rate: float = float(crits) / float(maxi(hits, 1))
+	_check(absf(hit_rate - headbutt.accuracy) < 0.02, "hit rate %.3f matches accuracy %.2f" % [hit_rate, headbutt.accuracy])
+	_check(absf(crit_rate - CombatConfig.CRIT_CHANCE) < 0.01, "crit rate %.3f is about 5%%" % crit_rate)
+	seed(9)
+	var normal_max: float = 0.0
+	for i: int in 200:
+		normal_max = maxf(normal_max, CombatMath.scaled_base(att5, def5, CombatMath.auto_move(), 1.0))
+	_check(CombatMath.auto_move().power == CombatConfig.AUTO_POWER and CombatMath.auto_move().accuracy == 1.0
+		and normal_max > 0.0, "auto-attack is a Normal power-%d swing that never misses" % CombatConfig.AUTO_POWER)
+
+	# Derived ability stats.
+	var derived := func(id: StringName) -> Array:
+		var mv := CreatureDB.get_move(id)
+		return [CombatMath.cooldown(mv), CombatMath.cast_time(mv), CombatMath.focus_cost(mv)]
+	_check(derived.call(&"tackle") == [0.0, 0.0, 10.0] and derived.call(&"ember") == [4.5, 0.0, 11.25]
+		and derived.call(&"headbutt") == [6.0, 0.0, 15.0] and derived.call(&"aqua_jet") == [6.5, 1.5, 16.25]
+		and derived.call(&"inferno") == [9.0, 2.5, 22.5], "ability cooldown/cast/focus derive from power")
+	var custom := MoveData.new()
+	custom.power = 90
+	custom.cooldown = 1.0
+	custom.cast_time = 0.0
+	custom.focus_cost = 5.0
+	_check(CombatMath.cooldown(custom) == 1.0 and CombatMath.cast_time(custom) == 0.0 and CombatMath.focus_cost(custom) == 5.0
+		and CombatMath.ability_range(custom, att5) == 3.5, "explicit MoveData fields override the derivation; range defaults to melee 3.5 m")
+	_check(CombatMath.level_color(-6) != CombatMath.level_color(-3) and CombatMath.level_color(0) != CombatMath.level_color(4)
+		and CombatMath.level_color(-3) != CombatMath.level_color(0), "level colours: gray / green / yellow / red")
+
+	# Timing by stepping fake deltas.
+	var unit := CombatUnit.create(_make(&"emberpup", 5), CombatConfig.PLAYER_DAMAGE_SCALE)
+	var ember: int = 1
+	_check(unit.moves.size() == 2 and unit.moves[ember].id == &"ember", "a unit's hotbar holds the species moves in order")
+	_check(unit.can_use(ember) == CombatUnit.Use.OK and unit.begin(ember), "ember fires instantly")
+	_check(unit.can_use(0) == CombatUnit.Use.GCD and is_equal_approx(unit.focus, CombatConfig.FOCUS_MAX - 11.25), "GCD blocks the next ability; focus spent")
+	_step(unit, 1.4, true)
+	var gcd_still: bool = unit.can_use(0) == CombatUnit.Use.GCD
+	_step(unit, 0.2, true)
+	_check(gcd_still and unit.can_use(0) == CombatUnit.Use.OK, "GCD lasts 1.5 s")
+	_check(unit.can_use(ember) == CombatUnit.Use.COOLDOWN, "ember is on cooldown after the GCD")
+	_step(unit, 2.8, true)  # 4.4 s since ember
+	var cd_still: bool = unit.can_use(ember) == CombatUnit.Use.COOLDOWN
+	_step(unit, 0.2, true)
+	_check(cd_still and unit.can_use(ember) == CombatUnit.Use.OK, "ember's cooldown ends at 4.5 s")
+
+	var caster := CombatUnit.create(_make(&"reefclaw", 8), CombatConfig.PLAYER_DAMAGE_SCALE)
+	var jet: int = 1  # aqua_jet: power 65 -> 1.5 s cast
+	var focus0: float = caster.focus
+	_check(not caster.begin(jet) and caster.is_casting() and caster.focus == focus0, "a 1.5 s cast starts; focus is spent only when it lands")
+	var landed: int = -1
+	var t: float = 0.0
+	while landed < 0 and t < 3.0:
+		t += 0.1
+		landed = caster.tick(0.1, true)
+	_check(landed == jet and absf(t - 1.5) < 0.11 and is_equal_approx(caster.focus, minf(100.0, focus0 + 5.0 * t) - 16.25),
+		"the cast completes at 1.5 s and then spends its focus (%.1f s)" % t)
+	_step(caster, 7.0, true)
+	caster.begin(jet)
+	_step(caster, 0.5, true)
+	var focus_mid: float = caster.focus
+	caster.cancel_cast()
+	_check(not caster.is_casting() and caster.can_use(jet) != CombatUnit.Use.COOLDOWN and caster.focus == focus_mid,
+		"a cancelled cast costs no focus and starts no cooldown")
+	caster.focus = 0.0
+	_step(caster, 1.0, false)
+	var out_regen: float = caster.focus
+	_step(caster, 1.0, true)
+	_check(is_equal_approx(out_regen, 10.0) and is_equal_approx(caster.focus, 15.0), "focus regen: 10/s out of combat, 5/s in combat")
+	_check(caster.take_swing() and not caster.take_swing(), "auto-attack swing is ready, then waits")
+	_step(caster, 1.9, true)
+	var swing_wait: bool = not caster.take_swing()
+	_step(caster, 0.2, true)
+	_check(swing_wait and caster.take_swing(), "auto-attack swings every 2 s")
+
+	# HP: regen accumulates in scaled units, write-back, level-up refresh.
+	var hurt := CombatUnit.create(_make(&"emberpup", 5), CombatConfig.PLAYER_DAMAGE_SCALE)
+	hurt.take_damage(hurt.max_hp * 0.5)
+	var hp0: float = hurt.hp
+	for i: int in 60:
+		hurt.heal(hurt.max_hp * CombatConfig.HP_REGEN_PER_SEC / 60.0)  # 1 s of regen in 60 frames
+	_check(is_equal_approx(hurt.hp - hp0, hurt.max_hp * CombatConfig.HP_REGEN_PER_SEC),
+		"HP regen accumulates exactly in scaled units (%.2f per second)" % (hurt.hp - hp0))
+	_check(hurt.inst.current_hp == ceili(hurt.hp / CombatConfig.HP_SCALE), "combat HP writes back to the saved creature (ceil)")
+	var max0: float = hurt.max_hp
+	var hp_before: float = hurt.hp
+	var gained: int = hurt.inst.add_xp(Leveling.xp_to_next(hurt.inst.level))
+	hurt.refresh_max_hp()
+	_check(gained == 1 and hurt.max_hp > max0 and is_equal_approx(hurt.hp, hp_before + (hurt.max_hp - max0))
+		and is_equal_approx(hurt.max_hp, float(hurt.inst.get_max_hp()) * CombatConfig.HP_SCALE),
+		"a mid-fight level-up refreshes scaled max HP and adds the gain")
+	hurt.take_damage(1e9)
+	_check(hurt.is_dead() and hurt.inst.current_hp == 0 and hurt.inst.is_fainted(), "a dead unit leaves its creature fainted")
+
+	# Time-to-kill bands for same-level fights, and a seeded win.
+	seed(2024)
+	var times: Array[float] = []
+	var losses: Array[float] = []
+	var wins: int = 0
+	for d: StringName in GOLD_SPECIES:
+		for i: int in 60:
+			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5))
+			if o.player_won:
+				wins += 1
+				times.append(o.seconds)
+				losses.append(o.hp_lost / o.seconds * 10.0)
+	times.sort()
+	losses.sort()
+	var med_t: float = times[times.size() / 2] if not times.is_empty() else 0.0
+	var med_l: float = losses[losses.size() / 2] if not losses.is_empty() else 0.0
+	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill %.1f s (12-20)" % med_t)
+	_check(med_l >= 0.15 and med_l <= 0.25, "same-level median damage taken %.0f%% of max HP per 10 s (15-25%%)" % (med_l * 100.0))
+	_check(wins >= 1, "a Lv5 starter wins seeded real-time fights (%d/300)" % wins)
+
+
+func _step(unit: CombatUnit, seconds: float, in_combat: bool) -> void:
+	var t: float = 0.0
+	while t < seconds - 0.0001:
+		unit.tick(0.05, in_combat)
+		t += 0.05
+
+
+# --- World combat: wild mobs ----------------------------------------------------
+
+func _test_mobs() -> void:
+	_fresh_game(500)
+	var main: Node3D = await _spawn_main()
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var other := main.get_node("WildZone/MobSpawner_whisperwood") as MobSpawner
+	WildMob.aggro_enabled = true  # WorldCombat is off in this test; mobs aggro on a dummy target
+	_check(CreatureDB.get_zone(&"goldmeadow_grass").world_combat and not CreatureDB.get_zone(&"whisperwood").world_combat,
+		"Goldmeadow uses world combat; Whisperwood stays turn-based")
+	await _seconds(2.2)
+	_check(spawner.alive_count() == 6 and other.mobs.is_empty() and MobSpawner.live_total(get_tree()) <= CombatConfig.MAX_MOBS,
+		"Goldmeadow keeps 6 mobs alive (cap %d), turn-based zones spawn none" % CombatConfig.MAX_MOBS)
+	var gold_ids: Array = CreatureDB.get_zone(&"goldmeadow_grass").entries.map(func(e: WildEntry) -> StringName: return e.species.id)
+	var in_grass: bool = true
+	for mob: WildMob in spawner.mobs:
+		in_grass = in_grass and gold_ids.has(mob.get_instance().data.id) and mob.region.has_point(Vector3(mob.home.x, mob.region.position.y + 0.1, mob.home.z))
+	_check(in_grass, "mobs are Goldmeadow species spawned inside the grass patches")
+	# Rough desktop cost of the world with 6 live mobs (physics frame time, headless).
+	var phys_ms: float = 0.0
+	for i: int in 60:
+		await get_tree().physics_frame
+		phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	phys_ms /= 60.0
+	print("  World physics with 6 mobs: %.2f ms per physics frame" % phys_ms)
+	_check(phys_ms < 8.0, "6 live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % phys_ms)
+
+	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
+	var mob: WildMob = spawner.mobs[0]
+	for m: WildMob in spawner.mobs:
+		if m != mob:
+			spawner.release(m)
+	spawner.set_physics_process(false)  # no respawns during the checks below
+	var home := Vector3(45.0, 0.5, -13.0)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), home, spawner._patches[0], 0.0)
+	var dummy := Node3D.new()
+	dummy.name = "MobTargetDummy"
+	main.add_child(dummy)
+	dummy.global_position = home + Vector3(0.0, 0.0, 10.0)
+	dummy.add_to_group(&"mob_target")
+	await _seconds(0.4)
+	var ignored: bool = mob.state == WildMob.State.IDLE or mob.state == WildMob.State.WANDER
+	mob.global_position = home
+	dummy.global_position = home + Vector3(0.0, 0.0, 8.9)
+	await _seconds(0.3)
+	_check(ignored and mob.is_engaged() and mob.target == dummy, "aggro at 8.9 m, not at 10 m")
+
+	# Leash: beyond 30 m from home the mob evades, runs home and heals fully.
+	mob.unit.take_damage(mob.unit.max_hp * 0.5)
+	var evade_seen: Array[bool] = [false, false]
+	mob.evade_started.connect(func(_m: WildMob) -> void: evade_seen[0] = true)
+	mob.evaded.connect(func(_m: WildMob) -> void: evade_seen[1] = true)
+	mob.global_position = home + Vector3(0.0, 0.0, 30.5)
+	dummy.global_position = home + Vector3(0.0, 0.0, 33.0)
+	await _seconds(0.3)
+	var evading: bool = mob.state == WildMob.State.EVADE and not mob.take_hit(10.0, dummy)
+	var limit: int = Time.get_ticks_msec() + 8000
+	while mob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit:
+		await _frames(2)
+	_check(evading and evade_seen[0], "past the 30 m leash the mob evades and cannot be hit")
+	_check(evade_seen[1] and mob.state == WildMob.State.IDLE and is_equal_approx(mob.unit.hp, mob.unit.max_hp)
+		and WildMob._flat_dist(mob.global_position, home) < 1.0, "evade ends at home with full HP")
+
+	# Village safe zone: chasing a target into the village makes the mob evade; nothing aggroes inside it.
+	dummy.global_position = mob.global_position + Vector3(0.0, 0.0, 5.0)
+	await _seconds(0.3)
+	var chased: bool = mob.is_engaged()
+	evade_seen[0] = false
+	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 1.0, 0.5, -13.0)
+	await _seconds(0.3)
+	_check(chased and evade_seen[0] and not mob.is_engaged(), "a mob evades when its target crosses into the village")
+	while mob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit + 8000:
+		await _frames(2)
+	var town_mob: WildMob = spawner.mobs[1]
+	town_mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0),
+		AABB(), 0.0)
+	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 3.0, 0.5, 0.0)
+	await _seconds(0.3)
+	_check(not town_mob.is_engaged(), "no aggro inside the village")
+	spawner.release(town_mob)
+
+	# Pause: a menu's input lock freezes mobs.
+	dummy.global_position = mob.global_position + Vector3(0.0, 0.0, 6.0)
+	await _seconds(0.2)
+	GameManager.push_ui_lock()
+	await _frames(2)
+	var frozen_at: Vector3 = mob.global_position
+	var frozen_state: WildMob.State = mob.state
+	await _seconds(0.4)
+	_check(mob.global_position.is_equal_approx(frozen_at) and mob.state == frozen_state, "mobs freeze while a menu holds the input lock")
+	GameManager.pop_ui_lock()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "lock count back to 0")
+	dummy.remove_from_group(&"mob_target")
+	mob.force_evade()
+
+	# Death, corpse, respawn after the delay (stepped).
+	var died: Array[bool] = [false]
+	mob.died.connect(func(_m: WildMob) -> void: died[0] = true)
+	mob.state = WildMob.State.IDLE
+	_check(mob.take_hit(1e9, null) and died[0] and mob.state == WildMob.State.DEAD and not mob.is_hostile_target(), "a killed mob dies")
+	_check(is_equal_approx(spawner._respawn[0], spawner.zone.spawn_respawn_delay) and spawner.zone.spawn_respawn_delay == 20.0, "its slot respawns after 20 s")
+	await _seconds(CombatConfig.MOB_CORPSE_SECONDS + 0.3)
+	_check(mob.state == WildMob.State.POOLED and not mob.visible, "the corpse returns to the pool after 3 s")
+	spawner._physics_process(19.0)
+	var waited: bool = mob.state == WildMob.State.POOLED
+	spawner._physics_process(1.1)
+	_check(waited and mob.is_alive(), "the slot respawns once 20 s have passed")
+
+	# Pool: 20 spawn/kill cycles leave no extra or orphaned nodes.
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	await _frames(3)
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i: int in 20:
+		var m := spawner.spawn_at(home + Vector3(float(i % 5), 0.0, 0.0))
+		if i % 2 == 0:
+			m.take_hit(1e9, null)
+			m.remove()
+		spawner.release(m)
+		spawner._respawn.fill(0.0)
+	await _frames(4)
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var one_model_each: bool = true
+	for m: WildMob in spawner.mobs:
+		one_model_each = one_model_each and m.get_node("ModelPivot").get_child_count() <= 2  # placeholder + model
+	_check(orphans_after <= orphans_before and spawner.mobs.size() == 6 and spawner.get_child_count() == 6 and one_model_each,
+		"20 spawn/kill cycles reuse the 6 pooled mobs: no orphans (%d -> %d), one model each" % [orphans_before, orphans_after])
+	spawner.set_physics_process(true)
+	dummy.queue_free()
+	main.queue_free()
+	await _frames(2)
+
+
+# --- World combat: possession, targeting, rewards, defeat ------------------------
+
+func _tab(shift: bool = false) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_TAB
+	ev.physical_keycode = KEY_TAB
+	ev.shift_pressed = shift
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(1)
+	var up := ev.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(1)
+
+
+func _place_mob(spawner: MobSpawner, slot: int, species: StringName, level: int, pos: Vector3) -> WildMob:
+	var mob: WildMob = spawner.mobs[slot]
+	spawner.release(mob)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, spawner._patches[0], 0.0)
+	return mob
+
+
+func _test_world_combat() -> void:
+	WorldCombat.enabled = true
+	_fresh_game(100)
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var player := main.get_node("Player") as PlayerController
+	var rig := player.get_node("CameraRig") as CameraRig
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var menu := main.get_node("StartMenu") as StartMenu
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var avatar := wc.avatar
+	var events: Array[StringName] = []
+	var record := func(id: StringName, _data: Dictionary) -> void: events.append(id)
+	GameManager.game_event.connect(record)
+	var notices: Array[String] = []
+	wc.notice.connect(func(t: String) -> void: notices.append(t))
+	await _frames(3)
+
+	# Avatar: follows the trainer, mirrors its visibility, snaps back on respawn and teleport.
+	_check(avatar.visible and avatar.creature == GameManager.get_party()[0] and avatar.is_in_group(&"mob_target")
+		and wc.state == WorldCombat.State.EXPLORING and rig.get_follow_target() == player and rig.top_level,
+		"the lead creature walks beside the trainer; the camera follows the trainer")
+	player.visible = false
+	await _frames(2)
+	var hidden: bool = not avatar.visible
+	player.visible = true
+	await _frames(2)
+	_check(hidden and avatar.visible, "the creature hides with the trainer (summon cinematic)")
+	avatar.global_position = Vector3(90.0, 0.5, 0.0)
+	player.respawn()
+	var snapped_respawn: bool = avatar.global_position.distance_to(player.global_position) < 3.0
+	dbg.teleport("Goldmeadow")
+	_check(snapped_respawn and avatar.global_position.distance_to(player.global_position) < 3.0, "the creature snaps to the trainer on respawn and teleport")
+
+	# Tutorial: mobs hit softer while it is active.
+	await _frames(1)
+	var soft: bool = is_equal_approx(WildMob.damage_mult, CombatConfig.TUTORIAL_MOB_DAMAGE)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	await _frames(1)
+	_check(soft and is_equal_approx(WildMob.damage_mult, 1.0), "mob damage x0.7 during the tutorial, x1 after")
+
+	# Controlled mob layout in front of the camera (yaw 0 looks down -Z). No aggro while targeting.
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	WildMob.aggro_enabled = false
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	rig.rotation.y = 0.0
+	await _frames(2)
+	var a := _place_mob(spawner, 0, &"leafkit", 5, Vector3(45.0, 0.5, -7.0))     # ahead, 9 m
+	var c := _place_mob(spawner, 1, &"pebblepup", 5, Vector3(45.0, 0.5, -18.0))  # ahead, 20 m
+	var b := _place_mob(spawner, 2, &"sparkmouse", 5, Vector3(51.0, 0.5, -10.0)) # off to the side
+	var behind := _place_mob(spawner, 3, &"splashling", 5, Vector3(45.0, 0.5, 12.0))
+	var far := _place_mob(spawner, 4, &"emberpup", 5, Vector3(45.0, 0.5, -40.0))
+	var cands := wc.target_candidates()
+	_check(cands == [a, c, b] and not cands.has(behind) and not cands.has(far), "Tab candidates: in front, within 40 m, by angle then distance")
+	await _tab()
+	var first: WildMob = wc.target
+	await _tab()
+	var second: WildMob = wc.target
+	await _tab()
+	var third: WildMob = wc.target
+	await _tab()
+	var wrapped: WildMob = wc.target
+	await _tab(true)
+	_check(first == a and second == c and third == b and wrapped == a and wc.target == b, "Tab cycles a, c, b and wraps; Shift+Tab goes back")
+
+	# Tab with a focused Button still targets and leaves GUI focus alone.
+	var layer := CanvasLayer.new()
+	main.add_child(layer)
+	var focus_btn := Button.new()
+	focus_btn.text = "focus"
+	focus_btn.focus_mode = Control.FOCUS_ALL
+	var other_btn := Button.new()
+	other_btn.focus_mode = Control.FOCUS_ALL
+	layer.add_child(focus_btn)
+	layer.add_child(other_btn)
+	await _frames(1)
+	focus_btn.grab_focus()
+	await _tab()
+	_check(wc.target == a and get_viewport().gui_get_focus_owner() == focus_btn, "Tab targets even with a Button focused, and focus does not move")
+	focus_btn.release_focus()
+	layer.queue_free()
+
+	# Esc clears the target first; with no target Esc opens the pause menu.
+	await _tap_key(KEY_ESCAPE)
+	var cleared: bool = wc.target == null and not menu.is_open
+	await _tap_key(KEY_ESCAPE)
+	_check(cleared and menu.is_open and menu.mode == StartMenu.Mode.PAUSE, "Esc clears the target, then a second Esc opens the pause menu")
+	menu.resume_button.pressed.emit()
+	await _frames(1)
+
+	# Village: no engaging inside it.
+	wc.set_target(a)
+	player.teleport(Vector3(10.0, 0.5, 10.0))
+	await _frames(2)
+	_check(not wc.use_ability(0) and wc.state == WorldCombat.State.EXPLORING and notices.has("You can't fight in the village."),
+		"abilities can't start a fight inside the village")
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+
+	# Possession: an ability key on a target hands control and camera to the creature.
+	wc.set_target(a)
+	var started: bool = wc.use_ability(0)
+	_check(not started and wc.state == WorldCombat.State.POSSESSED and not player.controls_enabled
+		and avatar.mode == CreatureAvatar.Mode.CONTROLLED and rig.get_follow_target() == avatar and notices.has("Out of range"),
+		"an ability on a far target possesses the creature (out of range, no hit yet)")
+	await _seconds(CombatConfig.CAMERA_BLEND + 0.1)
+	_check(not rig.is_blending() and rig.global_position.distance_to(avatar.global_position + Vector3.UP * CameraRig.FOLLOW_HEIGHT) < 0.3,
+		"the camera blends onto the creature in 0.4 s")
+	_check(GameManager._input_locks == 0, "possession never takes the input lock")
+
+	# First hit starts combat; killing the only mob ends it and pays out.
+	avatar.global_position = a.global_position + Vector3(0.0, 0.0, 1.5)
+	await _frames(2)
+	var tokens0: int = GameManager.get_tokens()
+	var xp0: int = wc.unit.inst.xp + wc.unit.inst.level * 100000
+	a.unit.take_damage(a.unit.max_hp - 1.0)
+	await _seconds(0.1)
+	_check(wc.in_combat and events.has(&"battle_started"), "the first hit starts combat (battle_started)")
+	var limit: int = Time.get_ticks_msec() + 6000
+	while a.is_alive() and Time.get_ticks_msec() < limit:
+		await _frames(2)
+	await _frames(2)
+	_check(not a.is_alive() and events.has(&"battle_won") and GameManager.get_tokens() > tokens0
+		and wc.unit.inst.xp + wc.unit.inst.level * 100000 > xp0, "a kill pays tokens and XP through the shared reward path")
+	_check(wc.state == WorldCombat.State.EXPLORING and player.controls_enabled and rig.get_follow_target() == player and not wc.in_combat,
+		"with every engaged mob dead, control returns to the trainer")
+	_check(GameManager._input_locks == 0, "lock count still 0 after combat")
+
+	# Party swap: the lead faints, the next living member takes over.
+	GameManager.add_creature(CreatureDB.get_creature(&"leafkit"), 5)
+	await _frames(1)
+	var lead: CreatureInstance = GameManager.get_party()[0]
+	var reserve: CreatureInstance = GameManager.get_party()[1]
+	avatar.global_position = b.global_position + Vector3(0.0, 0.0, 1.5)
+	wc.set_target(b)
+	wc.begin_possession()
+	b.pull(avatar)
+	wc.unit.hp = 0.5
+	wc._on_mob_strike(b, CombatMath.auto_move())
+	_check(lead.is_fainted() and events.has(&"creature_fainted") and wc.unit.inst == reserve and avatar.creature == reserve
+		and wc.state == WorldCombat.State.POSSESSED, "a fainted lead swaps to the next living party member")
+
+	# Defeat: none left -> whiteout (tokens never below 0), team healed, trainer respawned, mobs evade.
+	GameManager.save_data.tokens = 5
+	var b_evaded: Array[bool] = [false]
+	b.evade_started.connect(func(_m: WildMob) -> void: b_evaded[0] = true)
+	wc.unit.hp = 0.5
+	wc._on_mob_strike(b, CombatMath.auto_move())
+	await _frames(2)
+	_check(GameManager.get_tokens() == 0 and GameManager.has_living_party_member() and lead.current_hp == lead.get_max_hp()
+		and player.global_position.distance_to(player.spawn_position) < 1.0 and wc.state == WorldCombat.State.EXPLORING
+		and b_evaded[0] and avatar.global_position.distance_to(player.global_position) < 3.0,
+		"defeat: lose up to the penalty (never below 0), team healed, trainer and creature respawn, mobs evade")
+
+	# HP regen out of combat: nothing before the 5 s delay, then 2% of max HP per second.
+	wc.unit.take_damage(wc.unit.max_hp * 0.5)
+	wc.since_combat = 0.0
+	var hp_a: float = wc.unit.hp
+	await _seconds(0.5)
+	var no_regen_yet: bool = is_equal_approx(wc.unit.hp, hp_a)
+	wc.since_combat = CombatConfig.HP_REGEN_DELAY
+	var hp_b: float = wc.unit.hp
+	await _seconds(1.0)
+	var gained: float = wc.unit.hp - hp_b
+	var expect: float = wc.unit.max_hp * CombatConfig.HP_REGEN_PER_SEC
+	_check(no_regen_yet and gained > expect * 0.8 and gained < expect * 1.3, "HP regen waits 5 s, then 2%%/s (%.1f of %.1f)" % [gained, expect])
+
+	# --- Stage (e): HUD, floating text, target ring, orb throw ---
+	var hud := main.get_node("CombatHUD") as CombatHUD
+	WildMob.aggro_enabled = false
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+	var orb_mob := _place_mob(spawner, 0, &"leafkit", 4, Vector3(45.0, 0.5, -4.0))
+	wc.set_target(orb_mob)
+	await _frames(2)
+	_check(hud.is_in_group(&"hud") and hud.root.visible and hud.target_frame.visible and hud.hotbar.visible
+		and wc.ring.visible and hud._target_name.text == orb_mob.get_instance().get_display_name(),
+		"targeting shows the target frame, hotbar and ring")
+	var slots_ok: bool = true
+	for i: int in CombatHUD.SLOTS:
+		slots_ok = slots_ok and hud._slots[i].visible == (i < wc.unit.moves.size())
+	_check(slots_ok and hud._slot_names[0].text == wc.unit.moves[0].display_name, "the hotbar lists the creature's moves")
+	_check(CombatMath.level_color(-6) != CombatMath.level_color(0) and CombatMath.level_color(0) != CombatMath.level_color(4),
+		"target level colours differ for gray / yellow / red")
+
+	# Floating text: a pool of 20, reused (no new nodes), crit pulse off with Reduced effects.
+	var text_nodes: int = wc.combat_text.get_child_count()
+	for i: int in 30:
+		wc.floating_text.emit(orb_mob.global_position, str(i), WorldCombat.Kind.DAMAGE_OUT, i == 29)
+	_check(wc.combat_text.get_child_count() == CombatConfig.TEXT_POOL and text_nodes == CombatConfig.TEXT_POOL
+		and wc.combat_text.active_count() == CombatConfig.TEXT_POOL, "30 floating texts reuse the 20-label pool")
+	FxSettings.set_reduced(true)
+	wc.floating_text.emit(orb_mob.global_position, "9", WorldCombat.Kind.DAMAGE_OUT, true)
+	var last: int = (wc.combat_text._next - 1 + CombatConfig.TEXT_POOL) % CombatConfig.TEXT_POOL
+	var no_pulse: bool = not wc.combat_text._crit[last]
+	FxSettings.set_reduced(false)
+	await _seconds(CombatText.LIFE + 0.1)
+	_check(no_pulse and wc.combat_text.active_count() == 0, "Reduced effects drops the crit pulse; texts fade out after 1 s")
+
+	# Orb: refused with no orbs and on an evading mob; T starts a 2.5 s cast.
+	GameManager.save_data.inventory.clear()
+	notices.clear()
+	_check(not wc.throw_orb() and notices.has("No orbs. Buy orbs from the merchant in town."), "no orbs: T says where to buy them")
+	GameManager.add_item(&"great_orb", 1)
+	GameManager.add_item(&"basic_orb", 2)
+	_check(WorldCombat.cheapest_orb().id == &"basic_orb", "T picks the cheapest owned orb")
+	orb_mob.force_evade()
+	_check(not wc.throw_orb() and notices.has("It's evading!"), "no orb throw at an evading mob")
+	orb_mob = _place_mob(spawner, 0, &"leafkit", 4, Vector3(45.0, 0.5, -4.0))
+	wc.set_target(orb_mob)
+	await _frames(1)
+
+	# Cancelled throws use no orb: moving, out of range, target dead, target evading.
+	var orbs0: int = GameManager.get_item_count(&"basic_orb")
+	_check(wc.throw_orb() and wc.state == WorldCombat.State.POSSESSED and wc.orb_item != null, "T starts the throw (possessing the creature)")
+	await _frames(2)
+	_check(hud.cast_bar.visible and hud._cast_label.text.contains("Basic"), "the cast bar shows the throw")
+	var t_cancel: bool = not wc.throw_orb() and wc.orb_item == null
+	wc.throw_orb()
+	avatar.input_dir = Vector2(1.0, 0.0)
+	wc._tick_orb(0.016)
+	var moved_cancel: bool = t_cancel and wc.orb_item == null
+	avatar.input_dir = Vector2.ZERO
+	wc.throw_orb()
+	orb_mob.global_position = avatar.global_position + Vector3(0.0, 0.0, -(CombatConfig.ORB_RANGE + 2.0))
+	wc._tick_orb(0.016)
+	var range_cancel: bool = wc.orb_item == null
+	orb_mob.global_position = avatar.global_position + Vector3(0.0, 0.0, -4.0)
+	wc.throw_orb()
+	orb_mob.force_evade()
+	wc._tick_orb(0.016)
+	var evade_cancel: bool = wc.orb_item == null
+	orb_mob = _place_mob(spawner, 0, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	wc.set_target(orb_mob)
+	wc.throw_orb()
+	orb_mob.take_hit(1e9, null)
+	wc._tick_orb(0.016)
+	var dead_cancel: bool = wc.orb_item == null
+	_check(moved_cancel and range_cancel and evade_cancel and dead_cancel and GameManager.get_item_count(&"basic_orb") == orbs0,
+		"T again, moving, range, evade and death cancel the throw without using an orb")
+
+	# Failure: one orb used, the mob stays and fights. Success: one orb used, creature added, mob gone.
+	var fail_mob := _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	wc.set_target(fail_mob)
+	seed(7)
+	var caught_species: StringName = fail_mob.get_instance().data.id
+	var outcomes: Array = []
+	wc.orb_result.connect(func(m: WildMob, ok: bool) -> void: outcomes.append([m, ok]))
+	fail_mob.unit.hp = fail_mob.unit.max_hp  # full HP: low catch chance
+	var basic_before: int = GameManager.get_item_count(&"basic_orb")
+	var tries: int = 0
+	while tries < 12 and (outcomes.is_empty() or outcomes[-1][1]):
+		outcomes.clear()
+		if not fail_mob.is_alive():
+			fail_mob = _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+			wc.set_target(fail_mob)
+		GameManager.add_item(&"basic_orb", 1)
+		basic_before = GameManager.get_item_count(&"basic_orb")
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+		tries += 1
+	_check(not outcomes.is_empty() and not outcomes[-1][1] and fail_mob.is_alive() and fail_mob.is_engaged()
+		and GameManager.get_item_count(&"basic_orb") == basic_before - 1, "a failed orb uses one orb and the mob keeps fighting")
+	var caught_seen: Array[bool] = [false]
+	var on_caught := func(id: StringName, _d: Dictionary) -> void:
+		if id == &"creature_caught":
+			caught_seen[0] = true
+	GameManager.game_event.connect(on_caught)
+	fail_mob.unit.hp = 1.0  # nearly fainted: high chance
+	outcomes.clear()
+	tries = 0
+	var roster0: int = GameManager.save_data.roster.size()
+	var owned0: CreatureInstance = GameManager.find_instance(caught_species)
+	var dupes0: int = owned0.duplicates if owned0 != null else -1
+	while tries < 12 and (outcomes.is_empty() or not outcomes[-1][1]):
+		outcomes.clear()
+		if not fail_mob.is_alive():
+			fail_mob = _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+			fail_mob.unit.hp = 1.0
+			wc.set_target(fail_mob)
+		basic_before = GameManager.get_item_count(&"basic_orb")
+		if basic_before == 0:
+			GameManager.add_item(&"basic_orb", 1)
+			basic_before = 1
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+		tries += 1
+	GameManager.game_event.disconnect(on_caught)
+	_check(not outcomes.is_empty() and outcomes[-1][1] and caught_seen[0] and fail_mob.state == WildMob.State.POOLED
+		and GameManager.get_item_count(&"basic_orb") == basic_before - 1 and wc.target == null
+		and GameManager.has_species(caught_species), "a caught mob is removed from the world and used exactly one orb")
+	var owned1: CreatureInstance = GameManager.find_instance(caught_species)
+	_check((owned0 == null and GameManager.save_data.roster.size() == roster0 + 1)
+		or (owned0 != null and owned1.duplicates == dupes0 + 1 and GameManager.save_data.roster.size() == roster0),
+		"the catch adds the creature (or +1 duplicate when already owned)")
+	_check(spawner._respawn[1] > 0.0, "a caught mob's slot starts its respawn timer")
+
+	# Pause: a menu freezes combat timers.
+	GameManager.push_ui_lock()
+	await _frames(2)
+	var frozen: float = wc.unit.hp
+	await _seconds(0.4)
+	var held: bool = is_equal_approx(wc.unit.hp, frozen)
+	GameManager.pop_ui_lock()
+	_check(held and GameManager._input_locks == 0, "world combat freezes while a menu is open")
+
+	GameManager.game_event.disconnect(record)
+	spawner.set_physics_process(true)
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+	WildMob.aggro_enabled = true
+
+
+# --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+func _test_world_tutorial() -> void:
+	Onboarding.enabled = true
+	WorldCombat.enabled = true
+	FxSettings.set_skip_summon_cinematics(true)
+	GameManager.new_game()
+	GameManager.save_game()
+	var main: Node3D = await _spawn_main()
+	var ob := main.get_node("Onboarding") as Onboarding
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var player := main.get_node("Player") as PlayerController
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var merchant := main.get_node("Town/Merchant") as Merchant
+	await _frames(2)
+	# Steps 0-2 are covered by the turn-based walkthrough; jump to "Find tall grass".
+	dbg.skip_to_step(3)
+	await _frames(2)
+	var marked := ob.marker.get_target() as TallGrassZone
+	player.teleport(marked.global_position + Vector3(2.0, 0.6, 1.0))
+	await _seconds(0.3)
+	_check(ob.get_step() == 4 and ob.tracker_text.text.contains("Tab"), "world tutorial: the grass completes goal 4; goal 5 explains Tab, 1-6 and T")
+	_check(is_equal_approx(WildMob.damage_mult, CombatConfig.TUTORIAL_MOB_DAMAGE), "mobs hit at x0.7 during the tutorial")
+
+	# F1 "Force encounter" in Goldmeadow spawns a mob in front of the player (no battle screen).
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	var battle := main.get_node("BattleUI") as BattleUI
+	var forced := dbg._on_force_nearest()
+	await _frames(2)
+	var mob: WildMob = null
+	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
+		if (node as WildMob).get_instance() == forced:
+			mob = node as WildMob
+	_check(forced != null and mob != null and not battle.visible
+		and WildMob._flat_dist(mob.global_position, player.global_position) < 7.0, "F1 force encounter spawns a mob 6 m ahead in Goldmeadow")
+
+	# Tab to target, 1 to attack; the creature's hits and auto-attacks win the fight.
+	for other: Node in get_tree().get_nodes_in_group(&"hostile"):
+		if other != mob:
+			(other.get_parent() as MobSpawner).release(other as WildMob)
+	await _tab()
+	_check(wc.target == mob, "Tab targets the forced mob")
+	mob.unit.take_damage(mob.unit.max_hp * 0.8)
+	await _tap_key(KEY_1)
+	var limit: int = Time.get_ticks_msec() + 15000
+	var world_tip_text: Array[bool] = [false]
+	while mob.is_alive() and Time.get_ticks_msec() < limit:
+		if ob.get_card_id() == "first_battle" and ob.card_text.text.contains("Tab targets"):
+			world_tip_text[0] = true
+		elif ob.get_card_id() != "":
+			ob.dismiss_card()  # the goal-complete card first
+		if wc.unit != null and wc.state == WorldCombat.State.POSSESSED:
+			wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 1.5)
+			wc.use_ability(0)
+		await _seconds(0.25)
+	var waited: int = Time.get_ticks_msec() + 8000
+	while not world_tip_text[0] and Time.get_ticks_msec() < waited:
+		if ob.get_card_id() == "first_battle" and ob.card_text.text.contains("Tab targets"):
+			world_tip_text[0] = true
+		elif ob.get_card_id() != "":
+			ob.dismiss_card()
+		await _frames(2)
+	ob.dismiss_card()
+	_check(world_tip_text[0] and ob.shown_cards.count("first_battle") == 1 and GameManager.save_data.tips_seen.has("first_battle"),
+		"the first world fight shows the world-combat first-battle tip, once")
+	_check(not mob.is_alive() and ob.get_step() == 5, "a world-combat win completes goal 5")
+	await _seconds(0.3)
+
+	# Step 5 -> DONE at the merchant, as in the turn-based walkthrough.
+	var tokens_before: int = GameManager.get_tokens()
+	wc.end_possession()
+	merchant.interact(player)
+	await _frames(2)
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == tokens_before + Economy.TUTORIAL_REWARD,
+		"the world tutorial reaches DONE and pays the reward")
+	merchant.get_shop().close()
+	await _frames(1)
+	_check(is_equal_approx(WildMob.damage_mult, 1.0) or wc.process_mode == Node.PROCESS_MODE_DISABLED, "mob damage back to x1 after the tutorial")
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after the world tutorial")
+	Onboarding.enabled = false
+	WorldCombat.enabled = false
+	FxSettings.set_skip_summon_cinematics(false)

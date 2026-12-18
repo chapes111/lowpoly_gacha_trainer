@@ -650,6 +650,11 @@ def build():
 
     # Wild areas --------------------------------------------------------------
     wild_areas(s, rng, r_grass, r_tree)
+    # One MobSpawner per zone; it only spawns when the zone's WildZoneData has world_combat on.
+    r_spawner = s.ext_resource("Script", "res://scripts/combat/mob_spawner.gd")
+    for zone in ZONES:
+        s.node("MobSpawner_%s" % zone["id"], "Node3D", "WildZone",
+               {"script": 'ExtResource("%s")' % r_spawner, "zone_id": '&"%s"' % zone["id"]})
     s.group("TeleportPoints")
     for name, pos in [("Town", (0, 0.5, 10)), ("Goldmeadow", (40, 0.5, 0)),
                       ("Whisperwood", (68, 0.5, 0)), ("Thornreach", (96, 0.5, 0))]:
@@ -666,6 +671,11 @@ def build():
     s.node("StartMenu", None, ".", None, instance=r_start)
     s.node("SettingsPanel", None, ".", None, instance=r_settings)
     s.node("ControlsPanel", None, ".", None, instance=r_controls)
+    # World combat last: its input handlers run first (Esc clears a target before the pause menu sees it).
+    r_combat = s.ext_resource("Script", "res://scripts/combat/world_combat.gd")
+    s.node("WorldCombat", "Node", ".", {"script": 'ExtResource("%s")' % r_combat})
+    r_combat_hud = s.ext_resource("Script", "res://scripts/ui/combat_hud.gd")
+    s.node("CombatHUD", "CanvasLayer", ".", {"script": 'ExtResource("%s")' % r_combat_hud})
     return s.render()
 
 

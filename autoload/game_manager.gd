@@ -27,6 +27,15 @@ const _KEY_BINDINGS: Dictionary = {
 	&"party": [KEY_P],
 	&"mute": [KEY_M],
 	&"controls": [KEY_H],
+	# World combat: Tab / Shift+Tab cycle targets (Shift read from the event), 1-6 hotbar, T orb.
+	&"target_next": [KEY_TAB],
+	&"hotbar_1": [KEY_1],
+	&"hotbar_2": [KEY_2],
+	&"hotbar_3": [KEY_3],
+	&"hotbar_4": [KEY_4],
+	&"hotbar_5": [KEY_5],
+	&"hotbar_6": [KEY_6],
+	&"throw_orb": [KEY_T],
 }
 
 var save_data: SaveData
@@ -257,6 +266,19 @@ func has_living_party_member() -> bool:
 		if not inst.is_fainted():
 			return true
 	return false
+
+
+## The whole team fainted (any battle kind): lose up to Economy.WHITEOUT_PENALTY tokens (never below 0),
+## heal the team, send the trainer back to the spawn point. Returns the tokens lost.
+func whiteout() -> int:
+	var penalty: int = mini(get_tokens(), Economy.WHITEOUT_PENALTY)
+	spend_tokens(penalty)
+	heal_all()
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player != null:
+		player.respawn()
+	toast("You blacked out and lost %d tokens. Your team was healed." % penalty)
+	return penalty
 
 
 func heal_all() -> void:

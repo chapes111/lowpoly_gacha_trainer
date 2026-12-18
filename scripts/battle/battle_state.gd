@@ -111,13 +111,10 @@ func player_throw_orb(item_id: StringName = DEFAULT_ORB) -> Array[String]:
 		return lines
 	lines.append("You hurl a %s at %s!" % [orb.display_name, wild.get_display_name()])
 	if randf() < catch_chance(orb.power):
-		var was_owned: bool = GameManager.has_species(wild.data.id)
-		caught_instance = GameManager.add_creature(wild.data, wild.level)
 		phase = Phase.CAUGHT
-		lines.append("Gotcha! %s was captured!" % wild.data.display_name)
-		if was_owned:
-			lines.append("Already owned - it empowers your %s (+5%% stats)." % wild.data.display_name)
-		_award_xp(Leveling.CAPTURE_SHARE, lines)
+		var result := BattleRewards.capture(wild, participants, lines)
+		caught_instance = result.caught
+		_take_rewards(result)
 	else:
 		lines.append("%s broke free!" % wild.get_display_name())
 		_attack(wild, active, _pick_wild_move(), lines)
@@ -194,10 +191,7 @@ func _attack(attacker: CreatureInstance, defender: CreatureInstance, move: MoveD
 func _resolve_round(lines: Array[String]) -> void:
 	if wild.is_fainted():
 		phase = Phase.WON
-		token_reward = Economy.win_reward(wild)
-		GameManager.add_tokens(token_reward)
-		lines.append("Victory! You earned %d tokens." % token_reward)
-		_award_xp(1.0, lines)
+		_take_rewards(BattleRewards.win(wild, participants, lines))
 	elif active.is_fainted():
 		if _first_alive() == null:
 			phase = Phase.LOST
@@ -214,17 +208,11 @@ func _add_participant(inst: CreatureInstance) -> void:
 		participants.append(inst)
 
 
-## One reward roll per battle, scaled by `share`, given in full to every participant.
-func _award_xp(share: float, lines: Array[String]) -> void:
-	xp_awarded = maxi(1, roundi(float(Leveling.xp_reward(wild)) * share))
-	for inst: CreatureInstance in participants:
-		if inst.level >= Leveling.MAX_LEVEL:
-			continue
-		var old_level: int = inst.level
-		lines.append("%s gained %d XP!" % [inst.get_display_name(), xp_awarded])
-		if inst.add_xp(xp_awarded) > 0:
-			lines.append("%s grew to Lv %d!" % [inst.get_display_name(), inst.level])
-			level_ups.append({"name": inst.get_display_name(), "old_level": old_level, "new_level": inst.level})
+## Copies a BattleRewards result into this battle's report fields.
+func _take_rewards(result: BattleRewards.Result) -> void:
+	token_reward = result.tokens
+	xp_awarded = result.xp
+	level_ups.append_array(result.level_ups)
 
 
 func _first_alive() -> CreatureInstance:
@@ -235,6 +223,11 @@ func _first_alive() -> CreatureInstance:
 
 
 func _moves_of(creature: CreatureInstance) -> Array[MoveData]:
+	return moves_of(creature)
+
+
+## A creature's moves in species order (tackle if none resolve). Also used by world combat.
+static func moves_of(creature: CreatureInstance) -> Array[MoveData]:
 	var out: Array[MoveData] = []
 	for id: String in creature.data.move_ids:
 		var move := CreatureDB.get_move(StringName(id))

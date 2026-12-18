@@ -340,13 +340,7 @@ func _emit_battle_events() -> void:
 
 func _finish() -> void:
 	if _state.phase == BattleState.Phase.LOST:
-		var penalty: int = mini(GameManager.get_tokens(), Economy.WHITEOUT_PENALTY)
-		GameManager.spend_tokens(penalty)
-		GameManager.heal_all()
-		var player := get_tree().get_first_node_in_group(&"player") as PlayerController
-		if player != null:
-			player.respawn()
-		GameManager.toast("You blacked out and lost %d tokens. Your team was healed." % penalty)
+		GameManager.whiteout()
 	GameManager.save_game()
 	can_close = true
 	close()

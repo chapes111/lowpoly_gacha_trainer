@@ -374,6 +374,8 @@ static func tip_text(id: String) -> Array[String]:
 	match id:
 		"first_battle":
 			return ["Your first battle", "Fight attacks · Orb tries a catch · Item heals · Team switches · Run escapes. Weaken a wild creature before throwing an orb."]
+		"first_battle_world":
+			return ["Your first battle", "Tab targets · 1-6 use abilities · T throws an orb · Esc clears the target. Weaken a creature before throwing an orb."]
 		"shrine_pity":
 			return ["The pity bar", "The pity bar fills with every pull: a Legendary is guaranteed within %d pulls." % GachaSystem.PITY_LIMIT]
 		"first_faint":
@@ -390,7 +392,8 @@ static func tip_text(id: String) -> Array[String]:
 func _on_tip_event(id: StringName, data: Dictionary) -> void:
 	match id:
 		&"battle_started":
-			show_tip("first_battle")
+			# Same tip id either way (shown once); world combat gets its own keys.
+			show_tip("first_battle", "first_battle_world" if bool(data.get("world", false)) else "")
 		&"shrine_opened":
 			show_tip("shrine_pity")
 		&"creature_fainted":
@@ -405,11 +408,12 @@ func _on_tip_event(id: StringName, data: Dictionary) -> void:
 
 
 ## Queues tip `id` unless tips are off for this save or it was already shown.
-func show_tip(id: String) -> void:
+## `text_id` picks another text for the same one-time tip (e.g. the world-combat first battle).
+func show_tip(id: String, text_id: String = "") -> void:
 	var save := GameManager.save_data
 	if not save.tips_enabled or save.tips_seen.has(id):
 		return
-	var tip := tip_text(id)
+	var tip := tip_text(text_id if text_id != "" else id)
 	if tip.is_empty():
 		return
 	_present(func() -> void: _queue_card(id, tip[0], tip[1], true))

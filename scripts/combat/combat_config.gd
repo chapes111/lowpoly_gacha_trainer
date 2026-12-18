@@ -1,0 +1,77 @@
+class_name CombatConfig
+extends RefCounted
+## Every world-combat tuning number in one place (slice 1: one controlled creature vs wild mobs).
+## Damage tuning (1,500 simulated fights, starter vs each Goldmeadow species, abilities used on cooldown):
+## same-level median time-to-kill about 16.6 s (p10 12, p90 20), damage taken about 21% of max HP per 10 s.
+
+## Combat works in tenths of an HP so small real-time hits still register. A creature's combat HP is
+## current_hp * HP_SCALE; every change writes ceil(hp / HP_SCALE) back to CreatureInstance.current_hp.
+const HP_SCALE: float = 10.0
+## Per-side multipliers on BattleState.calc_damage() for real time.
+const PLAYER_DAMAGE_SCALE: float = 0.22
+const MOB_DAMAGE_SCALE: float = 0.13
+## While the onboarding tutorial is active, mobs hit softer.
+const TUTORIAL_MOB_DAMAGE: float = 0.7
+
+const CRIT_CHANCE: float = 0.05
+const CRIT_MULT: float = 1.5
+
+## Auto-attack: a virtual Normal move on a fixed swing timer while the target is in range.
+const AUTO_POWER: int = 30
+const SWING_TIME: float = 2.0
+const GCD: float = 1.5
+
+## Ability derivation from MoveData.power (when the move's own field is -1).
+const NO_COOLDOWN_MAX_POWER: int = 40
+const CAST_SHORT_MIN_POWER: int = 61
+const CAST_SHORT: float = 1.5
+const CAST_LONG_MIN_POWER: int = 81
+const CAST_LONG: float = 2.5
+const FOCUS_PER_POWER: float = 0.25
+
+const FOCUS_MAX: float = 100.0
+const FOCUS_REGEN_OUT: float = 10.0
+const FOCUS_REGEN_IN: float = 5.0
+
+## Out-of-combat HP regen: fraction of max HP per second, after a delay.
+const HP_REGEN_PER_SEC: float = 0.02
+const HP_REGEN_DELAY: float = 5.0
+
+## Wild mobs.
+const MOB_ABILITY_INTERVAL: float = 5.0
+const AGGRO_RADIUS: float = 9.0
+const LEASH_RADIUS: float = 30.0
+const AI_TICK: float = 0.1
+const MOB_WANDER_RADIUS: float = 6.0
+const MOB_WALK_SPEED: float = 2.0
+const MOB_RUN_SPEED: float = 5.5
+const MOB_EVADE_SPEED: float = 8.0
+const MOB_SLEEP_DISTANCE: float = 60.0
+const MOB_STUCK_SECONDS: float = 3.0
+const MOB_CORPSE_SECONDS: float = 3.0
+const MAX_MOBS: int = 8
+
+## Possession and targeting.
+const AVATAR_SPEED: float = 6.5
+const FOLLOW_DISTANCE: float = 2.5
+const CAMERA_BLEND: float = 0.4
+const DISENGAGE_SECONDS: float = 5.0
+const TARGET_RANGE: float = 40.0
+## Half-angle of the Tab-targeting cone in front of the camera (120 degrees in total).
+const TARGET_HALF_ANGLE_DEG: float = 60.0
+
+## Orb throw (T).
+const ORB_CAST: float = 2.5
+const ORB_RANGE: float = 25.0
+
+## The village (x < SAFE_EDGE_X) is a safe zone: no aggro, no engaging; chasing mobs evade at its edge.
+const SAFE_EDGE_X: float = 24.0
+
+## Floating combat text pool.
+const TEXT_POOL: int = 20
+const TEXT_RISE: float = 1.2
+const TEXT_SECONDS: float = 1.0
+
+
+static func is_safe(pos: Vector3) -> bool:
+	return pos.x < SAFE_EDGE_X

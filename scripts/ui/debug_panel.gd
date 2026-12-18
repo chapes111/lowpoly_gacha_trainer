@@ -359,14 +359,14 @@ func teleport(point: String) -> bool:
 	if marker == null or player == null:
 		GameManager.toast("No teleport point '%s' in this scene." % point)
 		return false
-	player.global_position = marker.global_position
-	player.velocity = Vector3.ZERO
+	player.teleport(marker.global_position)
 	close()
 	GameManager.toast("Teleported to %s." % point)
 	return true
 
 
 ## Starts an encounter from the tall-grass patch nearest the player. Returns the wild creature or null.
+## In a world-combat zone it spawns a wild mob 6 m in front of the player instead of a battle screen.
 func _on_force_nearest() -> CreatureInstance:
 	var player := get_parent().get_node_or_null("Player") as Node3D
 	var nearest: TallGrassZone = null
@@ -381,11 +381,42 @@ func _on_force_nearest() -> CreatureInstance:
 		GameManager.toast("No tall grass in this scene.")
 		return null
 	close()
+	if nearest.zone_data != null and nearest.zone_data.world_combat:
+		return _force_mob(nearest.zone_data.id, player)
 	var wild := nearest.trigger_encounter()
 	if wild != null:
 		print("Forced encounter in %s: %s Lv %d" % [
 			nearest.get_display_name() if nearest.zone_data else String(nearest.name), wild.data.display_name, wild.level])
 	return wild
+
+
+func _force_mob(zone_id: StringName, player: Node3D) -> CreatureInstance:
+	var spawner: MobSpawner = null
+	for node: Node in get_tree().get_nodes_in_group(&"mob_spawner"):
+		if (node as MobSpawner).zone_id == zone_id:
+			spawner = node as MobSpawner
+	if spawner == null or player == null:
+		GameManager.toast("No mob spawner for this zone.")
+		return null
+	var rig := player.get_node_or_null(^"CameraRig") as CameraRig
+	var yaw: float = rig.yaw if rig != null else 0.0
+	var pos: Vector3 = player.global_position + Vector3.FORWARD.rotated(Vector3.UP, yaw) * 6.0
+	var mob := spawner.spawn_at(pos)
+	if mob == null:
+		# Every slot is busy: recycle the farthest mob.
+		var far: WildMob = null
+		var best: float = -1.0
+		for m: WildMob in spawner.mobs:
+			var dd: float = m.global_position.distance_squared_to(player.global_position)
+			if dd > best:
+				best = dd
+				far = m
+		spawner.release(far)
+		mob = spawner.spawn_at(pos)
+	if mob == null:
+		return null
+	print("Forced mob: %s Lv %d" % [mob.get_instance().data.display_name, mob.get_instance().level])
+	return mob.get_instance()
 
 
 ## Rolls SPAWN_TABLE_ROLLS encounters per zone and prints species counts and levels seen.
