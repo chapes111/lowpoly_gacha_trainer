@@ -19,6 +19,9 @@ signal evaded(mob: WildMob)
 
 enum State { IDLE, WANDER, CHASE, ATTACK, EVADE, DEAD, POOLED }
 
+## Body capsule radius (the target ring is sized from it).
+const COLLISION_RADIUS: float = 0.45
+
 ## False while nothing may be aggroed (e.g. the whole team has fainted).
 static var aggro_enabled: bool = true
 ## Mob damage multiplier on top of MOB_DAMAGE_SCALE (the tutorial lowers it).
@@ -57,7 +60,7 @@ func _ready() -> void:
 	collision_mask = 1    # world only: mobs never push the trainer or the creature
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.45
+	capsule.radius = COLLISION_RADIUS
 	capsule.height = 1.2
 	shape.shape = capsule
 	shape.position.y = 0.6

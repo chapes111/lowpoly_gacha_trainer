@@ -3329,6 +3329,40 @@ func _test_world_combat() -> void:
 	_check(started_cast and still_casting and not u.is_casting() and notices.has("Interrupted"),
 		"turning in place keeps a cast going; moving interrupts it")
 
+	# Target ring: red disc + rim, only under a living, non-evading target.
+	var ring: TargetRing = wc.ring
+	wc.set_target(fmob)
+	await _frames(2)
+	var patch_top: float = 0.07
+	_check(ring.visible and is_equal_approx(ring.radius(), WildMob.COLLISION_RADIUS * 1.6) and is_equal_approx(ring.scale.x, ring.radius())
+		and ring.global_position.y - fmob.global_position.y >= patch_top + 0.03
+		and Vector2(ring.global_position.x - fmob.global_position.x, ring.global_position.z - fmob.global_position.z).length() < 0.01,
+		"the ring sits under the target, radius 0.72, clear of the grass-patch top")
+	_check(ring.rim_material().no_depth_test == TargetRing.RIM_IGNORES_DEPTH and not ring.disc_material().no_depth_test
+		and ring.disc_material().albedo_color.r > 0.8 and ring.disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"rim drawn through grass, disc depth-tested, red, no shadows")
+	FxSettings.set_reduced(true)
+	await _frames(3)
+	var a1: float = ring.disc_material().albedo_color.a
+	await _seconds(0.5)
+	var static_alpha: bool = is_equal_approx(a1, TargetRing.DISC_ALPHA) and is_equal_approx(ring.disc_material().albedo_color.a, a1)
+	FxSettings.set_reduced(false)
+	_check(static_alpha, "Reduced effects: the disc is static at alpha 0.40")
+	await _tap_key(KEY_ESCAPE)
+	var esc_hidden: bool = not ring.visible and wc.target == null
+	wc.set_target(fmob)
+	fmob.force_evade()
+	await _frames(2)
+	var evade_hidden: bool = not ring.visible
+	var dmob := _place_mob(spawner, 3, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	wc.set_target(dmob)
+	await _frames(1)
+	var shown_again: bool = ring.visible
+	dmob.take_hit(1e9, null)
+	await _frames(2)
+	_check(esc_hidden and evade_hidden and shown_again and not ring.visible, "the ring hides on Esc, evade and death")
+	fmob = _place_mob(spawner, 2, &"pebblepup", 5, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+
 	# A mob's first hit auto-targets it when nothing is targeted.
 	wc.set_target(null)
 	fmob.pull(avatar)
