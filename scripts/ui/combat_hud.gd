@@ -318,6 +318,7 @@ func _update_hotbar(unit: CombatUnit) -> void:
 	var gcd_ratio: float = unit.gcd_left / CombatConfig.GCD
 	var in_reach: bool = true
 	var mob: WildMob = combat.target
+	var facing: bool = mob == null or combat.is_facing_target()
 	for i: int in mini(SLOTS, unit.moves.size()):
 		var move: MoveData = unit.moves[i]
 		var total: float = CombatMath.cooldown(move)
@@ -333,7 +334,7 @@ func _update_hotbar(unit: CombatUnit) -> void:
 			_slot_secs[i].text = str(secs) if secs > 0 else ""
 		if mob != null:
 			in_reach = combat.avatar.global_position.distance_to(mob.global_position) <= CombatMath.ability_range(move, unit.inst)
-		var usable: bool = in_reach and unit.focus >= CombatMath.focus_cost(move)
+		var usable: bool = in_reach and facing and unit.focus >= CombatMath.focus_cost(move)
 		var tint: Color = Color.WHITE if usable else Color(1.0, 0.55, 0.55, 0.8)
 		if _slots[i].modulate != tint:
 			_slots[i].modulate = tint

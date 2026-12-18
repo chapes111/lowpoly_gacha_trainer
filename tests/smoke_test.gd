@@ -2749,14 +2749,14 @@ func _test_combat_core() -> void:
 	hurt.take_damage(1e9)
 	_check(hurt.is_dead() and hurt.inst.current_hp == 0 and hurt.inst.is_fainted(), "a dead unit leaves its creature fainted")
 
-	# Time-to-kill bands for same-level fights, and a seeded win.
+	# Time-to-kill bands for same-level fights (90% facing uptime), and a seeded win.
 	seed(2024)
 	var times: Array[float] = []
 	var losses: Array[float] = []
 	var wins: int = 0
 	for d: StringName in GOLD_SPECIES:
 		for i: int in 60:
-			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5))
+			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5), CombatConfig.MOB_DAMAGE_SCALE, 0.1, 120.0, 0.9)
 			if o.player_won:
 				wins += 1
 				times.append(o.seconds)
@@ -2765,7 +2765,10 @@ func _test_combat_core() -> void:
 	losses.sort()
 	var med_t: float = times[times.size() / 2] if not times.is_empty() else 0.0
 	var med_l: float = losses[losses.size() / 2] if not losses.is_empty() else 0.0
-	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill %.1f s (12-20)" % med_t)
+	if not times.is_empty():
+		print("  TTK at 90%% facing: median %.1f s, p10 %.1f s, p90 %.1f s; damage taken median %.0f%% per 10 s" % [
+			med_t, times[times.size() / 10], times[times.size() * 9 / 10], med_l * 100.0])
+	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill at 90%% facing %.1f s (12-20)" % med_t)
 	_check(med_l >= 0.15 and med_l <= 0.25, "same-level median damage taken %.0f%% of max HP per 10 s (15-25%%)" % (med_l * 100.0))
 	_check(wins >= 1, "a Lv5 starter wins seeded real-time fights (%d/300)" % wins)
 
@@ -3048,6 +3051,7 @@ func _test_world_combat() -> void:
 
 	# First hit starts combat; killing the only mob ends it and pays out.
 	avatar.global_position = a.global_position + Vector3(0.0, 0.0, 1.5)
+	avatar.face_towards(a.global_position)
 	await _frames(2)
 	var tokens0: int = GameManager.get_tokens()
 	var xp0: int = wc.unit.inst.xp + wc.unit.inst.level * 100000
@@ -3150,6 +3154,7 @@ func _test_world_combat() -> void:
 
 	# Cancelled throws use no orb: moving, out of range, target dead, target evading.
 	var orbs0: int = GameManager.get_item_count(&"basic_orb")
+	avatar.face_towards(orb_mob.global_position)
 	_check(wc.throw_orb() and wc.state == WorldCombat.State.POSSESSED and wc.orb_item != null, "T starts the throw (possessing the creature)")
 	await _frames(2)
 	_check(hud.cast_bar.visible and hud._cast_label.text.contains("Basic"), "the cast bar shows the throw")
@@ -3233,6 +3238,224 @@ func _test_world_combat() -> void:
 		"the catch adds the creature (or +1 duplicate when already owned)")
 	_check(spawner._respawn[1] > 0.0, "a caught mob's slot starts its respawn timer")
 
+	# --- Facing ---
+	var fwd := Vector3(0.0, 0.0, -1.0)
+	var o := Vector3.ZERO
+	var at_deg := func(deg: float) -> Vector3: return Vector3(sin(deg_to_rad(deg)), 0.0, -cos(deg_to_rad(deg))) * 5.0
+	_check(CombatMath.is_facing(o, fwd, at_deg.call(30.0), 70.0) and CombatMath.is_facing(o, fwd, at_deg.call(70.0), 70.0)
+		and CombatMath.is_facing(o, fwd, at_deg.call(-70.0), 70.0) and not CombatMath.is_facing(o, fwd, at_deg.call(70.5), 70.0)
+		and not CombatMath.is_facing(o, fwd, at_deg.call(180.0), 70.0) and CombatMath.is_facing(o, fwd, o, 70.0),
+		"facing: inside 30, exactly 70 (both sides), not 70.5 or behind; same spot counts")
+	_check(is_equal_approx(CombatConfig.FACING_HALF_ANGLE, 90.0) and CombatMath.is_facing(o, fwd, at_deg.call(85.0), CombatConfig.FACING_HALF_ANGLE)
+		and not CombatMath.is_facing(o, fwd, at_deg.call(95.0), CombatConfig.FACING_HALF_ANGLE),
+		"in-game facing is the front half (90 degrees): 85 counts, 95 does not")
+	WildMob.aggro_enabled = false
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	wc.end_possession()
+	await _frames(2)
+	var fmob := _place_mob(spawner, 2, &"pebblepup", 5, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	fmob.unit.hp = fmob.unit.max_hp
+	wc.set_target(fmob)
+	avatar.face_towards(avatar.global_position + Vector3(0.0, 0.0, 5.0))  # turned away
+	_check(not wc.is_facing_target(), "the creature turned away does not face the target")
+	notices.clear()
+	var u: CombatUnit = wc.unit
+	var gcd0: float = u.gcd_left
+	var cds0: PackedFloat32Array = u.cooldowns.duplicate()
+	var focus0: float = u.focus
+	var orb_count0: int = GameManager.get_item_count(&"basic_orb") + GameManager.get_item_count(&"great_orb")
+	var r1: bool = wc.use_ability(0)
+	var r2: bool = wc.use_ability(1 if u.moves.size() > 1 else 0)
+	var r3: bool = wc.throw_orb()
+	_check(not r1 and not r2 and not r3 and is_equal_approx(u.gcd_left, gcd0) and u.cooldowns == cds0 and is_equal_approx(u.focus, focus0)
+		and wc.orb_item == null and GameManager.get_item_count(&"basic_orb") + GameManager.get_item_count(&"great_orb") == orb_count0,
+		"not facing: abilities and the orb spend no GCD, cooldown, focus or orb")
+	_check(notices.count("You must face your target") == 1, "the facing message shows once for three quick tries")
+	wc._process(CombatConfig.FACING_NOTICE_COOLDOWN + 0.1)
+	wc.use_ability(0)
+	_check(notices.count("You must face your target") == 2, "and again after 1.5 s")
+
+	# Auto-attack waits while turned away (timer not reset), then swings as soon as the target is faced.
+	await _frames(2)
+	var hp_full: float = fmob.unit.hp
+	var limit_aa: int = Time.get_ticks_msec() + 2500
+	var timer_ok: bool = true
+	while Time.get_ticks_msec() < limit_aa:
+		await _frames(1)
+		avatar.global_position = fmob.global_position + Vector3(0.0, 0.0, 2.0)
+		timer_ok = timer_ok and u.swing_left <= CombatConfig.SWING_TIME
+	_check(is_equal_approx(fmob.unit.hp, hp_full) and is_zero_approx(u.swing_left) and timer_ok,
+		"turned away: no swings, the swing timer waits at ready")
+	var misses: Array[int] = [0]
+	var on_text := func(_p: Vector3, txt: String, _k: int, _c: bool) -> void:
+		if txt == "Miss":
+			misses[0] += 1
+	wc.floating_text.connect(on_text)
+	avatar.face_towards(fmob.global_position)
+	await _frames(2)
+	wc.floating_text.disconnect(on_text)
+	_check((fmob.unit.hp < hp_full or misses[0] > 0) and u.swing_left > CombatConfig.SWING_TIME - 0.2,
+		"facing again: the waiting swing goes off at once")
+
+	# Turning in place does not cancel a cast; moving does.
+	var cast_i: int = -1
+	for i: int in u.moves.size():
+		if CombatMath.cast_time(u.moves[i]) > 0.0:
+			cast_i = i
+	if cast_i < 0:
+		var slow := MoveData.new()
+		slow.display_name = "Test Cast"
+		slow.power = 70
+		slow.accuracy = 1.0
+		slow.element = u.moves[0].element
+		u.moves.append(slow)
+		u.cooldowns.append(0.0)
+		cast_i = u.moves.size() - 1
+	u.gcd_left = 0.0
+	u.cooldowns[cast_i] = 0.0
+	u.focus = CombatConfig.FOCUS_MAX
+	var started_cast: bool = wc.use_ability(cast_i) and u.is_casting()
+	avatar.face_towards(avatar.global_position + Vector3(0.0, 0.0, 5.0))  # turn round in place
+	avatar.input_dir = Vector2.ZERO
+	await _seconds(0.3)
+	var still_casting: bool = u.is_casting()
+	avatar.face_towards(fmob.global_position)
+	u.cancel_cast()
+	u.gcd_left = 0.0
+	u.cooldowns[cast_i] = 0.0
+	wc.use_ability(cast_i)
+	Input.action_press(&"move_left")
+	await _frames(3)
+	Input.action_release(&"move_left")
+	await _frames(1)
+	_check(started_cast and still_casting and not u.is_casting() and notices.has("Interrupted"),
+		"turning in place keeps a cast going; moving interrupts it")
+
+	# Target ring: red disc + rim, only under a living, non-evading target.
+	var ring: TargetRing = wc.ring
+	wc.set_target(fmob)
+	await _frames(2)
+	var patch_top: float = 0.07
+	_check(ring.visible and is_equal_approx(ring.radius(), WildMob.COLLISION_RADIUS * 1.6) and is_equal_approx(ring.scale.x, ring.radius())
+		and ring.global_position.y - fmob.global_position.y >= patch_top + 0.03
+		and Vector2(ring.global_position.x - fmob.global_position.x, ring.global_position.z - fmob.global_position.z).length() < 0.01,
+		"the ring sits under the target, radius 0.72, clear of the grass-patch top")
+	_check(ring.rim_material().no_depth_test == TargetRing.RIM_IGNORES_DEPTH and not ring.disc_material().no_depth_test
+		and ring.disc_material().albedo_color.r > 0.8 and ring.disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"rim drawn through grass, disc depth-tested, red, no shadows")
+	FxSettings.set_reduced(true)
+	await _frames(3)
+	var a1: float = ring.disc_material().albedo_color.a
+	await _seconds(0.5)
+	var static_alpha: bool = is_equal_approx(a1, TargetRing.DISC_ALPHA) and is_equal_approx(ring.disc_material().albedo_color.a, a1)
+	FxSettings.set_reduced(false)
+	_check(static_alpha, "Reduced effects: the disc is static at alpha 0.40")
+	await _tap_key(KEY_ESCAPE)
+	var esc_hidden: bool = not ring.visible and wc.target == null
+	wc.set_target(fmob)
+	fmob.force_evade()
+	await _frames(2)
+	var evade_hidden: bool = not ring.visible
+	var dmob := _place_mob(spawner, 3, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	wc.set_target(dmob)
+	await _frames(1)
+	var shown_again: bool = ring.visible
+	dmob.take_hit(1e9, null)
+	await _frames(2)
+	_check(esc_hidden and evade_hidden and shown_again and not ring.visible, "the ring hides on Esc, evade and death")
+	fmob = _place_mob(spawner, 2, &"pebblepup", 5, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+
+	# Overhead HP bar: fill follows HP, colour bands, red border on the target, visibility rules, reuse.
+	wc.set_target(null)
+	await _frames(1)
+	var hb: OverheadBar = fmob.bar
+	_check(hb.visible and is_equal_approx(hb.ratio, 1.0) and hb.border.material_override == OverheadBar.border_material(false)
+		and hb.get_child_count() == 3, "a nearby mob shows a full bar (3 quads) with a gray border")
+	fmob.take_hit(fmob.unit.max_hp * 0.4, avatar)
+	var r_hit: float = hb.ratio
+	var c_hit: Color = hb.fill_material.get_shader_parameter(&"color")
+	_check(absf(r_hit - fmob.unit.hp_ratio()) < 0.001 and c_hit == OverheadBar.GREEN, "after a hit the fill matches HP (%.2f), still green" % r_hit)
+	fmob.take_hit(fmob.unit.max_hp * 0.2, avatar)
+	var c_mid: Color = hb.fill_material.get_shader_parameter(&"color")
+	fmob.take_hit(fmob.unit.max_hp * 0.3, avatar)
+	var c_low: Color = hb.fill_material.get_shader_parameter(&"color")
+	_check(c_mid == OverheadBar.YELLOW and c_low == OverheadBar.RED and absf(hb.ratio - fmob.unit.hp_ratio()) < 0.001,
+		"fill turns yellow at 40% and red at 10%")
+	wc.set_target(fmob)
+	var red_border: bool = hb.border.material_override == OverheadBar.border_material(true) and fmob.targeted
+	wc.set_target(null)
+	_check(red_border and hb.border.material_override == OverheadBar.border_material(false) and not fmob.targeted,
+		"the border turns red on target and gray again on untarget")
+	fmob.force_evade()
+	await _frames(1)
+	var hidden_evade: bool = not hb.visible
+	var limit_home: int = Time.get_ticks_msec() + 8000
+	while fmob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit_home:
+		await _frames(2)
+	await _seconds(0.15)
+	_check(hidden_evade and is_equal_approx(hb.ratio, 1.0) and hb.fill_material.get_shader_parameter(&"color") == OverheadBar.GREEN,
+		"hidden while evading; full and green again after the heal at home")
+	# Distance rule: idle at full HP shows within 25 m, hides beyond.
+	var far_mob := _place_mob(spawner, 4, &"leafkit", 4, player.global_position + Vector3(20.0, 0.0, 0.0))
+	await _seconds(0.15)
+	var near_shown: bool = far_mob.bar.visible
+	far_mob.global_position = player.global_position + Vector3(32.0, 0.0, 0.0)
+	avatar.global_position = player.global_position
+	await _seconds(0.15)
+	_check(near_shown and not far_mob.bar.visible, "an idle full-HP mob shows its bar at 20 m, not at 32 m")
+	wc.set_target(far_mob)
+	await _frames(1)
+	var shown_targeted: bool = far_mob.bar.visible
+	far_mob.take_hit(1e9, null)
+	await _frames(1)
+	_check(shown_targeted and not far_mob.bar.visible, "targeted shows it at any distance; dead hides it")
+	# Reuse: a pooled shell respawned as another species/level resets nameplate and bar.
+	wc.set_target(fmob)
+	fmob.take_hit(fmob.unit.max_hp * 0.5, avatar)
+	spawner.release(fmob)
+	var reused := _place_mob(spawner, 2, &"sparkmouse", 7, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	await _frames(1)
+	_check(reused == fmob and fmob._nameplate.text.contains("Lv7") and fmob._nameplate.text.contains(fmob.get_instance().get_display_name())
+		and is_equal_approx(fmob.bar.ratio, 1.0) and not fmob.targeted
+		and fmob.bar.border.material_override == OverheadBar.border_material(false), "a reused mob shell gets a fresh nameplate and bar")
+	# Warm-up: one bar drawn for a few frames under the camera, then freed.
+	OverheadBar.warmed_up = false
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam_children: int = cam.get_child_count()
+	OverheadBar.warm_up(cam)
+	var during: bool = cam.get_child_count() == cam_children + 1
+	await _frames(5)
+	_check(during and OverheadBar.warmed_up and cam.get_child_count() == cam_children, "the HP-bar warm-up draws one bar briefly, then frees it")
+
+	# No per-frame allocations: resources and nodes stay the same over 100 frames of a fight.
+	fmob.unit.hp = fmob.unit.max_hp
+	wc.set_target(fmob)
+	avatar.global_position = fmob.global_position + Vector3(0.0, 0.0, 1.5)
+	avatar.face_towards(fmob.global_position)
+	wc.begin_possession()
+	fmob.pull(avatar)
+	await _frames(20)
+	var res0: int = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var nodes0: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var ring_mat0: Material = ring.disc.material_override
+	var fill_mat0: Material = fmob.bar.fill_material
+	for i: int in 100:
+		if fmob.unit.hp < fmob.unit.max_hp * 0.3:
+			fmob.unit.hp = fmob.unit.max_hp
+		await _frames(1)
+	var res1: int = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var nodes1: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	_check(res1 == res0 and nodes1 == nodes0 and ring.disc.material_override == ring_mat0 and fmob.bar.fill_material == fill_mat0,
+		"100 fight frames: resources %d -> %d, nodes %d -> %d, same ring/bar materials" % [res0, res1, nodes0, nodes1])
+	wc.end_possession()
+
+	# A mob's first hit auto-targets it when nothing is targeted.
+	wc.set_target(null)
+	fmob.pull(avatar)
+	wc._on_mob_strike(fmob, CombatMath.auto_move())
+	_check(wc.target == fmob, "the first mob to hit us becomes the target when none is set")
+
 	# Pause: a menu freezes combat timers.
 	GameManager.push_ui_lock()
 	await _frames(2)
@@ -3304,6 +3527,7 @@ func _test_world_tutorial() -> void:
 			ob.dismiss_card()  # the goal-complete card first
 		if wc.unit != null and wc.state == WorldCombat.State.POSSESSED:
 			wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 1.5)
+			wc.avatar.face_towards(mob.global_position)
 			wc.use_ability(0)
 		await _seconds(0.25)
 	var waited: int = Time.get_ticks_msec() + 8000

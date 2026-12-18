@@ -19,6 +19,9 @@ signal evaded(mob: WildMob)
 
 enum State { IDLE, WANDER, CHASE, ATTACK, EVADE, DEAD, POOLED }
 
+## Body capsule radius (the target ring is sized from it).
+const COLLISION_RADIUS: float = 0.45
+
 ## False while nothing may be aggroed (e.g. the whole team has fainted).
 static var aggro_enabled: bool = true
 ## Mob damage multiplier on top of MOB_DAMAGE_SCALE (the tutorial lowers it).
@@ -50,6 +53,10 @@ var _anim: AnimationPlayer = null
 var _anim_clip: StringName = &""
 var _nameplate: Label3D
 var _shake: float = 0.0
+## The overhead HP bar (under the nameplate) and the HP it last showed.
+var bar: OverheadBar
+var targeted: bool = false
+var _bar_hp: float = -1.0
 
 
 func _ready() -> void:
@@ -57,7 +64,7 @@ func _ready() -> void:
 	collision_mask = 1    # world only: mobs never push the trainer or the creature
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.45
+	capsule.radius = COLLISION_RADIUS
 	capsule.height = 1.2
 	shape.shape = capsule
 	shape.position.y = 0.6
@@ -83,7 +90,12 @@ func _ready() -> void:
 	_nameplate.font_size = 36
 	_nameplate.outline_size = 8
 	_nameplate.position.y = 1.9
+	_nameplate.offset = Vector2(0.0, 22.0)  # up, leaving room for the HP bar under it
 	add_child(_nameplate)
+	bar = OverheadBar.new()
+	bar.name = "HealthBar"
+	bar.position.y = 1.9
+	add_child(bar)
 	add_to_group(&"wild_mob")
 	_set_pooled(true)
 
@@ -101,8 +113,12 @@ func spawn(inst: CreatureInstance, pos: Vector3, p_region: AABB, tick_offset: fl
 	ability_timer = CombatConfig.MOB_ABILITY_INTERVAL * 0.4
 	_set_species(inst.data)
 	refresh_nameplate()
+	targeted = false
+	bar.reset()
+	_bar_hp = unit.hp
 	_set_pooled(false)
 	_enter(State.IDLE)
+	update_bar_visibility()
 
 
 func is_alive() -> bool:
@@ -119,6 +135,37 @@ func is_engaged() -> bool:
 
 func get_instance() -> CreatureInstance:
 	return unit.inst if unit != null else null
+
+
+## Set by WorldCombat when the player targets / untargets this mob (red bar border).
+func set_targeted(on: bool) -> void:
+	targeted = on
+	bar.set_targeted(on)
+	update_bar_visibility()
+
+
+## Fill follows HP; only touches the material when HP changed.
+func _sync_bar() -> void:
+	if unit == null or is_equal_approx(unit.hp, _bar_hp):
+		return
+	_bar_hp = unit.hp
+	bar.set_ratio(unit.hp_ratio())
+
+
+## Shown when targeted, fighting, hurt or near the trainer/creature; never while dead, evading or pooled.
+func update_bar_visibility() -> void:
+	var show: bool = false
+	if state != State.DEAD and state != State.EVADE and state != State.POOLED and unit != null:
+		show = targeted or is_engaged() or unit.hp < unit.max_hp or _near_player(CombatConfig.BAR_SHOW_DISTANCE)
+	bar.set_shown(show)
+
+
+func _near_player(dist: float) -> bool:
+	for group: StringName in [&"player", &"creature_avatar"]:
+		var node := get_tree().get_first_node_in_group(group) as Node3D
+		if node != null and node.is_visible_in_tree() and _flat_dist(global_position, node.global_position) <= dist:
+			return true
+	return false
 
 
 ## Nameplate "Leafkit Lv4", coloured by the level difference to the lead creature.
@@ -141,6 +188,7 @@ func take_hit(amount: float, attacker: Node3D) -> bool:
 	if not is_hostile_target():
 		return false
 	unit.take_damage(amount)
+	_sync_bar()
 	if unit.is_dead():
 		_enter(State.DEAD)
 		died.emit(self)
@@ -150,6 +198,7 @@ func take_hit(amount: float, attacker: Node3D) -> bool:
 		_enter(State.CHASE)
 		aggroed.emit(self)
 	_play_once(CreatureModel.HIT_CLIPS)
+	update_bar_visibility()
 	return true
 
 
@@ -203,6 +252,13 @@ func _physics_process(delta: float) -> void:
 
 ## 10 Hz decisions.
 func _think(dt: float) -> void:
+	_think_state(dt)
+	if state != State.POOLED:
+		_sync_bar()
+		update_bar_visibility()
+
+
+func _think_state(dt: float) -> void:
 	match state:
 		State.IDLE:
 			state_time -= dt
@@ -227,6 +283,7 @@ func _think(dt: float) -> void:
 		State.EVADE:
 			if _flat_dist(global_position, home) < 0.8:
 				unit.heal_full()
+				_sync_bar()
 				target = null
 				_enter(State.IDLE)
 				evaded.emit(self)
@@ -296,6 +353,8 @@ func _enter(new_state: State) -> void:
 	state = new_state
 	_best_dist = INF
 	_stuck = 0.0
+	if new_state == State.EVADE or new_state == State.DEAD:
+		bar.set_shown(false)
 	match new_state:
 		State.IDLE:
 			_moving = false
@@ -363,6 +422,9 @@ func _set_pooled(pooled: bool) -> void:
 		target = null
 		velocity = Vector3.ZERO
 		_moving = false
+		targeted = false
+		bar.set_targeted(false)
+		bar.set_shown(false)
 	visible = not pooled
 	set_physics_process(not pooled)
 	collision_layer = 0 if pooled else 64

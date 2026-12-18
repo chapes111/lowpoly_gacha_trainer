@@ -93,6 +93,8 @@ func _add_button(parent: Control, text: String, action: Callable) -> Button:
 
 func open_boot() -> void:
 	_open_as(Mode.BOOT)
+	# Compile the wild-mob HP bar shader now, hidden behind the menu panel (avoids a hitch on the first bar).
+	OverheadBar.warm_up(get_viewport().get_camera_3d())
 
 
 func open_pause() -> void:

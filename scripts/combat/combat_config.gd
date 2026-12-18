@@ -75,3 +75,11 @@ const TEXT_SECONDS: float = 1.0
 
 static func is_safe(pos: Vector3) -> bool:
 	return pos.x < SAFE_EDGE_X
+
+## The attacker must face its target within this half-angle (degrees) to swing, start an ability or throw.
+const FACING_HALF_ANGLE: float = 90.0
+## "You must face your target" shows at most once per this many seconds.
+const FACING_NOTICE_COOLDOWN: float = 1.5
+## A wild mob's overhead HP bar shows within this distance of the trainer/creature (or when targeted,
+## fighting or hurt).
+const BAR_SHOW_DISTANCE: float = 25.0

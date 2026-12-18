@@ -43,7 +43,7 @@ const STEPS: Array[Dictionary] = [
 	},
 	{
 		"title": "Win or catch",
-		"text": "Press Tab to target a wild creature, then use 1-6 for abilities and T to throw an orb. Win or catch one.",
+		"text": "Tab targets a wild creature. Face it (hold right mouse to turn), use 1-6 for abilities and T to throw an orb. Win or catch one.",
 		"triggers": [&"battle_won", &"creature_caught"],
 		"target": TARGET_GRASS,
 	},

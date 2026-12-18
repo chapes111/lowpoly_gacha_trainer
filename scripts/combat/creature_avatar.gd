@@ -96,6 +96,18 @@ func snap_to_trainer() -> void:
 	velocity = Vector3.ZERO
 
 
+## Turns the creature to look at `pos` at once (snaps; used when control is handed over and by tests).
+func face_towards(pos: Vector3) -> void:
+	var to := Vector3(pos.x - global_position.x, 0.0, pos.z - global_position.z)
+	if to.length_squared() > 0.0001:
+		_pivot.rotation.y = atan2(to.x, to.z)
+
+
+## The way the creature faces (models face +Z), flat.
+func forward() -> Vector3:
+	return Vector3(sin(_pivot.rotation.y), 0.0, cos(_pivot.rotation.y))
+
+
 func play_attack() -> void:
 	var clip: StringName = CreatureModel.first_clip(_anim, CreatureModel.ATTACK_CLIPS)
 	if clip != &"":

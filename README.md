@@ -33,7 +33,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Esc | Clear the combat target, free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
 | H | Controls: the full key list (ignored while another menu is open) |
 | Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
-| 1-6 | World combat: your lead creature's abilities (takes control of it) |
+| 1-6 | World combat: your lead creature's abilities (takes control of it). Face your target: hold right mouse to turn |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
@@ -72,9 +72,12 @@ load with it finished and with no hints.
 - **Wild areas** (east gate, follow the dirt path): Goldmeadow Grass (Lv 3-7), then Whisperwood (Lv 8-14),
   then Thornreach (Lv 12-20). A sign marks each one.
   - Goldmeadow uses **world combat**: wild creatures roam the grass. Tab picks a target and 1-6 or a creature
-    attacking you hands control and the camera to your lead creature, which auto-attacks in range. Kills pay
-    tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none left you white out.
-    Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
+    attacking you hands control and the camera to your lead creature, which auto-attacks in range. Your
+    creature must face its target (the front half, `CombatConfig.FACING_HALF_ANGLE`) to swing, start an
+    ability or throw; turning in place never interrupts a cast, moving does. The target has a red ring
+    under it, and every nearby, hurt or fighting mob shows an HP bar under its name (red border on your
+    target). Kills pay tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none
+    left you white out. Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
   - Whisperwood and Thornreach roll turn-based battles while you walk through their tall grass.
 
 ## Folder structure
@@ -119,7 +122,7 @@ res://
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
 │   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
 │   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
-│   ├── combat/{world_combat,creature_avatar,wild_mob,mob_spawner,combat_text,target_ring}.gd
+│   ├── combat/{world_combat,creature_avatar,wild_mob,mob_spawner,combat_text,target_ring,overhead_bar}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
 │   ├── ui/{start_menu,settings_panel,controls_panel,combat_hud}.gd
 │   └── world/main.gd
@@ -286,7 +289,8 @@ It checks the creature/move data, slot RTP, gacha rates/pity/duplicates, 200 ran
 and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). For world combat it checks
 the damage formula against the turn-based one, hit/crit rates, timers, time-to-kill bands, mob aggro/leash/
 safe zone/respawn/pooling, Tab targeting (also with a focused button), possession, rewards, party swap,
-whiteout, orb throws, the HUD and the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
+whiteout, orb throws, the HUD, facing, the target ring, HP bars, stable resource counts during a fight and
+the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 

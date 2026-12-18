@@ -52,6 +52,18 @@ Branch `feature/combat-core`, slice 1: world combat core (2026-12-18):
 - [x] Playtested in the browser (2026-12-18, local web build): Tab stays in the canvas, leash, orb, swap,
   whiteout, menu pause, Whisperwood still turn-based
 
+Branch `feature/combat-polish` (2026-12-18):
+- [x] Facing: swings, abilities and orb throws need the target in the front half (90 degrees, widened from 70
+  after playtest); the swing waits, nothing is spent, 1.5 s rate-limited message, hotbar tint; turning never
+  cancels a cast. Balance at 90% facing uptime: median time to kill 17.6 s, damage taken 22%/10 s
+- [x] Red target ring: depth-tested disc + rim drawn through the grass (`TargetRing.RIM_IGNORES_DEPTH`),
+  slow breathing off under Reduced effects
+- [x] Overhead HP bars (billboard shader, no SubViewport): colour by HP, red border on the target, shown when
+  near/hurt/fighting/targeted; shader pre-warmed behind the start menu
+- [x] The first mob to hit you becomes your target when none is set
+- [x] Playtested in the browser (2026-12-18): no stutter when the first bar appears (worst frame 22 ms after
+  the warm-up), ring, bars and facing all fine
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -67,6 +79,7 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
 - [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
 - [x] World combat (Goldmeadow): Tab targeting, abilities, auto-attack, leash/evade, orb throw, party swap, whiteout, pause (desktop + web)
+- [x] Combat polish: facing (front half), target ring through grass, overhead HP bars (desktop + web)
 
 ## Feedback / next iteration
 -

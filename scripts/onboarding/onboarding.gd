@@ -375,7 +375,7 @@ static func tip_text(id: String) -> Array[String]:
 		"first_battle":
 			return ["Your first battle", "Fight attacks · Orb tries a catch · Item heals · Team switches · Run escapes. Weaken a wild creature before throwing an orb."]
 		"first_battle_world":
-			return ["Your first battle", "Tab targets · 1-6 use abilities · T throws an orb · Esc clears the target. Weaken a creature before throwing an orb."]
+			return ["Your first battle", "Tab targets · face your target (hold right mouse to turn) · 1-6 abilities · T throws an orb · Esc clears the target. Weaken a creature before throwing an orb."]
 		"shrine_pity":
 			return ["The pity bar", "The pity bar fills with every pull: a Legendary is guaranteed within %d pulls." % GachaSystem.PITY_LIMIT]
 		"first_faint":
