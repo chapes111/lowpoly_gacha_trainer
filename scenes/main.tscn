@@ -1,4 +1,4 @@
-[gd_scene load_steps=257 format=3]
+[gd_scene load_steps=258 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -20,6 +20,7 @@
 [ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_18"]
 [ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_19"]
 [ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_20"]
+[ext_resource type="Script" path="res://scripts/combat/mob_spawner.gd" id="ext_21"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.42, 0.78, 1)
@@ -4206,6 +4207,18 @@ material_override = SubResource("StandardMaterial3D_235")
 transform = Transform3D(0.71934, -0.694658, 0, 0.694658, 0.71934, 0, 0, 0, 1, -0.42, 2.75, 0)
 mesh = SubResource("CylinderMesh_236")
 material_override = SubResource("StandardMaterial3D_235")
+
+[node name="MobSpawner_goldmeadow_grass" type="Node3D" parent="WildZone"]
+script = ExtResource("ext_21")
+zone_id = &"goldmeadow_grass"
+
+[node name="MobSpawner_whisperwood" type="Node3D" parent="WildZone"]
+script = ExtResource("ext_21")
+zone_id = &"whisperwood"
+
+[node name="MobSpawner_thornreach" type="Node3D" parent="WildZone"]
+script = ExtResource("ext_21")
+zone_id = &"thornreach"
 
 [node name="TeleportPoints" type="Node3D" parent="."]
 

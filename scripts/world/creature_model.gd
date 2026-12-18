@@ -6,6 +6,11 @@ extends RefCounted
 
 const IDLE_CLIPS: Array[StringName] = [&"Idle", &"Flying_Idle"]
 const CHEER_CLIPS: Array[StringName] = [&"Yes", &"Dance", &"Jump"]
+## World combat (wild mobs and the controlled creature).
+const MOVE_CLIPS: Array[StringName] = [&"Walk", &"Fast_Flying", &"Flying_Idle", &"Idle"]
+const ATTACK_CLIPS: Array[StringName] = [&"Bite_Front", &"Headbutt", &"Punch"]
+const HIT_CLIPS: Array[StringName] = [&"HitRecieve", &"HitReact"]
+const DEATH_CLIPS: Array[StringName] = [&"Death"]
 
 
 ## A new instance of `scene` whose largest dimension is `fit_size`, centred on x/z, standing on y = 0 and

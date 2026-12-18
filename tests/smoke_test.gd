@@ -51,6 +51,7 @@ func _run() -> void:
 	await _test_reels()
 	await _test_summon_cinematic()
 	await _test_onboarding()
+	await _test_mobs()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -2396,13 +2397,11 @@ func _test_onboarding_walkthrough() -> void:
 	GameManager.clear_inventory()
 	var wins: int = 0
 	for i: int in 6:
+		# Goldmeadow uses world combat: a real-time duel against the zone's own roll.
 		var starter := CreatureInstance.create(CreatureDB.get_creature(GameManager.STARTER_ID), 5)
-		var team: Array[CreatureInstance] = [starter]
-		var state := BattleState.new(team, patch.roll_wild())
-		_fight_to_end(state)
-		if state.phase == BattleState.Phase.WON:
+		if CombatSim.duel(starter, patch.roll_wild()).player_won:
 			wins += 1
-	_check(wins >= 1, "a Lv5 starter wins Goldmeadow battles without orbs (%d/6)" % wins)
+	_check(wins >= 1, "a Lv5 starter wins Goldmeadow real-time fights without orbs (%d/6)" % wins)
 	for c: CreatureInstance in GameManager.get_roster():
 		c.current_hp = 0
 	var tokens_pre_heal: int = GameManager.get_tokens()  # simulated wins above paid out tokens
@@ -2455,6 +2454,9 @@ func _test_onboarding_cinematic_hold() -> void:
 	ob._card_queue.clear()
 	ob.dismiss_card()
 	GameManager.save_data.tips_seen.erase("first_level_up")
+	# The pull's own tips (duplicate / rare) depend on the roll: mark them seen so only the test tip queues.
+	GameManager.save_data.tips_seen["first_duplicate"] = true
+	GameManager.save_data.tips_seen["first_rare_summon"] = true
 	var locks: int = GameManager._input_locks
 	var chimes: int = ob.chime_count
 	await _start_summon(gacha, 1)
@@ -2770,3 +2772,128 @@ func _step(unit: CombatUnit, seconds: float, in_combat: bool) -> void:
 	while t < seconds - 0.0001:
 		unit.tick(0.05, in_combat)
 		t += 0.05
+
+
+# --- World combat: wild mobs ----------------------------------------------------
+
+func _test_mobs() -> void:
+	_fresh_game(500)
+	var main: Node3D = await _spawn_main()
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var other := main.get_node("WildZone/MobSpawner_whisperwood") as MobSpawner
+	_check(CreatureDB.get_zone(&"goldmeadow_grass").world_combat and not CreatureDB.get_zone(&"whisperwood").world_combat,
+		"Goldmeadow uses world combat; Whisperwood stays turn-based")
+	await _seconds(2.2)
+	_check(spawner.alive_count() == 6 and other.mobs.is_empty() and MobSpawner.live_total(get_tree()) <= CombatConfig.MAX_MOBS,
+		"Goldmeadow keeps 6 mobs alive (cap %d), turn-based zones spawn none" % CombatConfig.MAX_MOBS)
+	var gold_ids: Array = CreatureDB.get_zone(&"goldmeadow_grass").entries.map(func(e: WildEntry) -> StringName: return e.species.id)
+	var in_grass: bool = true
+	for mob: WildMob in spawner.mobs:
+		in_grass = in_grass and gold_ids.has(mob.get_instance().data.id) and mob.region.has_point(Vector3(mob.home.x, mob.region.position.y + 0.1, mob.home.z))
+	_check(in_grass, "mobs are Goldmeadow species spawned inside the grass patches")
+
+	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
+	var mob: WildMob = spawner.mobs[0]
+	for m: WildMob in spawner.mobs:
+		if m != mob:
+			spawner.release(m)
+	spawner.set_physics_process(false)  # no respawns during the checks below
+	var home := Vector3(45.0, 0.5, -13.0)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), home, spawner._patches[0], 0.0)
+	var dummy := Node3D.new()
+	dummy.name = "MobTargetDummy"
+	main.add_child(dummy)
+	dummy.global_position = home + Vector3(0.0, 0.0, 10.0)
+	dummy.add_to_group(&"mob_target")
+	await _seconds(0.4)
+	var ignored: bool = mob.state == WildMob.State.IDLE or mob.state == WildMob.State.WANDER
+	mob.global_position = home
+	dummy.global_position = home + Vector3(0.0, 0.0, 8.9)
+	await _seconds(0.3)
+	_check(ignored and mob.is_engaged() and mob.target == dummy, "aggro at 8.9 m, not at 10 m")
+
+	# Leash: beyond 30 m from home the mob evades, runs home and heals fully.
+	mob.unit.take_damage(mob.unit.max_hp * 0.5)
+	var evade_seen: Array[bool] = [false, false]
+	mob.evade_started.connect(func(_m: WildMob) -> void: evade_seen[0] = true)
+	mob.evaded.connect(func(_m: WildMob) -> void: evade_seen[1] = true)
+	mob.global_position = home + Vector3(0.0, 0.0, 30.5)
+	dummy.global_position = home + Vector3(0.0, 0.0, 33.0)
+	await _seconds(0.3)
+	var evading: bool = mob.state == WildMob.State.EVADE and not mob.take_hit(10.0, dummy)
+	var limit: int = Time.get_ticks_msec() + 8000
+	while mob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit:
+		await _frames(2)
+	_check(evading and evade_seen[0], "past the 30 m leash the mob evades and cannot be hit")
+	_check(evade_seen[1] and mob.state == WildMob.State.IDLE and is_equal_approx(mob.unit.hp, mob.unit.max_hp)
+		and WildMob._flat_dist(mob.global_position, home) < 1.0, "evade ends at home with full HP")
+
+	# Village safe zone: chasing a target into the village makes the mob evade; nothing aggroes inside it.
+	dummy.global_position = mob.global_position + Vector3(0.0, 0.0, 5.0)
+	await _seconds(0.3)
+	var chased: bool = mob.is_engaged()
+	evade_seen[0] = false
+	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 1.0, 0.5, -13.0)
+	await _seconds(0.3)
+	_check(chased and evade_seen[0] and not mob.is_engaged(), "a mob evades when its target crosses into the village")
+	while mob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit + 8000:
+		await _frames(2)
+	var town_mob: WildMob = spawner.mobs[1]
+	town_mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0),
+		AABB(), 0.0)
+	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 3.0, 0.5, 0.0)
+	await _seconds(0.3)
+	_check(not town_mob.is_engaged(), "no aggro inside the village")
+	spawner.release(town_mob)
+
+	# Pause: a menu's input lock freezes mobs.
+	dummy.global_position = mob.global_position + Vector3(0.0, 0.0, 6.0)
+	await _seconds(0.2)
+	GameManager.push_ui_lock()
+	await _frames(2)
+	var frozen_at: Vector3 = mob.global_position
+	var frozen_state: WildMob.State = mob.state
+	await _seconds(0.4)
+	_check(mob.global_position.is_equal_approx(frozen_at) and mob.state == frozen_state, "mobs freeze while a menu holds the input lock")
+	GameManager.pop_ui_lock()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "lock count back to 0")
+	dummy.remove_from_group(&"mob_target")
+	mob.force_evade()
+
+	# Death, corpse, respawn after the delay (stepped).
+	var died: Array[bool] = [false]
+	mob.died.connect(func(_m: WildMob) -> void: died[0] = true)
+	mob.state = WildMob.State.IDLE
+	_check(mob.take_hit(1e9, null) and died[0] and mob.state == WildMob.State.DEAD and not mob.is_hostile_target(), "a killed mob dies")
+	_check(is_equal_approx(spawner._respawn[0], spawner.zone.spawn_respawn_delay) and spawner.zone.spawn_respawn_delay == 20.0, "its slot respawns after 20 s")
+	await _seconds(CombatConfig.MOB_CORPSE_SECONDS + 0.3)
+	_check(mob.state == WildMob.State.POOLED and not mob.visible, "the corpse returns to the pool after 3 s")
+	spawner._physics_process(19.0)
+	var waited: bool = mob.state == WildMob.State.POOLED
+	spawner._physics_process(1.1)
+	_check(waited and mob.is_alive(), "the slot respawns once 20 s have passed")
+
+	# Pool: 20 spawn/kill cycles leave no extra or orphaned nodes.
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	await _frames(3)
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i: int in 20:
+		var m := spawner.spawn_at(home + Vector3(float(i % 5), 0.0, 0.0))
+		if i % 2 == 0:
+			m.take_hit(1e9, null)
+			m.remove()
+		spawner.release(m)
+		spawner._respawn.fill(0.0)
+	await _frames(4)
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var one_model_each: bool = true
+	for m: WildMob in spawner.mobs:
+		one_model_each = one_model_each and m.get_node("ModelPivot").get_child_count() <= 2  # placeholder + model
+	_check(orphans_after <= orphans_before and spawner.mobs.size() == 6 and spawner.get_child_count() == 6 and one_model_each,
+		"20 spawn/kill cycles reuse the 6 pooled mobs: no orphans (%d -> %d), one model each" % [orphans_before, orphans_after])
+	spawner.set_physics_process(true)
+	dummy.queue_free()
+	main.queue_free()
+	await _frames(2)

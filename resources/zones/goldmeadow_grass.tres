@@ -51,3 +51,4 @@ entries = Array[ExtResource("2_entry")]([SubResource("Entry_0"), SubResource("En
 encounter_chance = 0.12
 step_distance = 2.5
 suggested_level = "Lv 3-7"
+world_combat = true

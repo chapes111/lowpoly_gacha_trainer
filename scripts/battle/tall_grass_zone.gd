@@ -51,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	_last_pos = pos
 	if GameManager.is_input_locked or not _player.is_on_floor():
 		return
+	if zone_data != null and zone_data.world_combat:
+		return  # wild mobs roam this zone instead (MobSpawner); no turn-based encounter rolls
 	_distance_accum += moved
 	if _distance_accum < get_step_distance():
 		return

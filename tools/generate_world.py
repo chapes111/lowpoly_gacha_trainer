@@ -650,6 +650,11 @@ def build():
 
     # Wild areas --------------------------------------------------------------
     wild_areas(s, rng, r_grass, r_tree)
+    # One MobSpawner per zone; it only spawns when the zone's WildZoneData has world_combat on.
+    r_spawner = s.ext_resource("Script", "res://scripts/combat/mob_spawner.gd")
+    for zone in ZONES:
+        s.node("MobSpawner_%s" % zone["id"], "Node3D", "WildZone",
+               {"script": 'ExtResource("%s")' % r_spawner, "zone_id": '&"%s"' % zone["id"]})
     s.group("TeleportPoints")
     for name, pos in [("Town", (0, 0.5, 10)), ("Goldmeadow", (40, 0.5, 0)),
                       ("Whisperwood", (68, 0.5, 0)), ("Thornreach", (96, 0.5, 0))]:
