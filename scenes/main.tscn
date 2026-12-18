@@ -1,4 +1,4 @@
-[gd_scene load_steps=253 format=3]
+[gd_scene load_steps=256 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -13,9 +13,12 @@
 [ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="ext_11"]
 [ext_resource type="PackedScene" path="res://scenes/ui/party_ui.tscn" id="ext_12"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/merchant.tscn" id="ext_13"]
-[ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_14"]
-[ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_15"]
-[ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_16"]
+[ext_resource type="PackedScene" path="res://scenes/ui/start_menu.tscn" id="ext_14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="ext_15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="ext_16"]
+[ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_17"]
+[ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_18"]
+[ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_19"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.42, 0.78, 1)
@@ -3065,14 +3068,14 @@ transform = Transform3D(1.15447, 0, 0, 0, 1.15447, 0, 0, 0, 1.15447, 29.6173, 0,
 
 [node name="TallGrassNorth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -13)
-zone_data = ExtResource("ext_14")
+zone_data = ExtResource("ext_17")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.66, 0.62, 0.22, 1)
 patch_color = Color(0.44, 0.42, 0.16, 1)
 
 [node name="TallGrassSouth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 13)
-zone_data = ExtResource("ext_14")
+zone_data = ExtResource("ext_17")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.66, 0.62, 0.22, 1)
 patch_color = Color(0.44, 0.42, 0.16, 1)
@@ -3326,14 +3329,14 @@ material_override = SubResource("StandardMaterial3D_185")
 
 [node name="WhisperwoodNorth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0, -13)
-zone_data = ExtResource("ext_15")
+zone_data = ExtResource("ext_18")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.14, 0.44, 0.36, 1)
 patch_color = Color(0.09, 0.28, 0.23, 1)
 
 [node name="WhisperwoodSouth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0, 13)
-zone_data = ExtResource("ext_15")
+zone_data = ExtResource("ext_18")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.14, 0.44, 0.36, 1)
 patch_color = Color(0.09, 0.28, 0.23, 1)
@@ -3638,7 +3641,7 @@ material_override = SubResource("StandardMaterial3D_197")
 
 [node name="TallGrassFar" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0, 0)
-zone_data = ExtResource("ext_16")
+zone_data = ExtResource("ext_19")
 zone_size = Vector3(22, 3, 24)
 tuft_color = Color(0.6, 0.38, 0.2, 1)
 patch_color = Color(0.38, 0.26, 0.17, 1)
@@ -4227,3 +4230,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 [node name="DebugPanel" parent="." instance=ExtResource("ext_6")]
 
 [node name="PartyUI" parent="." instance=ExtResource("ext_12")]
+
+[node name="StartMenu" parent="." instance=ExtResource("ext_14")]
+
+[node name="SettingsPanel" parent="." instance=ExtResource("ext_15")]
+
+[node name="ControlsPanel" parent="." instance=ExtResource("ext_16")]

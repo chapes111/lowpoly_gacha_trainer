@@ -69,7 +69,7 @@ func _ready() -> void:
 
 	# Controls hint (bottom left)
 	var hint := UIKit.make_label(
-		"WASD move  |  Space jump  |  Click: mouse look (Esc frees)  |  Hold RMB steer  |  Wheel zoom  |  E interact  |  P party  |  F1 debug",
+		ControlsPanel.hint_text(),
 		13, Color(1.0, 1.0, 1.0, 0.7)
 	)
 	_anchor_strip(hint, false, -34.0, -8.0)

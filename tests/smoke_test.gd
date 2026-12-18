@@ -23,6 +23,7 @@ func _ready() -> void:
 	_real_save_before = _read_real_save()
 	_real_settings_before = FileAccess.get_file_as_string(REAL_SETTINGS) if FileAccess.file_exists(REAL_SETTINGS) else ""
 	GameManager.save_path = TEST_SAVE
+	StartMenu.show_on_boot = false  # scene tests start in the world; _test_onboarding drives the menu
 	AudioManager.settings_path = TEST_SETTINGS
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
