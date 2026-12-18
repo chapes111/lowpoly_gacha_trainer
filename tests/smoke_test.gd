@@ -2749,14 +2749,14 @@ func _test_combat_core() -> void:
 	hurt.take_damage(1e9)
 	_check(hurt.is_dead() and hurt.inst.current_hp == 0 and hurt.inst.is_fainted(), "a dead unit leaves its creature fainted")
 
-	# Time-to-kill bands for same-level fights, and a seeded win.
+	# Time-to-kill bands for same-level fights (90% facing uptime), and a seeded win.
 	seed(2024)
 	var times: Array[float] = []
 	var losses: Array[float] = []
 	var wins: int = 0
 	for d: StringName in GOLD_SPECIES:
 		for i: int in 60:
-			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5))
+			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5), CombatConfig.MOB_DAMAGE_SCALE, 0.1, 120.0, 0.9)
 			if o.player_won:
 				wins += 1
 				times.append(o.seconds)
@@ -2765,7 +2765,10 @@ func _test_combat_core() -> void:
 	losses.sort()
 	var med_t: float = times[times.size() / 2] if not times.is_empty() else 0.0
 	var med_l: float = losses[losses.size() / 2] if not losses.is_empty() else 0.0
-	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill %.1f s (12-20)" % med_t)
+	if not times.is_empty():
+		print("  TTK at 90%% facing: median %.1f s, p10 %.1f s, p90 %.1f s; damage taken median %.0f%% per 10 s" % [
+			med_t, times[times.size() / 10], times[times.size() * 9 / 10], med_l * 100.0])
+	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill at 90%% facing %.1f s (12-20)" % med_t)
 	_check(med_l >= 0.15 and med_l <= 0.25, "same-level median damage taken %.0f%% of max HP per 10 s (15-25%%)" % (med_l * 100.0))
 	_check(wins >= 1, "a Lv5 starter wins seeded real-time fights (%d/300)" % wins)
 
@@ -3048,6 +3051,7 @@ func _test_world_combat() -> void:
 
 	# First hit starts combat; killing the only mob ends it and pays out.
 	avatar.global_position = a.global_position + Vector3(0.0, 0.0, 1.5)
+	avatar.face_towards(a.global_position)
 	await _frames(2)
 	var tokens0: int = GameManager.get_tokens()
 	var xp0: int = wc.unit.inst.xp + wc.unit.inst.level * 100000
@@ -3150,6 +3154,7 @@ func _test_world_combat() -> void:
 
 	# Cancelled throws use no orb: moving, out of range, target dead, target evading.
 	var orbs0: int = GameManager.get_item_count(&"basic_orb")
+	avatar.face_towards(orb_mob.global_position)
 	_check(wc.throw_orb() and wc.state == WorldCombat.State.POSSESSED and wc.orb_item != null, "T starts the throw (possessing the creature)")
 	await _frames(2)
 	_check(hud.cast_bar.visible and hud._cast_label.text.contains("Basic"), "the cast bar shows the throw")
@@ -3233,6 +3238,103 @@ func _test_world_combat() -> void:
 		"the catch adds the creature (or +1 duplicate when already owned)")
 	_check(spawner._respawn[1] > 0.0, "a caught mob's slot starts its respawn timer")
 
+	# --- Facing ---
+	var fwd := Vector3(0.0, 0.0, -1.0)
+	var o := Vector3.ZERO
+	var at_deg := func(deg: float) -> Vector3: return Vector3(sin(deg_to_rad(deg)), 0.0, -cos(deg_to_rad(deg))) * 5.0
+	_check(CombatMath.is_facing(o, fwd, at_deg.call(30.0), 70.0) and CombatMath.is_facing(o, fwd, at_deg.call(70.0), 70.0)
+		and CombatMath.is_facing(o, fwd, at_deg.call(-70.0), 70.0) and not CombatMath.is_facing(o, fwd, at_deg.call(70.5), 70.0)
+		and not CombatMath.is_facing(o, fwd, at_deg.call(180.0), 70.0) and CombatMath.is_facing(o, fwd, o, 70.0),
+		"facing: inside 30, exactly 70 (both sides), not 70.5 or behind; same spot counts")
+	WildMob.aggro_enabled = false
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	wc.end_possession()
+	await _frames(2)
+	var fmob := _place_mob(spawner, 2, &"pebblepup", 5, avatar.global_position + Vector3(0.0, 0.0, -2.0))
+	fmob.unit.hp = fmob.unit.max_hp
+	wc.set_target(fmob)
+	avatar.face_towards(avatar.global_position + Vector3(0.0, 0.0, 5.0))  # turned away
+	_check(not wc.is_facing_target(), "the creature turned away does not face the target")
+	notices.clear()
+	var u: CombatUnit = wc.unit
+	var gcd0: float = u.gcd_left
+	var cds0: PackedFloat32Array = u.cooldowns.duplicate()
+	var focus0: float = u.focus
+	var orb_count0: int = GameManager.get_item_count(&"basic_orb") + GameManager.get_item_count(&"great_orb")
+	var r1: bool = wc.use_ability(0)
+	var r2: bool = wc.use_ability(1 if u.moves.size() > 1 else 0)
+	var r3: bool = wc.throw_orb()
+	_check(not r1 and not r2 and not r3 and is_equal_approx(u.gcd_left, gcd0) and u.cooldowns == cds0 and is_equal_approx(u.focus, focus0)
+		and wc.orb_item == null and GameManager.get_item_count(&"basic_orb") + GameManager.get_item_count(&"great_orb") == orb_count0,
+		"not facing: abilities and the orb spend no GCD, cooldown, focus or orb")
+	_check(notices.count("You must face your target") == 1, "the facing message shows once for three quick tries")
+	wc._process(CombatConfig.FACING_NOTICE_COOLDOWN + 0.1)
+	wc.use_ability(0)
+	_check(notices.count("You must face your target") == 2, "and again after 1.5 s")
+
+	# Auto-attack waits while turned away (timer not reset), then swings as soon as the target is faced.
+	await _frames(2)
+	var hp_full: float = fmob.unit.hp
+	var limit_aa: int = Time.get_ticks_msec() + 2500
+	var timer_ok: bool = true
+	while Time.get_ticks_msec() < limit_aa:
+		await _frames(1)
+		avatar.global_position = fmob.global_position + Vector3(0.0, 0.0, 2.0)
+		timer_ok = timer_ok and u.swing_left <= CombatConfig.SWING_TIME
+	_check(is_equal_approx(fmob.unit.hp, hp_full) and is_zero_approx(u.swing_left) and timer_ok,
+		"turned away: no swings, the swing timer waits at ready")
+	var misses: Array[int] = [0]
+	var on_text := func(_p: Vector3, txt: String, _k: int, _c: bool) -> void:
+		if txt == "Miss":
+			misses[0] += 1
+	wc.floating_text.connect(on_text)
+	avatar.face_towards(fmob.global_position)
+	await _frames(2)
+	wc.floating_text.disconnect(on_text)
+	_check((fmob.unit.hp < hp_full or misses[0] > 0) and u.swing_left > CombatConfig.SWING_TIME - 0.2,
+		"facing again: the waiting swing goes off at once")
+
+	# Turning in place does not cancel a cast; moving does.
+	var cast_i: int = -1
+	for i: int in u.moves.size():
+		if CombatMath.cast_time(u.moves[i]) > 0.0:
+			cast_i = i
+	if cast_i < 0:
+		var slow := MoveData.new()
+		slow.display_name = "Test Cast"
+		slow.power = 70
+		slow.accuracy = 1.0
+		slow.element = u.moves[0].element
+		u.moves.append(slow)
+		u.cooldowns.append(0.0)
+		cast_i = u.moves.size() - 1
+	u.gcd_left = 0.0
+	u.cooldowns[cast_i] = 0.0
+	u.focus = CombatConfig.FOCUS_MAX
+	var started_cast: bool = wc.use_ability(cast_i) and u.is_casting()
+	avatar.face_towards(avatar.global_position + Vector3(0.0, 0.0, 5.0))  # turn round in place
+	avatar.input_dir = Vector2.ZERO
+	await _seconds(0.3)
+	var still_casting: bool = u.is_casting()
+	avatar.face_towards(fmob.global_position)
+	u.cancel_cast()
+	u.gcd_left = 0.0
+	u.cooldowns[cast_i] = 0.0
+	wc.use_ability(cast_i)
+	Input.action_press(&"move_left")
+	await _frames(3)
+	Input.action_release(&"move_left")
+	await _frames(1)
+	_check(started_cast and still_casting and not u.is_casting() and notices.has("Interrupted"),
+		"turning in place keeps a cast going; moving interrupts it")
+
+	# A mob's first hit auto-targets it when nothing is targeted.
+	wc.set_target(null)
+	fmob.pull(avatar)
+	wc._on_mob_strike(fmob, CombatMath.auto_move())
+	_check(wc.target == fmob, "the first mob to hit us becomes the target when none is set")
+
 	# Pause: a menu freezes combat timers.
 	GameManager.push_ui_lock()
 	await _frames(2)
@@ -3304,6 +3406,7 @@ func _test_world_tutorial() -> void:
 			ob.dismiss_card()  # the goal-complete card first
 		if wc.unit != null and wc.state == WorldCombat.State.POSSESSED:
 			wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 1.5)
+			wc.avatar.face_towards(mob.global_position)
 			wc.use_ability(0)
 		await _seconds(0.25)
 	var waited: int = Time.get_ticks_msec() + 8000

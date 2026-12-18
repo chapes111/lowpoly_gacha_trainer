@@ -14,8 +14,10 @@ class Outcome extends RefCounted:
 	var hp_lost: float = 0.0
 
 
+## `facing_uptime` < 1 skips the player's swings and ability starts during a turned-away window at the end of
+## every 10 s (0.9 = 1 s of every 10).
 static func duel(player: CreatureInstance, wild: CreatureInstance, mob_scale: float = CombatConfig.MOB_DAMAGE_SCALE,
-		step: float = 0.1, limit: float = 120.0) -> Outcome:
+		step: float = 0.1, limit: float = 120.0, facing_uptime: float = 1.0) -> Outcome:
 	var p := CombatUnit.create(_copy(player), CombatConfig.PLAYER_DAMAGE_SCALE)
 	var m := CombatUnit.create(_copy(wild), mob_scale, 2)
 	p.heal_full()
@@ -30,10 +32,11 @@ static func duel(player: CreatureInstance, wild: CreatureInstance, mob_scale: fl
 			_hit(p, m, p.moves[done])
 		m.tick(step, true)
 		mob_timer -= step
-		if p.take_swing():
+		var facing: bool = fmod(t, 10.0) < 10.0 * facing_uptime
+		if facing and p.take_swing():
 			_hit(p, m, CombatMath.auto_move())
 		for i: int in range(p.moves.size() - 1, -1, -1):
-			if p.can_use(i) == CombatUnit.Use.OK:
+			if facing and p.can_use(i) == CombatUnit.Use.OK:
 				if p.begin(i):
 					_hit(p, m, p.moves[i])
 				break

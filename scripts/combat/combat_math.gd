@@ -76,6 +76,18 @@ static func roll(attacker: CreatureInstance, defender: CreatureInstance, move: M
 
 
 ## Nameplate / target-frame colour for a mob `diff` levels above (positive) or below your creature.
+## True when `to` lies within `half_angle_deg` of `forward` as seen from `from` (flat XZ, boundary inclusive).
+## A target on top of the attacker counts as faced.
+static func is_facing(from: Vector3, forward: Vector3, to: Vector3, half_angle_deg: float) -> bool:
+	var dir := Vector2(to.x - from.x, to.z - from.z)
+	if dir.length() < 0.01:
+		return true
+	var fwd := Vector2(forward.x, forward.z)
+	if fwd.length() < 0.0001:
+		return false
+	return fwd.normalized().dot(dir.normalized()) >= cos(deg_to_rad(half_angle_deg)) - 1e-5
+
+
 static func level_color(diff: int) -> Color:
 	if diff <= -5:
 		return Color(0.62, 0.62, 0.62)

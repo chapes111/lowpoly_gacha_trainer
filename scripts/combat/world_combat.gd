@@ -6,7 +6,8 @@ extends Node
 ##   camera to the creature (CameraRig blend). The trainer stands still and can't be attacked.
 ## - Combat starts on the first hit either way (battle_started); it ends when every engaged mob is dead or
 ##   nothing has been engaged for DISENGAGE_SECONDS, and control returns to the trainer.
-## - Auto-attack swings whenever the target is in range (no facing needed). 1-6 use the creature's moves
+## - Auto-attack swings whenever the target is in range and faced (FACING_HALF_ANGLE; the swing waits, it
+##   doesn't reset). Abilities and orb throws check facing only when they start. 1-6 use the creature's moves
 ##   (CombatUnit: GCD, cooldowns, Focus, casts; moving cancels a cast).
 ## - Kills pay through BattleRewards (tokens, XP); a fainted creature swaps to the next living party member;
 ##   with none left it is a defeat (GameManager.whiteout()). The village is a safe zone.
@@ -53,6 +54,7 @@ var orb_item: ItemData = null
 var orb_left: float = 0.0
 var _orb_target: WildMob = null
 var _idle_time: float = 0.0
+var _facing_notice_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -133,6 +135,7 @@ func _process(delta: float) -> void:
 	if trainer == null:
 		return
 	WildMob.damage_mult = CombatConfig.TUTORIAL_MOB_DAMAGE if GameManager.is_tutorial_active() else 1.0
+	_facing_notice_cd = maxf(0.0, _facing_notice_cd - delta)
 	if target != null and not target.is_hostile_target():
 		set_target(null)
 	if unit == null:
@@ -156,6 +159,8 @@ func _process(delta: float) -> void:
 func _auto_attack() -> void:
 	if target == null or not _in_range(target, unit.inst.data.attack_range):
 		return
+	if not is_facing_target():
+		return  # the swing timer waits at ready; it resumes the moment the target is faced again
 	if unit.take_swing():
 		avatar.play_attack()
 		_resolve_hit(CombatMath.auto_move())
@@ -273,6 +278,20 @@ func cycle_target(backwards: bool = false) -> WildMob:
 	return list[i]
 
 
+## Whether the creature faces the current target (false with no target).
+func is_facing_target() -> bool:
+	if target == null:
+		return false
+	return CombatMath.is_facing(avatar.global_position, avatar.forward(), target.global_position, CombatConfig.FACING_HALF_ANGLE)
+
+
+func _facing_notice() -> void:
+	if _facing_notice_cd > 0.0:
+		return
+	_facing_notice_cd = CombatConfig.FACING_NOTICE_COOLDOWN
+	notice.emit("You must face your target")
+
+
 func _body() -> Node3D:
 	return avatar if state == State.POSSESSED else trainer
 
@@ -300,6 +319,9 @@ func use_ability(index: int) -> bool:
 	var move: MoveData = unit.moves[index]
 	if not _in_range(target, CombatMath.ability_range(move, unit.inst)):
 		notice.emit("Out of range")
+		return false
+	if not is_facing_target():
+		_facing_notice()
 		return false
 	match unit.can_use(index):
 		CombatUnit.Use.GCD, CombatUnit.Use.CASTING:
@@ -351,6 +373,9 @@ func throw_orb() -> bool:
 		return false
 	if not _in_range(target, CombatConfig.ORB_RANGE):
 		notice.emit("Out of range")
+		return false
+	if not is_facing_target():
+		_facing_notice()
 		return false
 	unit.cancel_cast()
 	orb_item = orb
