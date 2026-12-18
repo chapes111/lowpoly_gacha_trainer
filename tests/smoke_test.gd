@@ -49,6 +49,7 @@ func _run() -> void:
 	await _test_shop()
 	await _test_reels()
 	await _test_summon_cinematic()
+	await _test_onboarding()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -2129,3 +2130,488 @@ func _read_real_save() -> String:
 	if not FileAccess.file_exists(SaveData.SAVE_PATH):
 		return ""
 	return FileAccess.get_file_as_string(SaveData.SAVE_PATH)
+
+
+# --- Onboarding -------------------------------------------------------------
+
+const ALL_EVENTS: Array[StringName] = [
+	&"moved", &"camera_orbited", &"shrine_opened", &"pull_done", &"grass_entered", &"battle_started",
+	&"battle_won", &"creature_caught", &"creature_fainted", &"level_up", &"shop_opened", &"slots_opened",
+]
+
+
+func _spawn_main() -> Node3D:
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(4)
+	return main
+
+
+func _key_event(code: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.physical_keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
+func _tap_key(code: Key) -> void:
+	_key_event(code, true)
+	await _frames(2)
+	_key_event(code, false)
+	await _frames(1)
+
+
+## Plays a UI battle to its end by attacking (switching when forced).
+func _ui_fight(battle: BattleUI) -> void:
+	var guard: int = 0
+	while not battle._state.is_over() and guard < 60:
+		guard += 1
+		if battle._state.phase == BattleState.Phase.FORCED_SWITCH:
+			for i: int in battle._state.party.size():
+				if not battle._state.party[i].is_fainted():
+					battle._on_switch_pressed(i)
+					break
+		else:
+			battle._on_move_pressed(0)
+		while battle._busy:
+			await _seconds(0.1)
+
+
+func _test_onboarding() -> void:
+	var skip_cine_before: bool = FxSettings.skips_summon_cinematics()
+	var reduced_before: bool = FxSettings.is_reduced()
+	_test_tutorial_logic()
+	await _test_onboarding_old_save()
+	Onboarding.enabled = true
+	await _test_onboarding_walkthrough()
+	await _test_onboarding_cinematic_hold()
+	await _test_start_menu()
+	Onboarding.enabled = false
+	StartMenu.show_on_boot = false
+	StartMenu.reload_hook = Callable()
+	FxSettings.set_skip_summon_cinematics(skip_cine_before)
+	FxSettings.set_reduced(reduced_before)
+
+
+func _test_tutorial_logic() -> void:
+	var order: Array[StringName] = [&"moved", &"shrine_opened", &"pull_done", &"grass_entered", &"battle_won", &"shop_opened"]
+	var step: int = 0
+	var in_order: bool = true
+	for i: int in order.size():
+		var next: int = TutorialSteps.advance(step, order[i])
+		in_order = in_order and next == (i + 1 if i < TutorialSteps.LAST_STEP else SaveData.TUTORIAL_DONE)
+		step = next
+	_check(in_order and step == SaveData.TUTORIAL_DONE, "each goal event advances exactly one step, in order, to DONE")
+	var ignored: bool = true
+	for s: int in TutorialSteps.LAST_STEP + 1:
+		var triggers: Array = TutorialSteps.STEPS[s]["triggers"]
+		for ev: StringName in ALL_EVENTS:
+			if not triggers.has(ev):
+				ignored = ignored and TutorialSteps.advance(s, ev) == s
+	_check(ignored, "every out-of-order event leaves every step unchanged")
+	_check(TutorialSteps.advance(0, &"camera_orbited") == 0 and TutorialSteps.advance(0, &"moved") == 1,
+		"step 0 completes on moved alone (camera_orbited is not a trigger)")
+	_check(TutorialSteps.advance(4, &"creature_caught") == 5 and TutorialSteps.advance(4, &"battle_won") == 5, "win or catch completes step 4")
+	_check(TutorialSteps.sanitize(-2) == SaveData.TUTORIAL_DONE and TutorialSteps.sanitize(42) == SaveData.TUTORIAL_DONE
+		and TutorialSteps.sanitize(3) == 3 and TutorialSteps.sanitize(SaveData.TUTORIAL_DONE) == SaveData.TUTORIAL_DONE,
+		"a corrupt tutorial step becomes DONE, valid steps are kept")
+	_check(TutorialSteps.text(2, 120).contains(str(Economy.PULL_COST)) and TutorialSteps.text(2, 120).contains("120"),
+		"summon goal text uses PULL_COST and the current tokens")
+	GameManager.new_game()
+	_check(GameManager.get_tutorial_step() == 0 and GameManager.save_data.tips_enabled and GameManager.is_tutorial_active(),
+		"a new game starts the tutorial at step 0 with tips on")
+
+
+func _test_onboarding_old_save() -> void:
+	GameManager.save_path = OLD_SAVE_FIXTURE
+	GameManager.load_game()  # read only
+	GameManager.save_path = TEST_SAVE
+	var save := GameManager.save_data
+	_check(save.tutorial_step == SaveData.TUTORIAL_DONE and not save.tips_enabled and save.tips_seen.is_empty()
+		and not save.tutorial_reward_paid, "old save without onboarding fields loads as DONE with tips off")
+	Onboarding.enabled = true
+	var main: Node3D = await _spawn_main()
+	var ob := main.get_node("Onboarding") as Onboarding
+	_check(not ob.tracker.visible and not ob.marker.visible, "old save: no tracker and no marker")
+	GameManager.emit_event(&"battle_started", {"wild_level": 3})
+	GameManager.emit_event(&"creature_fainted")
+	await _frames(2)
+	_check(ob.get_card_id() == "" and ob.shown_cards.is_empty(), "old save: no hint cards")
+	main.queue_free()
+	await _frames(2)
+	Onboarding.enabled = false
+
+
+func _test_onboarding_walkthrough() -> void:
+	FxSettings.set_skip_summon_cinematics(true)
+	GameManager.new_game()
+	GameManager.save_game()
+	var main: Node3D = await _spawn_main()
+	var ob := main.get_node("Onboarding") as Onboarding
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var player := main.get_node("Player") as PlayerController
+	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var gacha := shrine.get_node("GachaUI") as GachaUI
+	var merchant := main.get_node("Town/Merchant") as Merchant
+	var battle := main.get_node("BattleUI") as BattleUI
+	var patch := main.get_node("WildZone/TallGrassNorth") as TallGrassZone
+
+	# Five-minute budget: the marked route is short.
+	var spawn := (main.get_node("SpawnPoint") as Node3D).global_position
+	var route: float = spawn.distance_to(shrine.global_position) + shrine.global_position.distance_to(patch.global_position) \
+		+ patch.global_position.distance_to(merchant.global_position)
+	_check(route / player.walk_speed < 60.0, "walking the tutorial route takes %.0f s (< 60 s)" % (route / player.walk_speed))
+
+	# Step 0: one move completes it.
+	_check(ob.get_step() == 0 and ob.tracker.visible and ob.tracker_title.text.contains("Look around")
+		and ob.tracker_text.text.contains("right mouse") and not ob.marker.visible and GameManager.watch_moves,
+		"new game: tracker shows goal 1 (with the camera hint), no marker")
+	_check(ob.tracker.get_parent() == (main.get_node("HUD") as GameHUD).tracker_slot, "tracker sits under the HUD stats")
+	Input.action_press(&"move_forward")
+	await _frames(3)
+	Input.action_release(&"move_forward")
+	await _frames(1)
+	_check(ob.get_step() == 1 and ob.chime_count == 1 and not GameManager.watch_moves, "moving completes goal 1 with a chime")
+	_check(ob.marker.visible and ob.marker.get_target() == shrine and ob.marker.beam.visible and not ob.marker.ring.visible,
+		"goal 2 marks the shrine with a beam")
+
+	# Step 1 -> 2 -> 3: shrine, then a normal pull (cinematics skipped: presentation is immediate).
+	shrine.interact(player)
+	await _frames(2)
+	_check(ob.get_step() == 2 and gacha.is_open, "opening the shrine completes goal 2")
+	_check(ob.get_card_id() == "shrine_pity" and ob.card_text.text.contains(str(GachaSystem.PITY_LIMIT)),
+		"first shrine visit explains the pity bar")
+	_check(GameManager.get_tokens() == Economy.STARTING_TOKENS and not GameManager.save_data.tutorial_grant_paid,
+		"a new player can afford the pull: no top-up")
+	var pulls_before: int = GameManager.save_data.total_pulls
+	var chimes: int = ob.chime_count
+	gacha._on_pull(1)  # runs synchronously up to the reveal rows
+	_check(ob.get_step() == 3 and ob.chime_count == chimes + 1 and ob.get_shown_step() == 3,
+		"skip-cinematics: pull_done completes goal 3 and presents it the same frame")
+	await _wait_summon_done(gacha)
+	_check(GameManager.save_data.total_pulls == pulls_before + 1 and GameManager.get_tokens() == Economy.STARTING_TOKENS - Economy.PULL_COST,
+		"the tutorial pull is a normal paid pull")
+	gacha.close()
+	await _frames(2)
+	var marked := ob.marker.get_target() as TallGrassZone
+	_check(marked != null and marked.zone_data.id == TutorialSteps.GRASS_ZONE_ID, "goal 4 marks the Goldmeadow grass")
+
+	# Distance label changes only per whole metre (player physics paused so it cannot drift).
+	player.set_physics_process(false)
+	player.global_position = marked.global_position + Vector3(12.0, 0.6, 0.0)
+	player.velocity = Vector3.ZERO
+	await _frames(3)
+	var updates: int = ob.marker.updates
+	player.global_position = marked.global_position + Vector3(12.3, 0.6, 0.0)
+	await _frames(3)
+	var same: bool = ob.marker.updates == updates
+	player.global_position = marked.global_position + Vector3(14.3, 0.6, 0.0)
+	await _frames(3)
+	_check(same and ob.marker.updates == updates + 1 and ob.marker.label.text.ends_with("14 m") and ob.tracker_distance.text == "14 m",
+		"distance label: unchanged after 0.3 m, updated once after 2 m")
+	player.set_physics_process(true)
+
+	# Step 3 -> 4: entering the grass.
+	player.global_position = marked.global_position + Vector3(2.0, 0.6, 1.0)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.3)
+	_check(ob.get_step() == 4 and not ob.marker.visible, "entering the grass completes goal 4; marker hides while inside")
+
+	# Step 4 -> 5: a battle (first-battle hint card, placed clear of the battle menu).
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	var wild := _make(&"emberpup", 2)
+	wild.current_hp = 1
+	GameManager.request_wild_battle(wild)
+	await _seconds(1.8)
+	_check(ob.get_card_id() == "first_battle" and ob.card_text.text.contains("Weaken"), "first battle shows one hint card")
+	_check(ob.card_button.focus_mode == Control.FOCUS_NONE, "'Got it' never takes keyboard focus")
+	var menu_rect: Rect2 = (battle._menu_box.get_parent() as Control).get_global_rect()
+	_check(not ob.card.get_global_rect().intersects(menu_rect), "hint card does not cover the battle menu")
+	await _ui_fight(battle)
+	_check(battle._state.phase == BattleState.Phase.WON and ob.get_step() == 5, "winning completes goal 5")
+	battle._finish()
+	await _frames(2)
+	_check(ob.marker.get_target() == merchant, "goal 6 marks the merchant")
+
+	# Step 5 -> DONE: the merchant. Reward exactly once.
+	var tokens_before: int = GameManager.get_tokens()
+	merchant.interact(player)
+	await _frames(2)
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == tokens_before + Economy.TUTORIAL_REWARD
+		and GameManager.save_data.tutorial_reward_paid, "visiting the merchant finishes the tutorial and pays the reward")
+	_check(not ob.tracker.visible and not ob.marker.visible and ob.chime_count == 6, "tracker and marker hide when done (6 chimes)")
+	merchant.get_shop().close()
+	ob.dismiss_card()
+	await _frames(2)
+	_check(ob.shown_cards.has("tutorial_done"), "a done card follows")
+
+	# Replay: changes only the step; moved alone completes step 0 again; no second reward.
+	var snap: Array = [GameManager.get_tokens(), _roster_ids(), GameManager.get_roster()[0].level,
+		GameManager.get_roster()[0].xp, GameManager.save_data.inventory.duplicate()]
+	GameManager.replay_tutorial()
+	await _frames(1)
+	_check(ob.get_step() == 0 and ob.tracker.visible and GameManager.watch_moves, "replay restarts at step 0 with the tracker")
+	_check(snap == [GameManager.get_tokens(), _roster_ids(), GameManager.get_roster()[0].level,
+		GameManager.get_roster()[0].xp, GameManager.save_data.inventory], "replay keeps tokens, roster, levels, XP and inventory")
+	Input.action_press(&"move_right")
+	await _frames(3)
+	Input.action_release(&"move_right")
+	await _frames(1)
+	_check(ob.get_step() == 1, "after a replay, moving alone completes step 0 again")
+	for ev: StringName in [&"shrine_opened", &"pull_done", &"grass_entered", &"creature_caught", &"shop_opened"]:
+		GameManager.emit_event(ev)
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == snap[0], "completing a replay pays no second reward")
+
+	# Skip: DONE at once, no reward.
+	GameManager.replay_tutorial()
+	ob.skip_tutorial()
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == snap[0] and not ob.tracker.visible,
+		"Skip tutorial sets DONE without a reward")
+
+	# Step-2 safety net: top-up once per save, then the step is passed instead.
+	GameManager.save_data.tokens = 0
+	GameManager.save_data.tutorial_grant_paid = false
+	dbg.skip_to_step(2)
+	_check(ob.get_step() == 2 and GameManager.get_tokens() == Economy.PULL_COST and GameManager.save_data.tutorial_grant_paid,
+		"short of tokens at goal 3: the shrine lends exactly enough for one pull")
+	player.global_position = shrine.global_position + Vector3(0.0, 0.6, 6.0)  # out of the grass
+	player.velocity = Vector3.ZERO
+	await _seconds(0.3)
+	GameManager.save_data.tokens = 0
+	GameManager.emit_event(&"shrine_opened")
+	_check(ob.get_step() == 3 and GameManager.get_tokens() == 0, "top-up already used: goal 3 is passed, never stuck")
+
+	# Step 3 while already standing in the grass completes at once.
+	player.global_position = patch.global_position + Vector3(-2.0, 0.6, 2.0)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.3)
+	dbg.skip_to_step(3)
+	await _frames(1)
+	_check(ob.get_step() == 4, "goal 4 completes at once when the player is already in the grass")
+
+	# Step 4 worst case: no orbs and no tokens. Winning alone advances, and wins are reachable.
+	GameManager.clear_inventory()
+	var wins: int = 0
+	for i: int in 6:
+		var starter := CreatureInstance.create(CreatureDB.get_creature(GameManager.STARTER_ID), 5)
+		var team: Array[CreatureInstance] = [starter]
+		var state := BattleState.new(team, patch.roll_wild())
+		_fight_to_end(state)
+		if state.phase == BattleState.Phase.WON:
+			wins += 1
+	_check(wins >= 1, "a Lv5 starter wins Goldmeadow battles without orbs (%d/6)" % wins)
+	for c: CreatureInstance in GameManager.get_roster():
+		c.current_hp = 0
+	var tokens_pre_heal: int = GameManager.get_tokens()  # simulated wins above paid out tokens
+	gacha._on_heal()
+	_check(GameManager.has_living_party_member() and GameManager.get_tokens() == tokens_pre_heal, "a fainted team heals for free at the shrine")
+
+	# Missing marker target: marker hides, step stays, the event still completes it.
+	merchant.remove_from_group(&"merchant")
+	dbg.skip_to_step(5)
+	await _frames(1)
+	_check(ob.get_step() == 5 and not ob.marker.visible, "missing marker target hides the marker and keeps the step")
+	GameManager.emit_event(&"shop_opened")
+	_check(ob.get_step() == SaveData.TUTORIAL_DONE, "the step still completes on its event")
+	merchant.add_to_group(&"merchant")
+
+	# Reduced effects from F1 and from Settings: the marker reads FxSettings itself.
+	dbg.skip_to_step(1)
+	await _frames(1)
+	FxSettings.set_reduced(false)
+	dbg.open()  # panels re-read the store when they open
+	dbg._fx_check.button_pressed = true
+	dbg.close()
+	await _frames(1)
+	var ring_ok: bool = FxSettings.is_reduced() and ob.marker.ring.visible and not ob.marker.beam.visible
+	var settings := main.get_node("SettingsPanel") as SettingsPanel
+	settings.open()
+	settings.reduced_check.button_pressed = false
+	settings.close()
+	await _frames(1)
+	_check(ring_ok and ob.marker.beam.visible and not ob.marker.ring.visible, "marker swaps beam/ring when F1 or Settings toggles reduced effects")
+	ob.skip_tutorial()
+	main.queue_free()
+	await _frames(2)
+
+
+func _test_onboarding_cinematic_hold() -> void:
+	FxSettings.set_skip_summon_cinematics(false)
+	GameManager.new_game()
+	GameManager.save_data.tokens = 1000
+	GameManager.set_tutorial_step(2)
+	GameManager.save_game()
+	var main: Node3D = await _spawn_main()
+	var ob := main.get_node("Onboarding") as Onboarding
+	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var gacha := shrine.get_node("GachaUI") as GachaUI
+	var cine := shrine.get_cinematic()
+	gacha.cinematic_speed = 1.0
+	gacha.open()
+	await _frames(2)
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	GameManager.save_data.tips_seen.erase("first_level_up")
+	var locks: int = GameManager._input_locks
+	var chimes: int = ob.chime_count
+	await _start_summon(gacha, 1)
+	var saved := ResourceLoader.load(TEST_SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as SaveData
+	_check(cine.is_playing() and ob.get_step() == 3 and saved != null and saved.tutorial_step == 3,
+		"pull_done advances and saves the step as soon as the pull commits")
+	ob.show_tip("first_level_up")
+	ob.show_tip("first_level_up")
+	await _frames(3)
+	_check(ob.chime_count == chimes and ob.get_shown_step() == 2 and ob.get_card_id() == "",
+		"during the cinematic: no chime, tracker change or card")
+	_key_event(KEY_ESCAPE, true)
+	await _frames(1)
+	_key_event(KEY_ESCAPE, false)
+	var limit: int = Time.get_ticks_msec() + 5000
+	while cine.is_playing() and Time.get_ticks_msec() < limit:
+		await _frames(1)
+	await _frames(2)
+	_check(not cine.is_playing() and ob.chime_count == chimes + 1 and ob.get_shown_step() == 3,
+		"Esc skips the cinematic; the held chime and tracker update play exactly once")
+	_check(ob.get_card_id() == "first_level_up" and ob.shown_cards.count("first_level_up") == 1, "a tip raised mid-cinematic shows afterwards, once")
+	await _wait_summon_done(gacha)
+	_check(GameManager._input_locks == locks, "lock count back to the shrine's own after the cinematic")
+	GameManager.save_game()
+	GameManager.load_game()
+	_check(GameManager.save_data.tips_seen.has("first_level_up"), "seen tips persist through save and reload")
+	ob.dismiss_card()
+	ob.show_tip("first_level_up")
+	await _frames(2)
+	_check(ob.get_card_id() == "", "a seen tip never shows again")
+	gacha.close()
+	ob.skip_tutorial()
+	main.queue_free()
+	await _frames(2)
+
+
+func _test_start_menu() -> void:
+	StartMenu.show_on_boot = true
+	# No save: boot menu with Start and without Continue.
+	if FileAccess.file_exists(TEST_SAVE):
+		DirAccess.remove_absolute(TEST_SAVE)
+	GameManager.load_game()
+	var main: Node3D = await _spawn_main()
+	var menu := main.get_node("StartMenu") as StartMenu
+	_check(menu.is_open and menu.mode == StartMenu.Mode.BOOT and not menu.continue_button.visible
+		and menu.new_game_button.text == "Start" and GameManager.is_input_locked and menu.title_label.text == StartMenu.GAME_TITLE,
+		"no save: boot menu shows Start, no Continue, and locks input")
+	await _tap_key(KEY_ESCAPE)
+	_check(menu.is_open, "Esc does not dismiss the boot menu")
+	var settings := main.get_node("SettingsPanel") as SettingsPanel
+	var controls := main.get_node("ControlsPanel") as ControlsPanel
+	menu.settings_button.pressed.emit()
+	_check(settings.is_open and settings.volume_slider != null and settings.music_slider == null and GameManager._input_locks == 2,
+		"Settings opens over the menu: one Volume slider, no Music slider without a track")
+	await _tap_key(KEY_ESCAPE)
+	_check(not settings.is_open and menu.is_open, "Esc closes Settings first")
+	menu.controls_button.pressed.emit()
+	_check(controls.is_open, "Controls opens from the menu")
+	controls.close()
+	menu.new_game_button.pressed.emit()
+	await _frames(1)
+	_check(not menu.is_open and GameManager._input_locks == 0 and GameManager.get_tutorial_step() == 0, "Start closes the menu; lock count 0")
+	main.queue_free()
+	await _frames(2)
+
+	# With a save at step 3: Continue resumes the tracker at step 3.
+	GameManager.set_tutorial_step(3)
+	GameManager.save_game()
+	GameManager.load_game()
+	main = await _spawn_main()
+	menu = main.get_node("StartMenu") as StartMenu
+	var ob := main.get_node("Onboarding") as Onboarding
+	_check(menu.is_open and menu.continue_button.visible and menu.new_game_button.text == "New Game", "with a save: Continue and New Game")
+	menu.continue_button.pressed.emit()
+	await _frames(2)
+	var marked := ob.marker.get_target() as TallGrassZone
+	_check(not menu.is_open and ob.get_step() == 3 and ob.tracker.visible and ob.tracker_title.text.contains("Find tall grass")
+		and marked != null and marked.zone_data.id == TutorialSteps.GRASS_ZONE_ID, "Continue resumes the tracker at step 3")
+
+	# Pause menu: Esc with nothing open; Cancel on New Game changes nothing.
+	settings = main.get_node("SettingsPanel") as SettingsPanel
+	controls = main.get_node("ControlsPanel") as ControlsPanel
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var player := main.get_node("Player") as PlayerController
+	var rig := player.get_node("CameraRig") as CameraRig
+	rig.set_mouse_look(false)
+	await _tap_key(KEY_ESCAPE)
+	_check(menu.is_open and menu.mode == StartMenu.Mode.PAUSE and menu.resume_button.visible and not menu.continue_button.visible
+		and menu.replay_button.visible, "Esc in game opens the pause menu with Resume and Replay tutorial")
+	var save_text: String = FileAccess.get_file_as_string(TEST_SAVE)
+	menu.new_game_button.pressed.emit()
+	_check(menu.confirm_box.visible, "New Game asks for confirmation")
+	menu.confirm_no.pressed.emit()
+	_check(not menu.confirm_box.visible and FileAccess.get_file_as_string(TEST_SAVE) == save_text and ob.get_step() == 3,
+		"Cancel leaves the save untouched")
+	menu.resume_button.pressed.emit()
+	_check(not menu.is_open and GameManager._input_locks == 0, "Resume closes the pause menu; lock count 0")
+	rig.set_mouse_look(true)
+	await _tap_key(KEY_ESCAPE)
+	_check(not menu.is_open and not rig.is_mouse_look(), "Esc in mouse-look only frees the mouse")
+	var wild := _make(&"emberpup", 3)
+	GameManager.request_wild_battle(wild)
+	await _frames(2)
+	await _tap_key(KEY_ESCAPE)
+	var battle := main.get_node("BattleUI") as BattleUI
+	_check(battle.is_open and not menu.is_open, "Esc during a battle does not open the menu")
+	while battle._busy:
+		await _seconds(0.1)
+	battle._finish()
+	await _frames(2)
+
+	# H: Controls in game, ignored while another modal is open.
+	await _tap_key(KEY_H)
+	var h_opens: bool = controls.is_open
+	await _tap_key(KEY_H)
+	_check(h_opens and not controls.is_open, "H opens and closes Controls in game")
+	var merchant := main.get_node("Town/Merchant") as Merchant
+	merchant.interact(player)
+	await _frames(1)
+	await _tap_key(KEY_H)
+	_check(merchant.get_shop().is_open and not controls.is_open, "H is ignored while the shop is open")
+	merchant.get_shop().close()
+
+	# Settings and F1 show the same values (one store).
+	settings.open()
+	settings.volume_slider.value = 40.0
+	settings.close()
+	dbg.open()
+	var f1_slider := dbg._volume_sliders[&"SFX"] as HSlider
+	var f1_sees: bool = is_equal_approx(f1_slider.value, 40.0)
+	dbg._mute_check.button_pressed = true
+	dbg.close()
+	settings.open()
+	_check(f1_sees and settings.mute_check.button_pressed and is_equal_approx(AudioManager.get_volume(&"SFX"), 0.4),
+		"Settings and F1 read and write the same volume and mute")
+	settings.mute_check.button_pressed = false
+	settings.volume_slider.value = 80.0
+	settings.close()
+	_check(not AudioManager.is_muted(), "unmuted again")
+
+	# New Game confirm: wipes, restarts the world, and the menu does not show again after the reload.
+	var reloaded: Array[bool] = [false]
+	StartMenu.reload_hook = func() -> void: reloaded[0] = true
+	GameManager.add_tokens(777)
+	await _tap_key(KEY_ESCAPE)
+	menu.new_game_button.pressed.emit()
+	menu.confirm_yes.pressed.emit()
+	_check(reloaded[0] and GameManager.get_tutorial_step() == 0 and GameManager.get_tokens() == Economy.STARTING_TOKENS
+		and GameManager.suppress_start_menu_once and not menu.is_open and GameManager._input_locks == 0,
+		"New Game confirm wipes the save, starts at step 0 and reloads with the menu suppressed")
+	main.queue_free()
+	await _frames(2)
+	main = await _spawn_main()
+	menu = main.get_node("StartMenu") as StartMenu
+	_check(not menu.is_open and not GameManager.suppress_start_menu_once and not GameManager.is_input_locked,
+		"after the New Game reload the start menu stays closed")
+	main.queue_free()
+	await _frames(2)
+	StartMenu.reload_hook = Callable()
+	StartMenu.show_on_boot = false
+	_check(GameManager._input_locks == 0, "lock count is 0 after every menu closed")

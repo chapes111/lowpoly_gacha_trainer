@@ -136,14 +136,15 @@ func _on_pull(count: int) -> void:
 		results.append(result)
 	GameManager.save_game()
 	last_results = results
-	_emit_pull_done(results)
 
 	# Purely visual: the results above are final. can_close stays false until the cinematic has finished.
 	if cinematic != null and not results.is_empty() and not FxSettings.skips_summon_cinematics():
 		cinematic.play(results, cinematic_speed)
+		_emit_pull_done(results)  # committed; the cinematic is now playing, so listeners hold their effects
 		if cinematic.is_playing():
 			await cinematic.finished
 	elif not results.is_empty():
+		_emit_pull_done(results)
 		var best: GachaSystem.PullResult = results[0]
 		for r: GachaSystem.PullResult in results:
 			if r.data.tier > best.data.tier:

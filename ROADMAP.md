@@ -29,6 +29,15 @@ Branch `feature/summon-cinematic` (2026-12-17):
   when the worst frame happened and how many frames took over 34 ms; `-- --summon-bench` (windowed smoke test)
   compares the cinematic against normal play on the desktop
 
+Branch `feature/onboarding` (2026-12-17):
+- [x] Start menu (Continue / New Game with confirm / Settings / Controls) and Esc pause menu (Resume, Replay tutorial)
+- [x] Settings panel on the same stores as F1 (one Volume slider; Music appears once a track ships), H = Controls
+- [x] Six guided goals with tracker, Skip, gold beam markers (ring under reduced effects), chime, one-time reward
+- [x] One-time hint cards (first battle, pity bar, faint, level-up, duplicate, Epic+ summon), held during cinematics
+- [x] Old saves load with the tutorial finished and no hints; smoke test covers steps, soft-lock cases and menus
+- [ ] Play it in the browser: fresh profile reaches the end in about 5 minutes, Continue resumes the goal,
+  New Game does not re-show the menu, Esc pause, existing save shows no tutorial UI
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -48,10 +57,12 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 -
 
 ## Ideas backlog
+- Village music loop (the slot exists: `assets/audio/music/village.ogg`; Settings then shows a Music slider)
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
 - Day/night cycle and weather
 - NPCs and quests in the tavern
+- [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
 - [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
