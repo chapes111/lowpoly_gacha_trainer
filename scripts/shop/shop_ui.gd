@@ -65,6 +65,7 @@ func _build_ui() -> void:
 func _on_opened() -> void:
 	_status_label.text = "Orbs for catching, potions for the road."
 	show_tab(Tab.BUY)
+	GameManager.emit_event(&"shop_opened")
 
 
 func show_tab(tab: Tab) -> void:

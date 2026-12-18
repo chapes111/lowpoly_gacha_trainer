@@ -16,3 +16,16 @@ const CURRENT_VERSION: int = 1
 @export var inventory: Dictionary = {}
 ## Wild zone ids already visited (first-visit token bonus is paid once per zone).
 @export var visited_zones: Array[String] = []
+
+## Onboarding. Old saves without these fields load as "tutorial finished, no hints", so they play as before.
+const TUTORIAL_DONE: int = 100
+## 0..TutorialSteps.LAST_STEP = active goal; TUTORIAL_DONE = finished or skipped.
+@export var tutorial_step: int = TUTORIAL_DONE
+## Tip id (String) -> true once shown.
+@export var tips_seen: Dictionary = {}
+## One-time hints are only shown for games started (or tutorials replayed) with onboarding.
+@export var tips_enabled: bool = false
+## The completion reward is paid once per save, however often the tutorial is replayed.
+@export var tutorial_reward_paid: bool = false
+## The step-2 token top-up (replay safety net) is granted once per save.
+@export var tutorial_grant_paid: bool = false

@@ -12,6 +12,8 @@ const STARTING_TOKENS: int = 250
 const STARTER_KIT: Dictionary = {"basic_orb": 5, "potion": 2}
 const WHITEOUT_PENALTY: int = 20
 const SELL_RATE: float = 0.5
+## Paid once per save when the onboarding tutorial is completed (not when skipped).
+const TUTORIAL_REWARD: int = 50
 
 ## Win reward = round((WIN_BASE + WIN_PER_LEVEL * wild level) * tier multiplier) + randi(0..WIN_VARIANCE).
 const WIN_BASE: float = 8.0

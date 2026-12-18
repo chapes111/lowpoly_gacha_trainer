@@ -27,6 +27,9 @@ var _xp_shown_level: int = 0
 var _log_label: Label
 var _hint_label: Label
 var _menu_box: VBoxContainer
+## Game events already sent this battle (level-ups by index, fainted party members).
+var _level_ups_reported: int = 0
+var _fainted_reported: Array[CreatureInstance] = []
 
 
 func _build_ui() -> void:
@@ -126,6 +129,12 @@ func start_battle(wild: CreatureInstance) -> void:
 		"A wild %s (Lv%d) appeared!" % [wild.data.display_name, wild.level],
 		"Go, %s!" % _state.active.get_display_name(),
 	]
+	_level_ups_reported = 0
+	_fainted_reported.clear()
+	for inst: CreatureInstance in _state.party:
+		if inst.is_fainted():
+			_fainted_reported.append(inst)
+	GameManager.emit_event(&"battle_started", {"wild_level": wild.level})
 	await _play_log(intro)
 	_busy = false
 	_show_main_menu()
@@ -303,6 +312,7 @@ func _do_action(lines: Array[String]) -> void:
 	await _play_log(lines)
 	_refresh_panels()
 	_busy = false
+	_emit_battle_events()
 	match _state.phase:
 		BattleState.Phase.PLAYER_INPUT:
 			_show_main_menu()
@@ -310,6 +320,22 @@ func _do_action(lines: Array[String]) -> void:
 			_show_team_menu(true)
 		_:
 			_show_end_menu()
+
+
+## Game events for what the last action changed (sent after its log lines have played).
+func _emit_battle_events() -> void:
+	for inst: CreatureInstance in _state.party:
+		if inst.is_fainted() and not _fainted_reported.has(inst):
+			_fainted_reported.append(inst)
+			GameManager.emit_event(&"creature_fainted", {"name": inst.get_display_name()})
+	while _level_ups_reported < _state.level_ups.size():
+		GameManager.emit_event(&"level_up", _state.level_ups[_level_ups_reported])
+		_level_ups_reported += 1
+	match _state.phase:
+		BattleState.Phase.WON:
+			GameManager.emit_event(&"battle_won")
+		BattleState.Phase.CAUGHT:
+			GameManager.emit_event(&"creature_caught")
 
 
 func _finish() -> void:

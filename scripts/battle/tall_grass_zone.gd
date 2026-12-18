@@ -107,6 +107,8 @@ func _on_body_entered(body: Node3D) -> void:
 		_player = player
 		_last_pos = player.global_position
 		_distance_accum = 0.0
+		if zone_data != null:
+			GameManager.emit_event(&"grass_entered", {"zone_id": zone_data.id})
 
 
 func _on_body_exited(body: Node3D) -> void:

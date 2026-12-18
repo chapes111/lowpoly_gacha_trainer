@@ -110,6 +110,7 @@ func _on_opened() -> void:
 	_message_label.text = "Offer tokens to the shrine..."
 	_refresh_tokens(GameManager.get_tokens())
 	_refresh_pity(GameManager.get_pity())
+	GameManager.emit_event(&"shrine_opened")
 
 
 func _on_pull(count: int) -> void:
@@ -135,6 +136,7 @@ func _on_pull(count: int) -> void:
 		results.append(result)
 	GameManager.save_game()
 	last_results = results
+	_emit_pull_done(results)
 
 	# Purely visual: the results above are final. can_close stays false until the cinematic has finished.
 	if cinematic != null and not results.is_empty() and not FxSettings.skips_summon_cinematics():
@@ -156,6 +158,19 @@ func _on_pull(count: int) -> void:
 	_busy = false
 	can_close = true
 	_set_buttons_disabled(false)
+
+
+## Fired as soon as the pulls are committed (before any cinematic). Listeners hold their own
+## presentation until the cinematic is over.
+func _emit_pull_done(results: Array[GachaSystem.PullResult]) -> void:
+	if results.is_empty():
+		return
+	var best_tier: int = results[0].data.tier
+	var any_duplicate: bool = false
+	for r: GachaSystem.PullResult in results:
+		best_tier = maxi(best_tier, r.data.tier)
+		any_duplicate = any_duplicate or not r.is_new
+	GameManager.emit_event(&"pull_done", {"count": results.size(), "best_tier": best_tier, "any_duplicate": any_duplicate})
 
 
 func _add_result_row(result: GachaSystem.PullResult) -> void:
