@@ -3246,6 +3246,9 @@ func _test_world_combat() -> void:
 		and CombatMath.is_facing(o, fwd, at_deg.call(-70.0), 70.0) and not CombatMath.is_facing(o, fwd, at_deg.call(70.5), 70.0)
 		and not CombatMath.is_facing(o, fwd, at_deg.call(180.0), 70.0) and CombatMath.is_facing(o, fwd, o, 70.0),
 		"facing: inside 30, exactly 70 (both sides), not 70.5 or behind; same spot counts")
+	_check(is_equal_approx(CombatConfig.FACING_HALF_ANGLE, 90.0) and CombatMath.is_facing(o, fwd, at_deg.call(85.0), CombatConfig.FACING_HALF_ANGLE)
+		and not CombatMath.is_facing(o, fwd, at_deg.call(95.0), CombatConfig.FACING_HALF_ANGLE),
+		"in-game facing is the front half (90 degrees): 85 counts, 95 does not")
 	WildMob.aggro_enabled = false
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
