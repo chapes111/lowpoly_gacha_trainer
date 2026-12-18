@@ -349,7 +349,7 @@ func replay_tutorial() -> void:
 	save_data.tutorial_step = 0
 	save_data.tips_enabled = true
 	save_game()
-	emit_event(&"tutorial_restarted")
+	emit_event(&"tutorial_changed")
 
 
 # --- Save / load ------------------------------------------------------------

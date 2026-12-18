@@ -9,6 +9,7 @@ Two sources:
 Usage: python3 tools/make_sfx.py        (needs ffmpeg with libvorbis)
 """
 import os
+import sys
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +84,9 @@ def synth_defs():
     for i, name in enumerate(["common", "rare", "epic", "legendary"]):
         defs["summon_flash_" + name] = tier_flash(i)
         defs["reveal_" + name] = tier_reveal(i)
+    # Onboarding goal complete: a soft rising two-note chime (G5 -> C6) with a quiet octave shimmer.
+    defs["goal_complete"] = (" + ".join([note(783.99, 0, 0.45, 0.32, 7), note(1046.5, 0.1, 0.5, 0.34, 6),
+                                         note(2093.0, 0.1, 0.4, 0.08, 9)]), 0.6)
     return defs
 
 
@@ -90,17 +94,28 @@ def encode(args, out):
     subprocess.run(["ffmpeg", "-v", "error", "-y"] + args + ["-ac", "1", "-c:a", "libvorbis", "-q:a", "3", out], check=True)
 
 
+def synth(sid, expr, dur):
+    src = "aevalsrc='%s':s=%d:d=%g" % (expr.replace("'", ""), RATE, dur)
+    encode(["-f", "lavfi", "-i", src, "-af", "afade=t=out:st=%g:d=0.08,alimiter=limit=0.8:level=false,%s" % (max(0.0, dur - 0.08), TRIM)],
+           os.path.join(OUT, sid + ".ogg"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    # Optional ids on the command line regenerate only those synth sounds (other files stay byte-identical).
+    only = set(sys.argv[1:])
+    if only:
+        for sid, (expr, dur) in synth_defs().items():
+            if sid in only:
+                synth(sid, expr, dur)
+        return
     if os.path.isdir(KENNEY):
         for sid, src in KENNEY_MAP.items():
             encode(["-i", os.path.join(KENNEY, src), "-af", TRIM], os.path.join(OUT, sid + ".ogg"))
     else:
         print("Kenney Casino Audio not found at %s; skipping those ids (they stay silent)." % KENNEY)
     for sid, (expr, dur) in synth_defs().items():
-        src = "aevalsrc='%s':s=%d:d=%g" % (expr.replace("'", ""), RATE, dur)
-        encode(["-f", "lavfi", "-i", src, "-af", "afade=t=out:st=%g:d=0.08,alimiter=limit=0.8:level=false,%s" % (max(0.0, dur - 0.08), TRIM)],
-               os.path.join(OUT, sid + ".ogg"))
+        synth(sid, expr, dur)
     total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith(".ogg"))
     print("Wrote %d files, %.0f KB" % (len([f for f in os.listdir(OUT) if f.endswith(".ogg")]), total / 1024))
 

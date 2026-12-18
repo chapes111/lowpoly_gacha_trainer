@@ -10,6 +10,7 @@ const SFX_IDS: Array[StringName] = [
 	&"ui_click", &"ui_open", &"ui_close", &"reel_tick", &"reel_stop", &"coin", &"win_small", &"win_big",
 	&"jackpot", &"lose", &"summon_charge", &"summon_flash_common", &"summon_flash_rare", &"summon_flash_epic",
 	&"summon_flash_legendary", &"reveal_common", &"reveal_rare", &"reveal_epic", &"reveal_legendary", &"lever",
+	&"goal_complete",
 ]
 
 var _failures: int = 0
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_real_settings_before = FileAccess.get_file_as_string(REAL_SETTINGS) if FileAccess.file_exists(REAL_SETTINGS) else ""
 	GameManager.save_path = TEST_SAVE
 	StartMenu.show_on_boot = false  # scene tests start in the world; _test_onboarding drives the menu
+	Onboarding.enabled = false  # the tutorial would steer other tests; _test_onboarding turns it on
 	AudioManager.settings_path = TEST_SETTINGS
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
