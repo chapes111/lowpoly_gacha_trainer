@@ -3094,6 +3094,134 @@ func _test_world_combat() -> void:
 	var expect: float = wc.unit.max_hp * CombatConfig.HP_REGEN_PER_SEC
 	_check(no_regen_yet and gained > expect * 0.8 and gained < expect * 1.3, "HP regen waits 5 s, then 2%%/s (%.1f of %.1f)" % [gained, expect])
 
+	# --- Stage (e): HUD, floating text, target ring, orb throw ---
+	var hud := main.get_node("CombatHUD") as CombatHUD
+	WildMob.aggro_enabled = false
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+	var orb_mob := _place_mob(spawner, 0, &"leafkit", 4, Vector3(45.0, 0.5, -4.0))
+	wc.set_target(orb_mob)
+	await _frames(2)
+	_check(hud.is_in_group(&"hud") and hud.root.visible and hud.target_frame.visible and hud.hotbar.visible
+		and wc.ring.visible and hud._target_name.text == orb_mob.get_instance().get_display_name(),
+		"targeting shows the target frame, hotbar and ring")
+	var slots_ok: bool = true
+	for i: int in CombatHUD.SLOTS:
+		slots_ok = slots_ok and hud._slots[i].visible == (i < wc.unit.moves.size())
+	_check(slots_ok and hud._slot_names[0].text == wc.unit.moves[0].display_name, "the hotbar lists the creature's moves")
+	_check(CombatMath.level_color(-6) != CombatMath.level_color(0) and CombatMath.level_color(0) != CombatMath.level_color(4),
+		"target level colours differ for gray / yellow / red")
+
+	# Floating text: a pool of 20, reused (no new nodes), crit pulse off with Reduced effects.
+	var text_nodes: int = wc.combat_text.get_child_count()
+	for i: int in 30:
+		wc.floating_text.emit(orb_mob.global_position, str(i), WorldCombat.Kind.DAMAGE_OUT, i == 29)
+	_check(wc.combat_text.get_child_count() == CombatConfig.TEXT_POOL and text_nodes == CombatConfig.TEXT_POOL
+		and wc.combat_text.active_count() == CombatConfig.TEXT_POOL, "30 floating texts reuse the 20-label pool")
+	FxSettings.set_reduced(true)
+	wc.floating_text.emit(orb_mob.global_position, "9", WorldCombat.Kind.DAMAGE_OUT, true)
+	var last: int = (wc.combat_text._next - 1 + CombatConfig.TEXT_POOL) % CombatConfig.TEXT_POOL
+	var no_pulse: bool = not wc.combat_text._crit[last]
+	FxSettings.set_reduced(false)
+	await _seconds(CombatText.LIFE + 0.1)
+	_check(no_pulse and wc.combat_text.active_count() == 0, "Reduced effects drops the crit pulse; texts fade out after 1 s")
+
+	# Orb: refused with no orbs and on an evading mob; T starts a 2.5 s cast.
+	GameManager.save_data.inventory.clear()
+	notices.clear()
+	_check(not wc.throw_orb() and notices.has("No orbs. Buy orbs from the merchant in town."), "no orbs: T says where to buy them")
+	GameManager.add_item(&"great_orb", 1)
+	GameManager.add_item(&"basic_orb", 2)
+	_check(WorldCombat.cheapest_orb().id == &"basic_orb", "T picks the cheapest owned orb")
+	orb_mob.force_evade()
+	_check(not wc.throw_orb() and notices.has("It's evading!"), "no orb throw at an evading mob")
+	orb_mob = _place_mob(spawner, 0, &"leafkit", 4, Vector3(45.0, 0.5, -4.0))
+	wc.set_target(orb_mob)
+	await _frames(1)
+
+	# Cancelled throws use no orb: moving, out of range, target dead, target evading.
+	var orbs0: int = GameManager.get_item_count(&"basic_orb")
+	_check(wc.throw_orb() and wc.state == WorldCombat.State.POSSESSED and wc.orb_item != null, "T starts the throw (possessing the creature)")
+	await _frames(2)
+	_check(hud.cast_bar.visible and hud._cast_label.text.contains("Basic"), "the cast bar shows the throw")
+	avatar.input_dir = Vector2(1.0, 0.0)
+	wc._tick_orb(0.016)
+	var moved_cancel: bool = wc.orb_item == null
+	avatar.input_dir = Vector2.ZERO
+	wc.throw_orb()
+	orb_mob.global_position = avatar.global_position + Vector3(0.0, 0.0, -(CombatConfig.ORB_RANGE + 2.0))
+	wc._tick_orb(0.016)
+	var range_cancel: bool = wc.orb_item == null
+	orb_mob.global_position = avatar.global_position + Vector3(0.0, 0.0, -4.0)
+	wc.throw_orb()
+	orb_mob.force_evade()
+	wc._tick_orb(0.016)
+	var evade_cancel: bool = wc.orb_item == null
+	orb_mob = _place_mob(spawner, 0, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	wc.set_target(orb_mob)
+	wc.throw_orb()
+	orb_mob.take_hit(1e9, null)
+	wc._tick_orb(0.016)
+	var dead_cancel: bool = wc.orb_item == null
+	_check(moved_cancel and range_cancel and evade_cancel and dead_cancel and GameManager.get_item_count(&"basic_orb") == orbs0,
+		"moving, range, evade and death cancel the throw without using an orb")
+
+	# Failure: one orb used, the mob stays and fights. Success: one orb used, creature added, mob gone.
+	var fail_mob := _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	wc.set_target(fail_mob)
+	seed(7)
+	var caught_species: StringName = fail_mob.get_instance().data.id
+	var outcomes: Array = []
+	wc.orb_result.connect(func(m: WildMob, ok: bool) -> void: outcomes.append([m, ok]))
+	fail_mob.unit.hp = fail_mob.unit.max_hp  # full HP: low catch chance
+	var basic_before: int = GameManager.get_item_count(&"basic_orb")
+	var tries: int = 0
+	while tries < 12 and (outcomes.is_empty() or outcomes[-1][1]):
+		outcomes.clear()
+		if not fail_mob.is_alive():
+			fail_mob = _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+			wc.set_target(fail_mob)
+		GameManager.add_item(&"basic_orb", 1)
+		basic_before = GameManager.get_item_count(&"basic_orb")
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+		tries += 1
+	_check(not outcomes.is_empty() and not outcomes[-1][1] and fail_mob.is_alive() and fail_mob.is_engaged()
+		and GameManager.get_item_count(&"basic_orb") == basic_before - 1, "a failed orb uses one orb and the mob keeps fighting")
+	var caught_seen: Array[bool] = [false]
+	var on_caught := func(id: StringName, _d: Dictionary) -> void:
+		if id == &"creature_caught":
+			caught_seen[0] = true
+	GameManager.game_event.connect(on_caught)
+	fail_mob.unit.hp = 1.0  # nearly fainted: high chance
+	outcomes.clear()
+	tries = 0
+	var roster0: int = GameManager.save_data.roster.size()
+	var owned0: CreatureInstance = GameManager.find_instance(caught_species)
+	var dupes0: int = owned0.duplicates if owned0 != null else -1
+	while tries < 12 and (outcomes.is_empty() or not outcomes[-1][1]):
+		outcomes.clear()
+		if not fail_mob.is_alive():
+			fail_mob = _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))
+			fail_mob.unit.hp = 1.0
+			wc.set_target(fail_mob)
+		basic_before = GameManager.get_item_count(&"basic_orb")
+		if basic_before == 0:
+			GameManager.add_item(&"basic_orb", 1)
+			basic_before = 1
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+		tries += 1
+	GameManager.game_event.disconnect(on_caught)
+	_check(not outcomes.is_empty() and outcomes[-1][1] and caught_seen[0] and fail_mob.state == WildMob.State.POOLED
+		and GameManager.get_item_count(&"basic_orb") == basic_before - 1 and wc.target == null
+		and GameManager.has_species(caught_species), "a caught mob is removed from the world and used exactly one orb")
+	var owned1: CreatureInstance = GameManager.find_instance(caught_species)
+	_check((owned0 == null and GameManager.save_data.roster.size() == roster0 + 1)
+		or (owned0 != null and owned1.duplicates == dupes0 + 1 and GameManager.save_data.roster.size() == roster0),
+		"the catch adds the creature (or +1 duplicate when already owned)")
+	_check(spawner._respawn[1] > 0.0, "a caught mob's slot starts its respawn timer")
+
 	# Pause: a menu freezes combat timers.
 	GameManager.push_ui_lock()
 	await _frames(2)

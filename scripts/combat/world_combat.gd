@@ -20,6 +20,12 @@ signal floating_text(pos: Vector3, text: String, kind: int, crit: bool)
 ## A short error or info line for the HUD ("Out of range", "Not enough focus", ...).
 signal notice(text: String)
 signal possession_changed(possessed: bool)
+## Orb throw cast started (item) or ended (null; `thrown` = it completed, whether or not it caught).
+signal orb_cast_changed(orb: ItemData)
+signal orb_result(mob: WildMob, caught: bool)
+
+## Orbs T may use, cheapest first.
+const ORB_ORDER: Array[StringName] = [&"basic_orb", &"great_orb", &"ultra_orb"]
 
 enum State { EXPLORING, POSSESSED }
 
@@ -33,6 +39,8 @@ var in_combat: bool = false
 var trainer: PlayerController = null
 var rig: CameraRig = null
 var avatar: CreatureAvatar = null
+var combat_text: CombatText = null
+var ring: TargetRing = null
 ## The lead creature's combat state (null when the whole party has fainted).
 var unit: CombatUnit = null
 var target: WildMob = null
@@ -40,6 +48,10 @@ var target: WildMob = null
 var engaged: Array[WildMob] = []
 ## Seconds since combat ended (HP regen starts after HP_REGEN_DELAY).
 var since_combat: float = 999.0
+## The orb being thrown (null when no throw is in progress) and its remaining cast time.
+var orb_item: ItemData = null
+var orb_left: float = 0.0
+var _orb_target: WildMob = null
 var _idle_time: float = 0.0
 
 
@@ -50,6 +62,14 @@ func _ready() -> void:
 	avatar = CreatureAvatar.new()
 	avatar.name = "CreatureAvatar"
 	add_child(avatar)
+	ring = TargetRing.new()
+	ring.name = "TargetRing"
+	add_child(ring)
+	combat_text = CombatText.new()
+	combat_text.name = "CombatText"
+	add_child(combat_text)
+	floating_text.connect(combat_text.show_text)
+	target_changed.connect(ring.set_target)
 	_setup.call_deferred()
 
 
@@ -124,6 +144,7 @@ func _process(delta: float) -> void:
 			notice.emit("Interrupted")
 		if completed >= 0:
 			_land_ability(unit.moves[completed])
+		_tick_orb(delta)
 		_auto_attack()
 		_check_disengage(delta)
 	if not in_combat:
@@ -180,6 +201,7 @@ func end_possession() -> void:
 	since_combat = 0.0
 	if unit != null:
 		unit.cancel_cast()
+	cancel_orb()
 	trainer.controls_enabled = true
 	avatar.mode = CreatureAvatar.Mode.FOLLOW
 	rig.follow(trainer, CombatConfig.CAMERA_BLEND)
@@ -290,9 +312,128 @@ func use_ability(index: int) -> bool:
 			return false
 		CombatUnit.Use.DEAD:
 			return false
+	cancel_orb()  # using an ability cancels a throw
 	if unit.begin(index):
 		_land_ability(move)
 	return true
+
+
+# --- Orb throw ----------------------------------------------------------------------------------
+
+## The cheapest orb the player owns (null when out of orbs).
+static func cheapest_orb() -> ItemData:
+	for id: StringName in ORB_ORDER:
+		if GameManager.get_item_count(id) > 0:
+			return CreatureDB.get_item(id)
+	return null
+
+
+## T: starts a 2.5 s throw at the target. No orb is used until the cast completes.
+func throw_orb() -> bool:
+	if orb_item != null:
+		return false
+	if unit == null:
+		GameManager.toast("Your team is exhausted! Rest at the shrine.")
+		return false
+	if target == null or not target.is_alive():
+		notice.emit("No target")
+		return false
+	if target.state == WildMob.State.EVADE:
+		notice.emit("It's evading!")
+		return false
+	var orb := cheapest_orb()
+	if orb == null:
+		notice.emit("No orbs. Buy orbs from the merchant in town.")
+		return false
+	if not begin_possession():
+		return false
+	if not _in_range(target, CombatConfig.ORB_RANGE):
+		notice.emit("Out of range")
+		return false
+	unit.cancel_cast()
+	orb_item = orb
+	orb_left = CombatConfig.ORB_CAST
+	_orb_target = target
+	orb_cast_changed.emit(orb)
+	return true
+
+
+## Stops a throw in progress without using the orb.
+func cancel_orb(reason: String = "") -> void:
+	if orb_item == null:
+		return
+	orb_item = null
+	orb_left = 0.0
+	_orb_target = null
+	if reason != "":
+		notice.emit(reason)
+	orb_cast_changed.emit(null)
+
+
+func _tick_orb(delta: float) -> void:
+	if orb_item == null:
+		return
+	if avatar.input_dir != Vector2.ZERO:
+		cancel_orb("Interrupted")
+		return
+	if _orb_target != target or not _orb_target.is_alive():
+		cancel_orb()
+		return
+	if _orb_target.state == WildMob.State.EVADE:
+		cancel_orb("It's evading!")
+		return
+	if not _in_range(_orb_target, CombatConfig.ORB_RANGE):
+		cancel_orb("Out of range")
+		return
+	orb_left -= delta
+	if orb_left <= 0.0:
+		_finish_orb()
+
+
+func _finish_orb() -> void:
+	var orb: ItemData = orb_item
+	var mob: WildMob = _orb_target
+	orb_item = null
+	orb_left = 0.0
+	_orb_target = null
+	orb_cast_changed.emit(null)
+	if not GameManager.use_item(orb.id):
+		notice.emit("No orbs. Buy orbs from the merchant in town.")
+		return
+	var wild: CreatureInstance = mob.get_instance()
+	var chance: float = BattleState.catch_chance_for(wild.data.catch_rate, mob.unit.hp_ratio(), orb.power)
+	var at: Vector3 = mob.global_position + Vector3.UP * 2.0
+	_start_combat(mob)
+	if randf() >= chance:
+		mob.shake()
+		mob.pull(avatar)
+		if not engaged.has(mob) and mob.is_alive():
+			engaged.append(mob)
+		floating_text.emit(at, "Broke free!", Kind.INFO, false)
+		orb_result.emit(mob, false)
+		return
+	var lines: Array[String] = []
+	var participants: Array[CreatureInstance] = [unit.inst]
+	var result := BattleRewards.capture(wild, participants, lines)
+	engaged.erase(mob)
+	if target == mob:
+		set_target(null)
+	_release_mob(mob)
+	floating_text.emit(at, "Gotcha! %s" % wild.data.display_name, Kind.REWARD, false)
+	floating_text.emit(avatar.global_position + Vector3.UP * 1.8, "+%d XP" % result.xp, Kind.REWARD, false)
+	GameManager.emit_event(&"creature_caught", {"world": true, "species": wild.data.id})
+	_report_level_ups(result)
+	orb_result.emit(mob, true)
+	GameManager.save_game()
+
+
+## A caught mob leaves the world now; its spawner slot starts the respawn timer.
+func _release_mob(mob: WildMob) -> void:
+	var spawner := mob.get_parent() as MobSpawner
+	if spawner != null:
+		spawner.release(mob)
+	else:
+		mob.remove()
 
 
 func _land_ability(move: MoveData) -> void:
@@ -336,6 +477,11 @@ func _on_mob_killed(mob: WildMob) -> void:
 	floating_text.emit(at, "+%d tokens" % result.tokens, Kind.REWARD, false)
 	floating_text.emit(avatar.global_position + Vector3.UP * 1.8, "+%d XP" % result.xp, Kind.REWARD, false)
 	GameManager.emit_event(&"battle_won", {"world": true})
+	_report_level_ups(result)
+	GameManager.save_game()
+
+
+func _report_level_ups(result: BattleRewards.Result) -> void:
 	for up: Dictionary in result.level_ups:
 		unit.refresh_max_hp()
 		GameManager.emit_event(&"level_up", up)
@@ -344,7 +490,6 @@ func _on_mob_killed(mob: WildMob) -> void:
 		for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
 			(node as WildMob).refresh_nameplate()
 		unit_changed.emit(unit)
-	GameManager.save_game()
 
 
 # --- Mob events -------------------------------------------------------------------------------
@@ -428,6 +573,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel") and target != null:
 		set_target(null)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"throw_orb"):
+		throw_orb()
 		get_viewport().set_input_as_handled()
 		return
 	for i: int in 6:

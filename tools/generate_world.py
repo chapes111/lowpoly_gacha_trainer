@@ -674,6 +674,8 @@ def build():
     # World combat last: its input handlers run first (Esc clears a target before the pause menu sees it).
     r_combat = s.ext_resource("Script", "res://scripts/combat/world_combat.gd")
     s.node("WorldCombat", "Node", ".", {"script": 'ExtResource("%s")' % r_combat})
+    r_combat_hud = s.ext_resource("Script", "res://scripts/ui/combat_hud.gd")
+    s.node("CombatHUD", "CanvasLayer", ".", {"script": 'ExtResource("%s")' % r_combat_hud})
     return s.render()
 
 
