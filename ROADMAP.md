@@ -36,8 +36,7 @@ Branch `feature/onboarding` (2026-12-17):
 - [x] One-time hint cards (first battle, pity bar, faint, level-up, duplicate, Epic+ summon), held during cinematics
 - [x] Old saves load with the tutorial finished and no hints; smoke test covers steps, soft-lock cases and menus
 - [x] Tutorial played through in the browser (2026-12-17, local web build)
-- [ ] In the browser, a save from before onboarding opens with Continue and no tutorial UI (covered headless by
-  the smoke test; easiest to confirm on the live site after merging)
+- [x] In the browser, an existing save opens with Continue and no tutorial UI (2026-12-17)
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
