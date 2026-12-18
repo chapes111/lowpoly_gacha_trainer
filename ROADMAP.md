@@ -2,6 +2,15 @@
 
 Paste feedback here after each play session, then ask Claude to turn the top items into the next iteration.
 
+## Vision and priorities
+The long-term direction; plans should follow it.
+1. **Target look:** classic WoW: hand-painted, warm, rolling terrain. Free CC0 assets for now, never ripped assets.
+2. **World scale:** grow toward a WoW-sized world, testing at about Elwynn Forest scale. Mobs roam the whole
+   area; grass is for looks only.
+3. **Platforms:** the web build is for easy sharing and testing only. It must not limit the final game's
+   fidelity, size or tech. Game logic stays renderer-agnostic, and desktop builds are planned alongside web.
+4. **Combat:** real-time and WoW-like. The creatures are the fighters; the trainer is the explorer.
+
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
 - [x] Make the lever and screen effects visible: the lever and lights now live in the slot UI; the world
@@ -93,6 +102,8 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
 - [x] World combat core, slice 1 (scripts/combat/)
 - Next combat slices: creature roles, fighting with the party, threat, the trainer's own action bar
+- Convert Whisperwood and Thornreach to real-time world combat (medium priority)
+- Keep turn-based battle only as an optional mini-game (low priority)
 - [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
