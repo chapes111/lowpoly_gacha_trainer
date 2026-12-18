@@ -7,6 +7,11 @@ extends Node3D
 ##  - Hold RIGHT mouse: orbit + the character turns to face the camera direction (steering).
 ##  - Mouse wheel: zoom. SpringArm3D pulls the camera in when walls get in the way.
 ## The rig yaws on its own node; the Player root never rotates, so movement stays camera-relative.
+## The rig is top_level and follows a target (the trainer by default; the lead creature while world combat
+## has handed it control), easing between targets over a short blend.
+
+## Height of the orbit pivot above the followed node's origin.
+const FOLLOW_HEIGHT: float = 1.6
 
 @export var mouse_sensitivity: float = 0.0035
 @export_range(-89.0, 0.0) var max_look_down_deg: float = -75.0
@@ -28,6 +33,10 @@ var _mouse_look: bool = false
 ## Set once the pointer is seen captured, so a release from outside (browser Esc) can be detected.
 var _seen_captured: bool = false
 var _pitch: float = deg_to_rad(-22.0)
+var _follow: Node3D = null
+var _blend_from: Vector3 = Vector3.ZERO
+var _blend_left: float = 0.0
+var _blend_total: float = 0.0
 var _target_zoom: float = 7.0
 
 var yaw: float:
@@ -39,6 +48,26 @@ func _ready() -> void:
 	_target_zoom = _spring_arm.spring_length
 	_spring_arm.rotation.x = _pitch
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
+	_follow = get_parent() as Node3D
+	top_level = true
+	if _follow != null:
+		global_position = _follow.global_position + Vector3.UP * FOLLOW_HEIGHT
+
+
+## Orbits around `target` from now on, easing over `blend` seconds (0 = snap). Null = the trainer.
+func follow(target: Node3D, blend: float = 0.0) -> void:
+	_follow = target if target != null else get_parent() as Node3D
+	_blend_from = global_position
+	_blend_total = maxf(blend, 0.0)
+	_blend_left = _blend_total
+
+
+func get_follow_target() -> Node3D:
+	return _follow
+
+
+func is_blending() -> bool:
+	return _blend_left > 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,6 +113,21 @@ func _process(delta: float) -> void:
 			_seen_captured = false
 	var t: float = 1.0 - exp(-zoom_smoothing * delta)
 	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, _target_zoom, t)
+	_update_follow(delta)
+
+
+func _update_follow(delta: float) -> void:
+	if _follow == null or not is_instance_valid(_follow):
+		_follow = get_parent() as Node3D
+		if _follow == null:
+			return
+	var desired: Vector3 = _follow.global_position + Vector3.UP * FOLLOW_HEIGHT
+	if _blend_left > 0.0:
+		_blend_left = maxf(0.0, _blend_left - delta)
+		var k: float = 1.0 - _blend_left / maxf(_blend_total, 0.0001)
+		global_position = _blend_from.lerp(desired, smoothstep(0.0, 1.0, k))
+	else:
+		global_position = desired
 
 
 func is_mouse_look() -> bool:

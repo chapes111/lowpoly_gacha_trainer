@@ -7,6 +7,8 @@ extends CharacterBody3D
 signal prompt_changed(text: String)
 ## Emitted after respawn() (spawn, falling out of the world, whiteout): followers snap back.
 signal respawned
+## Emitted after teleport() (debug teleports): followers snap back.
+signal teleported
 
 @export var walk_speed: float = 6.0
 @export var acceleration: float = 45.0
@@ -16,6 +18,9 @@ signal respawned
 
 ## Set by Main at startup; used by respawn().
 var spawn_position: Vector3 = Vector3(0.0, 1.0, 10.0)
+## False while world combat has handed control to the lead creature: the trainer stands still and
+## ignores move, jump and interact keys (the camera still orbits).
+var controls_enabled: bool = true
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _nearby: Array[Interactable] = []
@@ -36,7 +41,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameManager.is_input_locked:
+	if GameManager.is_input_locked or not controls_enabled:
 		return
 	if event.is_action_pressed(&"interact") and _current != null:
 		_current.interact(self)
@@ -47,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	var locked: bool = GameManager.is_input_locked
 
 	var input_dir: Vector2 = Vector2.ZERO
-	if not locked:
+	if not locked and controls_enabled:
 		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		if GameManager.watch_moves and input_dir != Vector2.ZERO:
 			GameManager.watch_moves = false
@@ -70,6 +75,12 @@ func respawn() -> void:
 	global_position = spawn_position
 	velocity = Vector3.ZERO
 	respawned.emit()
+
+
+func teleport(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	teleported.emit()
 
 
 ## Finds the model's AnimationPlayer (Quaternius-style clip names: Idle, Run, Jump) and loops

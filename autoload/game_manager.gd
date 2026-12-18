@@ -27,6 +27,15 @@ const _KEY_BINDINGS: Dictionary = {
 	&"party": [KEY_P],
 	&"mute": [KEY_M],
 	&"controls": [KEY_H],
+	# World combat: Tab / Shift+Tab cycle targets (Shift read from the event), 1-6 hotbar, T orb.
+	&"target_next": [KEY_TAB],
+	&"hotbar_1": [KEY_1],
+	&"hotbar_2": [KEY_2],
+	&"hotbar_3": [KEY_3],
+	&"hotbar_4": [KEY_4],
+	&"hotbar_5": [KEY_5],
+	&"hotbar_6": [KEY_6],
+	&"throw_orb": [KEY_T],
 }
 
 var save_data: SaveData

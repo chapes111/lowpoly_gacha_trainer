@@ -359,8 +359,7 @@ func teleport(point: String) -> bool:
 	if marker == null or player == null:
 		GameManager.toast("No teleport point '%s' in this scene." % point)
 		return false
-	player.global_position = marker.global_position
-	player.velocity = Vector3.ZERO
+	player.teleport(marker.global_position)
 	close()
 	GameManager.toast("Teleported to %s." % point)
 	return true

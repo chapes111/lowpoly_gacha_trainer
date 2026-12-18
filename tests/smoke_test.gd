@@ -26,6 +26,7 @@ func _ready() -> void:
 	GameManager.save_path = TEST_SAVE
 	StartMenu.show_on_boot = false  # scene tests start in the world; _test_onboarding drives the menu
 	Onboarding.enabled = false  # the tutorial would steer other tests; _test_onboarding turns it on
+	WorldCombat.enabled = false  # mobs would attack in scene tests that visit Goldmeadow; combat tests turn it on
 	AudioManager.settings_path = TEST_SETTINGS
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
@@ -52,6 +53,7 @@ func _run() -> void:
 	await _test_summon_cinematic()
 	await _test_onboarding()
 	await _test_mobs()
+	await _test_world_combat()
 	await _test_scene_ui()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -2781,6 +2783,7 @@ func _test_mobs() -> void:
 	var main: Node3D = await _spawn_main()
 	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
 	var other := main.get_node("WildZone/MobSpawner_whisperwood") as MobSpawner
+	WildMob.aggro_enabled = true  # WorldCombat is off in this test; mobs aggro on a dummy target
 	_check(CreatureDB.get_zone(&"goldmeadow_grass").world_combat and not CreatureDB.get_zone(&"whisperwood").world_combat,
 		"Goldmeadow uses world combat; Whisperwood stays turn-based")
 	await _seconds(2.2)
@@ -2897,3 +2900,212 @@ func _test_mobs() -> void:
 	dummy.queue_free()
 	main.queue_free()
 	await _frames(2)
+
+
+# --- World combat: possession, targeting, rewards, defeat ------------------------
+
+func _tab(shift: bool = false) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_TAB
+	ev.physical_keycode = KEY_TAB
+	ev.shift_pressed = shift
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(1)
+	var up := ev.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(1)
+
+
+func _place_mob(spawner: MobSpawner, slot: int, species: StringName, level: int, pos: Vector3) -> WildMob:
+	var mob: WildMob = spawner.mobs[slot]
+	spawner.release(mob)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, spawner._patches[0], 0.0)
+	return mob
+
+
+func _test_world_combat() -> void:
+	WorldCombat.enabled = true
+	_fresh_game(100)
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var player := main.get_node("Player") as PlayerController
+	var rig := player.get_node("CameraRig") as CameraRig
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var menu := main.get_node("StartMenu") as StartMenu
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var avatar := wc.avatar
+	var events: Array[StringName] = []
+	var record := func(id: StringName, _data: Dictionary) -> void: events.append(id)
+	GameManager.game_event.connect(record)
+	var notices: Array[String] = []
+	wc.notice.connect(func(t: String) -> void: notices.append(t))
+	await _frames(3)
+
+	# Avatar: follows the trainer, mirrors its visibility, snaps back on respawn and teleport.
+	_check(avatar.visible and avatar.creature == GameManager.get_party()[0] and avatar.is_in_group(&"mob_target")
+		and wc.state == WorldCombat.State.EXPLORING and rig.get_follow_target() == player and rig.top_level,
+		"the lead creature walks beside the trainer; the camera follows the trainer")
+	player.visible = false
+	await _frames(2)
+	var hidden: bool = not avatar.visible
+	player.visible = true
+	await _frames(2)
+	_check(hidden and avatar.visible, "the creature hides with the trainer (summon cinematic)")
+	avatar.global_position = Vector3(90.0, 0.5, 0.0)
+	player.respawn()
+	var snapped_respawn: bool = avatar.global_position.distance_to(player.global_position) < 3.0
+	dbg.teleport("Goldmeadow")
+	_check(snapped_respawn and avatar.global_position.distance_to(player.global_position) < 3.0, "the creature snaps to the trainer on respawn and teleport")
+
+	# Tutorial: mobs hit softer while it is active.
+	await _frames(1)
+	var soft: bool = is_equal_approx(WildMob.damage_mult, CombatConfig.TUTORIAL_MOB_DAMAGE)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	await _frames(1)
+	_check(soft and is_equal_approx(WildMob.damage_mult, 1.0), "mob damage x0.7 during the tutorial, x1 after")
+
+	# Controlled mob layout in front of the camera (yaw 0 looks down -Z). No aggro while targeting.
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	WildMob.aggro_enabled = false
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	rig.rotation.y = 0.0
+	await _frames(2)
+	var a := _place_mob(spawner, 0, &"leafkit", 5, Vector3(45.0, 0.5, -7.0))     # ahead, 9 m
+	var c := _place_mob(spawner, 1, &"pebblepup", 5, Vector3(45.0, 0.5, -18.0))  # ahead, 20 m
+	var b := _place_mob(spawner, 2, &"sparkmouse", 5, Vector3(51.0, 0.5, -10.0)) # off to the side
+	var behind := _place_mob(spawner, 3, &"splashling", 5, Vector3(45.0, 0.5, 12.0))
+	var far := _place_mob(spawner, 4, &"emberpup", 5, Vector3(45.0, 0.5, -40.0))
+	var cands := wc.target_candidates()
+	_check(cands == [a, c, b] and not cands.has(behind) and not cands.has(far), "Tab candidates: in front, within 40 m, by angle then distance")
+	await _tab()
+	var first: WildMob = wc.target
+	await _tab()
+	var second: WildMob = wc.target
+	await _tab()
+	var third: WildMob = wc.target
+	await _tab()
+	var wrapped: WildMob = wc.target
+	await _tab(true)
+	_check(first == a and second == c and third == b and wrapped == a and wc.target == b, "Tab cycles a, c, b and wraps; Shift+Tab goes back")
+
+	# Tab with a focused Button still targets and leaves GUI focus alone.
+	var layer := CanvasLayer.new()
+	main.add_child(layer)
+	var focus_btn := Button.new()
+	focus_btn.text = "focus"
+	focus_btn.focus_mode = Control.FOCUS_ALL
+	var other_btn := Button.new()
+	other_btn.focus_mode = Control.FOCUS_ALL
+	layer.add_child(focus_btn)
+	layer.add_child(other_btn)
+	await _frames(1)
+	focus_btn.grab_focus()
+	await _tab()
+	_check(wc.target == a and get_viewport().gui_get_focus_owner() == focus_btn, "Tab targets even with a Button focused, and focus does not move")
+	focus_btn.release_focus()
+	layer.queue_free()
+
+	# Esc clears the target first; with no target Esc opens the pause menu.
+	await _tap_key(KEY_ESCAPE)
+	var cleared: bool = wc.target == null and not menu.is_open
+	await _tap_key(KEY_ESCAPE)
+	_check(cleared and menu.is_open and menu.mode == StartMenu.Mode.PAUSE, "Esc clears the target, then a second Esc opens the pause menu")
+	menu.resume_button.pressed.emit()
+	await _frames(1)
+
+	# Village: no engaging inside it.
+	wc.set_target(a)
+	player.teleport(Vector3(10.0, 0.5, 10.0))
+	await _frames(2)
+	_check(not wc.use_ability(0) and wc.state == WorldCombat.State.EXPLORING and notices.has("You can't fight in the village."),
+		"abilities can't start a fight inside the village")
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+
+	# Possession: an ability key on a target hands control and camera to the creature.
+	wc.set_target(a)
+	var started: bool = wc.use_ability(0)
+	_check(not started and wc.state == WorldCombat.State.POSSESSED and not player.controls_enabled
+		and avatar.mode == CreatureAvatar.Mode.CONTROLLED and rig.get_follow_target() == avatar and notices.has("Out of range"),
+		"an ability on a far target possesses the creature (out of range, no hit yet)")
+	await _seconds(CombatConfig.CAMERA_BLEND + 0.1)
+	_check(not rig.is_blending() and rig.global_position.distance_to(avatar.global_position + Vector3.UP * CameraRig.FOLLOW_HEIGHT) < 0.3,
+		"the camera blends onto the creature in 0.4 s")
+	_check(GameManager._input_locks == 0, "possession never takes the input lock")
+
+	# First hit starts combat; killing the only mob ends it and pays out.
+	avatar.global_position = a.global_position + Vector3(0.0, 0.0, 1.5)
+	await _frames(2)
+	var tokens0: int = GameManager.get_tokens()
+	var xp0: int = wc.unit.inst.xp + wc.unit.inst.level * 100000
+	a.unit.take_damage(a.unit.max_hp - 1.0)
+	await _seconds(0.1)
+	_check(wc.in_combat and events.has(&"battle_started"), "the first hit starts combat (battle_started)")
+	var limit: int = Time.get_ticks_msec() + 6000
+	while a.is_alive() and Time.get_ticks_msec() < limit:
+		await _frames(2)
+	await _frames(2)
+	_check(not a.is_alive() and events.has(&"battle_won") and GameManager.get_tokens() > tokens0
+		and wc.unit.inst.xp + wc.unit.inst.level * 100000 > xp0, "a kill pays tokens and XP through the shared reward path")
+	_check(wc.state == WorldCombat.State.EXPLORING and player.controls_enabled and rig.get_follow_target() == player and not wc.in_combat,
+		"with every engaged mob dead, control returns to the trainer")
+	_check(GameManager._input_locks == 0, "lock count still 0 after combat")
+
+	# Party swap: the lead faints, the next living member takes over.
+	GameManager.add_creature(CreatureDB.get_creature(&"leafkit"), 5)
+	await _frames(1)
+	var lead: CreatureInstance = GameManager.get_party()[0]
+	var reserve: CreatureInstance = GameManager.get_party()[1]
+	avatar.global_position = b.global_position + Vector3(0.0, 0.0, 1.5)
+	wc.set_target(b)
+	wc.begin_possession()
+	b.pull(avatar)
+	wc.unit.hp = 0.5
+	wc._on_mob_strike(b, CombatMath.auto_move())
+	_check(lead.is_fainted() and events.has(&"creature_fainted") and wc.unit.inst == reserve and avatar.creature == reserve
+		and wc.state == WorldCombat.State.POSSESSED, "a fainted lead swaps to the next living party member")
+
+	# Defeat: none left -> whiteout (tokens never below 0), team healed, trainer respawned, mobs evade.
+	GameManager.save_data.tokens = 5
+	var b_evaded: Array[bool] = [false]
+	b.evade_started.connect(func(_m: WildMob) -> void: b_evaded[0] = true)
+	wc.unit.hp = 0.5
+	wc._on_mob_strike(b, CombatMath.auto_move())
+	await _frames(2)
+	_check(GameManager.get_tokens() == 0 and GameManager.has_living_party_member() and lead.current_hp == lead.get_max_hp()
+		and player.global_position.distance_to(player.spawn_position) < 1.0 and wc.state == WorldCombat.State.EXPLORING
+		and b_evaded[0] and avatar.global_position.distance_to(player.global_position) < 3.0,
+		"defeat: lose up to the penalty (never below 0), team healed, trainer and creature respawn, mobs evade")
+
+	# HP regen out of combat: nothing before the 5 s delay, then 2% of max HP per second.
+	wc.unit.take_damage(wc.unit.max_hp * 0.5)
+	wc.since_combat = 0.0
+	var hp_a: float = wc.unit.hp
+	await _seconds(0.5)
+	var no_regen_yet: bool = is_equal_approx(wc.unit.hp, hp_a)
+	wc.since_combat = CombatConfig.HP_REGEN_DELAY
+	var hp_b: float = wc.unit.hp
+	await _seconds(1.0)
+	var gained: float = wc.unit.hp - hp_b
+	var expect: float = wc.unit.max_hp * CombatConfig.HP_REGEN_PER_SEC
+	_check(no_regen_yet and gained > expect * 0.8 and gained < expect * 1.3, "HP regen waits 5 s, then 2%%/s (%.1f of %.1f)" % [gained, expect])
+
+	# Pause: a menu freezes combat timers.
+	GameManager.push_ui_lock()
+	await _frames(2)
+	var frozen: float = wc.unit.hp
+	await _seconds(0.4)
+	var held: bool = is_equal_approx(wc.unit.hp, frozen)
+	GameManager.pop_ui_lock()
+	_check(held and GameManager._input_locks == 0, "world combat freezes while a menu is open")
+
+	GameManager.game_event.disconnect(record)
+	spawner.set_physics_process(true)
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+	WildMob.aggro_enabled = true
