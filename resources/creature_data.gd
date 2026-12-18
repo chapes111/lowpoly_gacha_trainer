@@ -39,6 +39,8 @@ const _TYPE_CHART: Dictionary = {
 @export var move_ids: PackedStringArray = PackedStringArray()
 ## Chance modifier when thrown an orb (before HP bonus). 0..1
 @export_range(0.01, 1.0) var catch_rate: float = 0.5
+## World combat reach in metres (melee by default; ranged species later).
+@export var attack_range: float = 3.5
 @export_group("Spawning")
 ## Deprecated: only used by TallGrassZones without zone_data (the legacy global pool).
 ## Wild species, weights and levels now live in resources/zones/*.tres (WildZoneData).

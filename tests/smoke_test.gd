@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_slots()
 	_test_gacha()
 	_test_battles()
+	_test_combat_core()
 	_test_save_load()
 	await _test_models()
 	await _test_party()
@@ -2615,3 +2616,157 @@ func _test_start_menu() -> void:
 	StartMenu.reload_hook = Callable()
 	StartMenu.show_on_boot = false
 	_check(GameManager._input_locks == 0, "lock count is 0 after every menu closed")
+
+
+# --- World combat: math and timing --------------------------------------------
+
+const GOLD_SPECIES: Array[StringName] = [&"emberpup", &"leafkit", &"pebblepup", &"sparkmouse", &"splashling"]
+
+
+func _test_combat_core() -> void:
+	# Parity: the real-time base is calc_damage() scaled, with the same random draw.
+	var parity: bool = true
+	for a: StringName in GOLD_SPECIES:
+		for d: StringName in GOLD_SPECIES:
+			var att := _make(a, 5)
+			var def := _make(d, 5)
+			for move: MoveData in BattleState.moves_of(att):
+				seed(777)
+				var turn: int = BattleState.calc_damage(att, def, move)
+				seed(777)
+				var real: float = CombatMath.scaled_base(att, def, move, 1.0)
+				parity = parity and is_equal_approx(real, float(turn) * CombatConfig.HP_SCALE)
+	_check(parity, "CombatMath base equals calc_damage x HP_SCALE for every Goldmeadow pair and move")
+
+	# Hit and crit rates over a seeded sample.
+	seed(4242)
+	var att5 := _make(&"emberpup", 5)
+	var def5 := _make(&"pebblepup", 5)
+	var headbutt := CreatureDB.get_move(&"headbutt")
+	var hits: int = 0
+	var crits: int = 0
+	var n: int = 4000
+	for i: int in n:
+		var h := CombatMath.roll(att5, def5, headbutt, 1.0)
+		if h.hit:
+			hits += 1
+			if h.crit:
+				crits += 1
+	var hit_rate: float = float(hits) / float(n)
+	var crit_rate: float = float(crits) / float(maxi(hits, 1))
+	_check(absf(hit_rate - headbutt.accuracy) < 0.02, "hit rate %.3f matches accuracy %.2f" % [hit_rate, headbutt.accuracy])
+	_check(absf(crit_rate - CombatConfig.CRIT_CHANCE) < 0.01, "crit rate %.3f is about 5%%" % crit_rate)
+	seed(9)
+	var normal_max: float = 0.0
+	for i: int in 200:
+		normal_max = maxf(normal_max, CombatMath.scaled_base(att5, def5, CombatMath.auto_move(), 1.0))
+	_check(CombatMath.auto_move().power == CombatConfig.AUTO_POWER and CombatMath.auto_move().accuracy == 1.0
+		and normal_max > 0.0, "auto-attack is a Normal power-%d swing that never misses" % CombatConfig.AUTO_POWER)
+
+	# Derived ability stats.
+	var derived := func(id: StringName) -> Array:
+		var mv := CreatureDB.get_move(id)
+		return [CombatMath.cooldown(mv), CombatMath.cast_time(mv), CombatMath.focus_cost(mv)]
+	_check(derived.call(&"tackle") == [0.0, 0.0, 10.0] and derived.call(&"ember") == [4.5, 0.0, 11.25]
+		and derived.call(&"headbutt") == [6.0, 0.0, 15.0] and derived.call(&"aqua_jet") == [6.5, 1.5, 16.25]
+		and derived.call(&"inferno") == [9.0, 2.5, 22.5], "ability cooldown/cast/focus derive from power")
+	var custom := MoveData.new()
+	custom.power = 90
+	custom.cooldown = 1.0
+	custom.cast_time = 0.0
+	custom.focus_cost = 5.0
+	_check(CombatMath.cooldown(custom) == 1.0 and CombatMath.cast_time(custom) == 0.0 and CombatMath.focus_cost(custom) == 5.0
+		and CombatMath.ability_range(custom, att5) == 3.5, "explicit MoveData fields override the derivation; range defaults to melee 3.5 m")
+	_check(CombatMath.level_color(-6) != CombatMath.level_color(-3) and CombatMath.level_color(0) != CombatMath.level_color(4)
+		and CombatMath.level_color(-3) != CombatMath.level_color(0), "level colours: gray / green / yellow / red")
+
+	# Timing by stepping fake deltas.
+	var unit := CombatUnit.create(_make(&"emberpup", 5), CombatConfig.PLAYER_DAMAGE_SCALE)
+	var ember: int = 1
+	_check(unit.moves.size() == 2 and unit.moves[ember].id == &"ember", "a unit's hotbar holds the species moves in order")
+	_check(unit.can_use(ember) == CombatUnit.Use.OK and unit.begin(ember), "ember fires instantly")
+	_check(unit.can_use(0) == CombatUnit.Use.GCD and is_equal_approx(unit.focus, CombatConfig.FOCUS_MAX - 11.25), "GCD blocks the next ability; focus spent")
+	_step(unit, 1.4, true)
+	var gcd_still: bool = unit.can_use(0) == CombatUnit.Use.GCD
+	_step(unit, 0.2, true)
+	_check(gcd_still and unit.can_use(0) == CombatUnit.Use.OK, "GCD lasts 1.5 s")
+	_check(unit.can_use(ember) == CombatUnit.Use.COOLDOWN, "ember is on cooldown after the GCD")
+	_step(unit, 2.8, true)  # 4.4 s since ember
+	var cd_still: bool = unit.can_use(ember) == CombatUnit.Use.COOLDOWN
+	_step(unit, 0.2, true)
+	_check(cd_still and unit.can_use(ember) == CombatUnit.Use.OK, "ember's cooldown ends at 4.5 s")
+
+	var caster := CombatUnit.create(_make(&"reefclaw", 8), CombatConfig.PLAYER_DAMAGE_SCALE)
+	var jet: int = 1  # aqua_jet: power 65 -> 1.5 s cast
+	var focus0: float = caster.focus
+	_check(not caster.begin(jet) and caster.is_casting() and caster.focus == focus0, "a 1.5 s cast starts; focus is spent only when it lands")
+	var landed: int = -1
+	var t: float = 0.0
+	while landed < 0 and t < 3.0:
+		t += 0.1
+		landed = caster.tick(0.1, true)
+	_check(landed == jet and absf(t - 1.5) < 0.11 and is_equal_approx(caster.focus, minf(100.0, focus0 + 5.0 * t) - 16.25),
+		"the cast completes at 1.5 s and then spends its focus (%.1f s)" % t)
+	_step(caster, 7.0, true)
+	caster.begin(jet)
+	_step(caster, 0.5, true)
+	var focus_mid: float = caster.focus
+	caster.cancel_cast()
+	_check(not caster.is_casting() and caster.can_use(jet) != CombatUnit.Use.COOLDOWN and caster.focus == focus_mid,
+		"a cancelled cast costs no focus and starts no cooldown")
+	caster.focus = 0.0
+	_step(caster, 1.0, false)
+	var out_regen: float = caster.focus
+	_step(caster, 1.0, true)
+	_check(is_equal_approx(out_regen, 10.0) and is_equal_approx(caster.focus, 15.0), "focus regen: 10/s out of combat, 5/s in combat")
+	_check(caster.take_swing() and not caster.take_swing(), "auto-attack swing is ready, then waits")
+	_step(caster, 1.9, true)
+	var swing_wait: bool = not caster.take_swing()
+	_step(caster, 0.2, true)
+	_check(swing_wait and caster.take_swing(), "auto-attack swings every 2 s")
+
+	# HP: regen accumulates in scaled units, write-back, level-up refresh.
+	var hurt := CombatUnit.create(_make(&"emberpup", 5), CombatConfig.PLAYER_DAMAGE_SCALE)
+	hurt.take_damage(hurt.max_hp * 0.5)
+	var hp0: float = hurt.hp
+	for i: int in 60:
+		hurt.heal(hurt.max_hp * CombatConfig.HP_REGEN_PER_SEC / 60.0)  # 1 s of regen in 60 frames
+	_check(is_equal_approx(hurt.hp - hp0, hurt.max_hp * CombatConfig.HP_REGEN_PER_SEC),
+		"HP regen accumulates exactly in scaled units (%.2f per second)" % (hurt.hp - hp0))
+	_check(hurt.inst.current_hp == ceili(hurt.hp / CombatConfig.HP_SCALE), "combat HP writes back to the saved creature (ceil)")
+	var max0: float = hurt.max_hp
+	var hp_before: float = hurt.hp
+	var gained: int = hurt.inst.add_xp(Leveling.xp_to_next(hurt.inst.level))
+	hurt.refresh_max_hp()
+	_check(gained == 1 and hurt.max_hp > max0 and is_equal_approx(hurt.hp, hp_before + (hurt.max_hp - max0))
+		and is_equal_approx(hurt.max_hp, float(hurt.inst.get_max_hp()) * CombatConfig.HP_SCALE),
+		"a mid-fight level-up refreshes scaled max HP and adds the gain")
+	hurt.take_damage(1e9)
+	_check(hurt.is_dead() and hurt.inst.current_hp == 0 and hurt.inst.is_fainted(), "a dead unit leaves its creature fainted")
+
+	# Time-to-kill bands for same-level fights, and a seeded win.
+	seed(2024)
+	var times: Array[float] = []
+	var losses: Array[float] = []
+	var wins: int = 0
+	for d: StringName in GOLD_SPECIES:
+		for i: int in 60:
+			var o := CombatSim.duel(_make(&"emberpup", 5), _make(d, 5))
+			if o.player_won:
+				wins += 1
+				times.append(o.seconds)
+				losses.append(o.hp_lost / o.seconds * 10.0)
+	times.sort()
+	losses.sort()
+	var med_t: float = times[times.size() / 2] if not times.is_empty() else 0.0
+	var med_l: float = losses[losses.size() / 2] if not losses.is_empty() else 0.0
+	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill %.1f s (12-20)" % med_t)
+	_check(med_l >= 0.15 and med_l <= 0.25, "same-level median damage taken %.0f%% of max HP per 10 s (15-25%%)" % (med_l * 100.0))
+	_check(wins >= 1, "a Lv5 starter wins seeded real-time fights (%d/300)" % wins)
+
+
+func _step(unit: CombatUnit, seconds: float, in_combat: bool) -> void:
+	var t: float = 0.0
+	while t < seconds - 0.0001:
+		unit.tick(0.05, in_combat)
+		t += 0.05
