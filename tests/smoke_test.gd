@@ -3144,9 +3144,11 @@ func _test_world_combat() -> void:
 	_check(wc.throw_orb() and wc.state == WorldCombat.State.POSSESSED and wc.orb_item != null, "T starts the throw (possessing the creature)")
 	await _frames(2)
 	_check(hud.cast_bar.visible and hud._cast_label.text.contains("Basic"), "the cast bar shows the throw")
+	var t_cancel: bool = not wc.throw_orb() and wc.orb_item == null
+	wc.throw_orb()
 	avatar.input_dir = Vector2(1.0, 0.0)
 	wc._tick_orb(0.016)
-	var moved_cancel: bool = wc.orb_item == null
+	var moved_cancel: bool = t_cancel and wc.orb_item == null
 	avatar.input_dir = Vector2.ZERO
 	wc.throw_orb()
 	orb_mob.global_position = avatar.global_position + Vector3(0.0, 0.0, -(CombatConfig.ORB_RANGE + 2.0))
@@ -3164,7 +3166,7 @@ func _test_world_combat() -> void:
 	wc._tick_orb(0.016)
 	var dead_cancel: bool = wc.orb_item == null
 	_check(moved_cancel and range_cancel and evade_cancel and dead_cancel and GameManager.get_item_count(&"basic_orb") == orbs0,
-		"moving, range, evade and death cancel the throw without using an orb")
+		"T again, moving, range, evade and death cancel the throw without using an orb")
 
 	# Failure: one orb used, the mob stays and fights. Success: one orb used, creature added, mob gone.
 	var fail_mob := _place_mob(spawner, 1, &"leafkit", 4, avatar.global_position + Vector3(0.0, 0.0, -3.0))

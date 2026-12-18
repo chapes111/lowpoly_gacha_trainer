@@ -15,7 +15,7 @@ const CONTROLS: Array[Array] = [
 	["H", "Controls"],
 	["Tab / Shift+Tab", "Next / previous target"],
 	["1-6", "Your creature's abilities (in combat)"],
-	["T", "Throw an orb at the target"],
+	["T", "Throw an orb at the target (again to cancel)"],
 	["Esc", "Clear target / Menu"],
 	["F1", "Debug panel"],
 ]

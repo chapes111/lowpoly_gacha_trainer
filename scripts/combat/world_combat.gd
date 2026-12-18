@@ -329,8 +329,10 @@ static func cheapest_orb() -> ItemData:
 
 
 ## T: starts a 2.5 s throw at the target. No orb is used until the cast completes.
+## T again during the throw cancels it (returns false).
 func throw_orb() -> bool:
 	if orb_item != null:
+		cancel_orb("Throw cancelled")
 		return false
 	if unit == null:
 		GameManager.toast("Your team is exhausted! Rest at the shrine.")
