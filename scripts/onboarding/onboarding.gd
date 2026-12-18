@@ -366,7 +366,50 @@ func get_card_id() -> String:
 	return _card_id if card.visible else ""
 
 
-# --- Tips (stage d) -------------------------------------------------------------------
+# --- Tips ----------------------------------------------------------------------------
 
-func _on_tip_event(_id: StringName, _data: Dictionary) -> void:
-	pass
+## One-time hints: [title, text]. Shown once per save (SaveData.tips_seen), only when tips are enabled
+## (new games and replays; never for old saves), and never during a summon cinematic.
+static func tip_text(id: String) -> Array[String]:
+	match id:
+		"first_battle":
+			return ["Your first battle", "Fight attacks · Orb tries a catch · Item heals · Team switches · Run escapes. Weaken a wild creature before throwing an orb."]
+		"shrine_pity":
+			return ["The pity bar", "The pity bar fills with every pull: a Legendary is guaranteed within %d pulls." % GachaSystem.PITY_LIMIT]
+		"first_faint":
+			return ["Fainted", "Fainted creatures can't fight. Heal for free at the shrine, or use a Potion."]
+		"first_level_up":
+			return ["Level up!", "Every creature that fought shares the XP."]
+		"first_duplicate":
+			return ["A duplicate", "Duplicates aren't wasted: each one gives that creature +5% stats."]
+		"first_rare_summon":
+			return ["A rare summon!", "An Epic or better! These are the rarest creatures the shrine offers."]
+	return []
+
+
+func _on_tip_event(id: StringName, data: Dictionary) -> void:
+	match id:
+		&"battle_started":
+			show_tip("first_battle")
+		&"shrine_opened":
+			show_tip("shrine_pity")
+		&"creature_fainted":
+			show_tip("first_faint")
+		&"level_up":
+			show_tip("first_level_up")
+		&"pull_done":
+			if bool(data.get("any_duplicate", false)):
+				show_tip("first_duplicate")
+			if int(data.get("best_tier", 0)) >= CreatureData.Tier.EPIC:
+				show_tip("first_rare_summon")
+
+
+## Queues tip `id` unless tips are off for this save or it was already shown.
+func show_tip(id: String) -> void:
+	var save := GameManager.save_data
+	if not save.tips_enabled or save.tips_seen.has(id):
+		return
+	var tip := tip_text(id)
+	if tip.is_empty():
+		return
+	_present(func() -> void: _queue_card(id, tip[0], tip[1], true))
