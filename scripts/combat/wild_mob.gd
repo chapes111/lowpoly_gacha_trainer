@@ -58,6 +58,8 @@ var _push: Vector3 = Vector3.ZERO
 ## The overhead HP bar (under the nameplate) and the HP it last showed.
 var bar: OverheadBar
 var targeted: bool = false
+## Several living mobs are close by: most plates are hidden (CombatConfig.CROWD_*).
+var crowded: bool = false
 var _bar_hp: float = -1.0
 
 
@@ -121,6 +123,8 @@ func spawn(inst: CreatureInstance, pos: Vector3, p_region: AABB, tick_offset: fl
 	_set_species(inst.data)
 	refresh_nameplate()
 	targeted = false
+	crowded = false
+	_raise_plate(false)
 	bar.reset()
 	_bar_hp = unit.hp
 	_set_pooled(false)
@@ -147,6 +151,7 @@ func get_instance() -> CreatureInstance:
 ## Set by WorldCombat when the player targets / untargets this mob (red bar border).
 func set_targeted(on: bool) -> void:
 	targeted = on
+	_raise_plate(on)
 	bar.set_targeted(on)
 	update_bar_visibility()
 
@@ -159,11 +164,31 @@ func _sync_bar() -> void:
 	bar.set_ratio(unit.hp_ratio())
 
 
-## Shown when targeted, fighting, hurt or near the trainer/creature; never while dead, evading or pooled.
+## The target's name draws over the other plates.
+func _raise_plate(on: bool) -> void:
+	_nameplate.render_priority = 10 if on else 0
+	_nameplate.outline_render_priority = 9 if on else -1
+
+
+func _update_crowded() -> void:
+	var radius: float = CombatConfig.CROWD_EXIT_RADIUS if crowded else CombatConfig.CROWD_RADIUS
+	var others: int = 0
+	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
+		var other := node as WildMob
+		if other != null and other != self and other.is_alive() and _flat_dist(global_position, other.global_position) <= radius:
+			others += 1
+	crowded = others >= CombatConfig.CROWD_OTHERS
+
+
+## Bar: shown when targeted, fighting, hurt or near the trainer/creature; never while dead, evading or pooled.
+## Name: always shown, except in a crowd, where only the target and hurt mobs keep it (and mobs that are neither
+## fighting, hurt nor targeted lose their bar too).
 func update_bar_visibility() -> void:
+	var hurt: bool = unit != null and unit.hp < unit.max_hp
+	_nameplate.visible = not crowded or targeted or hurt
 	var show: bool = false
 	if state != State.DEAD and state != State.EVADE and state != State.POOLED and unit != null:
-		show = targeted or is_engaged() or unit.hp < unit.max_hp or _near_player(CombatConfig.BAR_SHOW_DISTANCE)
+		show = targeted or is_engaged() or hurt or (not crowded and _near_player(CombatConfig.BAR_SHOW_DISTANCE))
 	bar.set_shown(show)
 
 
@@ -263,6 +288,7 @@ func _think(dt: float) -> void:
 	_push = _separation() if is_engaged() else Vector3.ZERO
 	if state != State.POOLED:
 		_sync_bar()
+		_update_crowded()
 		update_bar_visibility()
 
 

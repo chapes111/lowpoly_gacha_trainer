@@ -88,3 +88,8 @@ const FACING_NOTICE_COOLDOWN: float = 1.5
 ## A wild mob's overhead HP bar shows within this distance of the trainer/creature (or when targeted,
 ## fighting or hurt).
 const BAR_SHOW_DISTANCE: float = 25.0
+## A mob is crowded with this many other living mobs within CROWD_RADIUS; it stays so until they are beyond
+## CROWD_EXIT_RADIUS. In a crowd only the target and hurt mobs keep their names, and idle mobs show nothing.
+const CROWD_OTHERS: int = 2
+const CROWD_RADIUS: float = 6.0
+const CROWD_EXIT_RADIUS: float = 7.0

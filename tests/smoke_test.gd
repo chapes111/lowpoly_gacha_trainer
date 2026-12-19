@@ -2959,6 +2959,7 @@ func _test_mobs() -> void:
 	_check(phys_ms < 8.0, "6 live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % phys_ms)
 
 	await _check_mob_separation(main, spawner)
+	await _check_crowded_plates(main, spawner)
 
 	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
 	var mob: WildMob = spawner.mobs[0]
@@ -3088,6 +3089,56 @@ func _place_mob(spawner: MobSpawner, slot: int, species: StringName, level: int,
 	spawner.release(mob)
 	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, spawner._patches[0], 0.0)
 	return mob
+
+
+## In a crowd only the target and hurt mobs keep their names; fighting ones show just a bar, idle ones nothing.
+func _check_crowded_plates(main: Node3D, spawner: MobSpawner) -> void:
+	spawner.set_physics_process(false)
+	var aggro: bool = WildMob.aggro_enabled
+	WildMob.aggro_enabled = false
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var a := _place_mob(spawner, 0, &"leafkit", 4, Vector3(45.0, 0.5, 0.0))
+	await _seconds(0.25)
+	_check(not a.crowded and a._nameplate.visible, "a mob on its own keeps its nameplate")
+	var b := _place_mob(spawner, 1, &"leafkit", 4, Vector3(47.0, 0.5, 0.0))
+	var c := _place_mob(spawner, 2, &"leafkit", 4, Vector3(45.0, 0.5, 2.0))
+	await _seconds(0.25)
+	_check(a.crowded and b.crowded and c.crowded and not (a._nameplate.visible or b._nameplate.visible or c._nameplate.visible)
+		and not (a.bar.visible or b.bar.visible or c.bar.visible), "three idle mobs close together show no plates")
+	# Standing still from here on, so distances are exact.
+	for m: WildMob in [a, b, c]:
+		m.set_physics_process(false)
+	var dummy := Node3D.new()
+	main.add_child(dummy)
+	dummy.global_position = a.global_position + Vector3(0.0, 0.0, -1.0)
+	a.pull(dummy)
+	a.update_bar_visibility()
+	_check(a.is_engaged() and a.bar.visible and not a._nameplate.visible, "an engaged mob in a crowd shows only its bar")
+	b.set_targeted(true)
+	_check(b._nameplate.visible and b.bar.visible and b._nameplate.outline_render_priority > c._nameplate.render_priority
+		and b.bar.border.material_override.render_priority > a.bar.fill_material.render_priority, "the target shows name and bar, drawn over the others")
+	b.set_targeted(false)
+	_check(not b._nameplate.visible and not b.bar.visible, "no longer the target: the plate hides again")
+	c.unit.take_damage(1.0)
+	c.update_bar_visibility()
+	_check(c._nameplate.visible and c.bar.visible, "a hurt mob in a crowd keeps name and bar")
+	b.global_position = a.global_position + Vector3(6.5, 0.0, 0.0)
+	a._update_crowded()
+	var held: bool = a.crowded
+	b.global_position = a.global_position + Vector3(7.5, 0.0, 0.0)
+	a._update_crowded()
+	a.update_bar_visibility()
+	var left: bool = not a.crowded and a._nameplate.visible
+	b.global_position = a.global_position + Vector3(6.5, 0.0, 0.0)
+	a._update_crowded()
+	_check(held and left and not a.crowded, "leaving a crowd takes 7 m, joining one 6 m, so plates don't flicker")
+	dummy.queue_free()
+	WildMob.aggro_enabled = aggro
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	for i: int in spawner.mobs.size():
+		spawner.spawn_slot(i)
 
 
 ## Six mobs pulled from the same side end up around the target, apart from each other and standing still.

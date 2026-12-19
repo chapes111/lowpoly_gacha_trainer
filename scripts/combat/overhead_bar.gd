@@ -3,7 +3,7 @@ extends Node3D
 ## World-space HP bar over a wild mob: three QuadMesh quads (border, background, fill) drawn by one small
 ## billboard shader with a fixed on-screen size and no depth test (no SubViewport). The fill scales in x
 ## from its left edge inside the shader (`ratio`), so it stays left-anchored on a billboard.
-## Border, background and both border colours are shared static materials; each bar owns one fill material,
+## Border and background (normal and target versions) are shared static materials; each bar owns one fill material,
 ## made once and reused with its pooled mob. Values change only when HP or targeting changes.
 
 ## Sizes in fixed-size units (the same space as Label3D.pixel_size * pixels): about 56 x 6 px at 720p.
@@ -48,6 +48,7 @@ static var _shader: Shader = null
 static var _mat_border_gray: ShaderMaterial = null
 static var _mat_border_red: ShaderMaterial = null
 static var _mat_background: ShaderMaterial = null
+static var _mat_background_top: ShaderMaterial = null
 static var _mesh_border: QuadMesh = null
 static var _mesh_bar: QuadMesh = null
 ## True once CombatWarmup has drawn a bar (the shader is compiled before the first real one shows).
@@ -78,8 +79,10 @@ static func _ensure_shared() -> void:
 	_shader = Shader.new()
 	_shader.code = SHADER_CODE
 	_mat_border_gray = _material(BORDER_GRAY, 3)
-	_mat_border_red = _material(BORDER_RED, 3)
 	_mat_background = _material(BACKGROUND, 4)
+	# The target's bar draws over the others.
+	_mat_border_red = _material(BORDER_RED, 6)
+	_mat_background_top = _material(BACKGROUND, 7)
 	_mesh_border = QuadMesh.new()
 	_mesh_border.size = Vector2(WIDTH + PAD * 2.0, HEIGHT + PAD * 2.0)
 	_mesh_border.center_offset = Vector3(0.0, Y_OFFSET, 0.0)
@@ -139,6 +142,8 @@ func set_targeted(on: bool) -> void:
 		return
 	targeted = on
 	border.material_override = border_material(on)
+	background.material_override = _mat_background_top if on else _mat_background
+	fill_material.render_priority = 8 if on else 5
 
 
 ## Back to a full, untargeted bar (a pooled shell reused).
