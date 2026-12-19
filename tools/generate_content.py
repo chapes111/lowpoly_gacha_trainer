@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Regenerates the creature and move .tres files.
+"""Regenerates the creature, move and role .tres files.
+
+Each creature's model_scene link is read from its existing .tres and kept (models are linked in the editor).
 
 Run from the project root:  python3 tools/generate_content.py
 You can also just copy any generated .tres and edit it in Godot's inspector.
 """
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -31,6 +34,45 @@ MOVES = [
     ("shadow_claw", "Shadow Claw", "shadow", 55, 0.95),
     ("void_rend", "Void Rend", "shadow", 90, 0.8),
 ]
+
+KIND = {"damage": 0, "heal": 1, "hot": 2, "taunt": 3, "mitigate": 4, "buff_damage": 5}
+TARGET = {"enemy": 0, "ally": 1, "self": 2}
+ROLE = {"damage": 0, "tank": 1, "healer": 2}
+
+# Role abilities: id, name, kind, target, magnitude, duration, threat_bonus, cast, cooldown, focus, range (-1 = role's)
+ABILITIES = [
+    ("taunt", "Taunt", "taunt", "enemy", 0.0, 4.0, 50.0, 0.0, 8.0, 10.0, 15.0),
+    ("guard", "Guard", "mitigate", "self", 0.3, 6.0, 0.0, 0.0, 18.0, 15.0, -1.0),
+    ("heal", "Heal", "heal", "ally", 0.22, 0.0, 0.0, 1.5, 0.0, 20.0, 18.0),
+    ("renew", "Renew", "hot", "ally", 0.2, 9.0, 0.0, 0.0, 0.0, 15.0, 18.0),
+    ("burst", "Burst", "buff_damage", "self", 0.3, 8.0, 0.0, 0.0, 30.0, 15.0, -1.0),
+]
+
+# id, name, letter, hp, defense, damage, heal, threat, range
+ROLES = [
+    ("tank", "Tank", "T", 1.3, 1.25, 0.55, 1.0, 4.0, 3.5),
+    ("healer", "Healer", "H", 1.0, 1.0, 0.35, 1.0, 1.0, 18.0),
+    ("damage", "Damage", "D", 1.0, 1.0, 1.0, 1.0, 1.0, 3.5),
+]
+
+# id: (role, kit in unlock order (Lv 1, 1, 3, 6, 10, 15), own reach or None for the role's)
+KITS = {
+    "pebblepup": ("tank", ["tackle", "taunt", "guard", "headbutt"], None),
+    "leafkit": ("healer", ["vine_whip", "heal", "renew", "tackle"], None),
+    "emberpup": ("damage", ["tackle", "ember", "burst", "flame_burst"], None),
+    "sparkmouse": ("damage", ["tackle", "spark", "burst", "volt_dash"], 15.0),
+    "splashling": ("damage", ["tackle", "water_gun", "burst", "aqua_jet"], 15.0),
+    "reefclaw": ("tank", ["water_gun", "taunt", "guard", "headbutt", "aqua_jet"], None),
+    "thornstag": ("healer", ["vine_whip", "heal", "renew", "leaf_blade", "headbutt"], None),
+    "cinderfox": ("damage", ["ember", "shadow_claw", "burst", "flame_burst", "inferno"], 15.0),
+    "voltlynx": ("damage", ["spark", "shadow_claw", "burst", "volt_dash", "thunder_roar"], None),
+    "magmadrake": ("tank", ["headbutt", "taunt", "guard", "shadow_claw", "flame_burst", "inferno"], None),
+    "tideserpent": ("healer", ["headbutt", "heal", "renew", "aqua_jet", "leaf_blade", "tidal_crash"], None),
+    "duskwolf": ("damage", ["shadow_claw", "headbutt", "burst", "volt_dash", "void_rend", "mega_slam"], None),
+    "aurelion": ("tank", ["flame_burst", "taunt", "guard", "aqua_jet", "volt_dash", "mega_slam"], None),
+    "nyxara": ("healer", ["shadow_claw", "heal", "renew", "mega_slam", "thunder_roar", "void_rend"], None),
+    "stormgeist": ("damage", ["spark", "volt_dash", "burst", "mega_slam", "tidal_crash", "thunder_roar"], 15.0),
+}
 
 # id, name, tier, element, hp, atk, def, spd, moves, color, catch_rate, wild_weight
 CREATURES = [
@@ -66,7 +108,55 @@ def write(path, text):
         f.write(text)
 
 
+def model_path(path):
+    """The model an existing creature .tres links to, or None."""
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        m = re.search(r'type="PackedScene" path="([^"]+)"', f.read())
+    return m.group(1) if m else None
+
+
 def main():
+    for aid, name, kind, target, mag, dur, threat, cast, cd, focus, reach in ABILITIES:
+        text = (
+            '[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]\n\n'
+            '[ext_resource type="Script" path="res://resources/move_data.gd" id="1_move"]\n\n'
+            "[resource]\n"
+            'script = ExtResource("1_move")\n'
+            'id = &"%s"\n'
+            'display_name = "%s"\n'
+            "power = 0\n"
+            "kind = %d\n"
+            "target = %d\n"
+            "magnitude = %g\n"
+            "duration = %g\n"
+            "threat_bonus = %g\n"
+            "cooldown = %g\n"
+            "focus_cost = %g\n"
+            "cast_time = %g\n"
+            "ability_range = %g\n"
+        ) % (aid, name, KIND[kind], TARGET[target], mag, dur, threat, cd, focus, cast, reach)
+        write(os.path.join(ROOT, "resources", "moves", aid + ".tres"), text)
+
+    for rid, name, letter, hp, df, dmg, heal, threat, reach in ROLES:
+        text = (
+            '[gd_resource type="Resource" script_class="RoleData" load_steps=2 format=3]\n\n'
+            '[ext_resource type="Script" path="res://resources/role_data.gd" id="1_role"]\n\n'
+            "[resource]\n"
+            'script = ExtResource("1_role")\n'
+            "role = %d\n"
+            'display_name = "%s"\n'
+            'letter = "%s"\n'
+            "hp_mult = %g\n"
+            "defense_mult = %g\n"
+            "damage_mult = %g\n"
+            "heal_mult = %g\n"
+            "threat_mult = %g\n"
+            "default_range = %g\n"
+        ) % (ROLE[rid], name, letter, hp, df, dmg, heal, threat, reach)
+        write(os.path.join(ROOT, "resources", "roles", rid + ".tres"), text)
+
     for mid, name, elem, power, acc in MOVES:
         text = (
             '[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]\n\n'
@@ -82,29 +172,40 @@ def main():
         write(os.path.join(ROOT, "resources", "moves", mid + ".tres"), text)
 
     for cid, name, tier, elem, hp, atk, df, spd, moves, col, catch, wild in CREATURES:
+        path = os.path.join(ROOT, "resources", "creatures", cid + ".tres")
+        model = model_path(path)
+        role, kit, reach = KITS[cid]
         move_list = ", ".join('"%s"' % m for m in moves)
+        kit_list = ", ".join('"%s"' % m for m in kit)
         text = (
-            '[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]\n\n'
-            '[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]\n\n'
+            '[gd_resource type="Resource" script_class="CreatureData" load_steps=%d format=3]\n\n'
+            '[ext_resource type="Script" path="res://resources/creature_data.gd" id="1_cd"]\n%s\n'
             "[resource]\n"
-            'script = ExtResource("1_cd")\n'
+            'script = ExtResource("1_cd")\n%s'
             'id = &"%s"\n'
             'display_name = "%s"\n'
             "tier = %d\n"
             "element = %d\n"
+            "role = %d\n"
             "base_hp = %d\n"
             "base_attack = %d\n"
             "base_defense = %d\n"
             "base_speed = %d\n"
             "move_ids = PackedStringArray(%s)\n"
-            "catch_rate = %g\n"
+            "kit_ids = PackedStringArray(%s)\n"
+            "catch_rate = %g\n%s"
             "wild_weight = %g\n"
             "in_gacha_pool = true\n"
             "placeholder_color = %s\n"
-        ) % (cid, name, TIER[tier], ELEM[elem], hp, atk, df, spd, move_list, catch, wild, color(col))
-        write(os.path.join(ROOT, "resources", "creatures", cid + ".tres"), text)
+        ) % (
+            3 if model else 2,
+            '[ext_resource type="PackedScene" path="%s" id="2_model"]\n' % model if model else "",
+            'model_scene = ExtResource("2_model")\n' if model else "",
+            cid, name, TIER[tier], ELEM[elem], ROLE[role], hp, atk, df, spd, move_list, kit_list, catch,
+            "attack_range = %g\n" % reach if reach else "", wild, color(col))
+        write(path, text)
 
-    print("Generated %d moves and %d creatures." % (len(MOVES), len(CREATURES)))
+    print("Generated %d moves, %d roles and %d creatures." % (len(MOVES) + len(ABILITIES), len(ROLES), len(CREATURES)))
 
 
 if __name__ == "__main__":

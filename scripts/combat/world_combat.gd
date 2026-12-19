@@ -157,7 +157,7 @@ func _process(delta: float) -> void:
 
 
 func _auto_attack() -> void:
-	if target == null or not _in_range(target, unit.inst.data.attack_range):
+	if target == null or not _in_range(target, CombatMath.attack_range(unit.inst)):
 		return
 	if not is_facing_target():
 		return  # the swing timer waits at ready; it resumes the moment the target is faced again

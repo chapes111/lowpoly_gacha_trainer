@@ -306,7 +306,7 @@ func _think_state(dt: float) -> void:
 			if _should_evade(dt):
 				_enter(State.EVADE)
 				return
-			var reach: float = unit.inst.data.attack_range
+			var reach: float = CombatConfig.MOB_ATTACK_RANGE
 			var d: float = _flat_dist(global_position, target.global_position)
 			if state == State.CHASE and d <= reach:
 				_enter(State.ATTACK)
@@ -442,7 +442,7 @@ func _separation() -> Vector3:
 	if state == State.ATTACK:
 		var out := Vector3(global_position.x - target.global_position.x, 0.0, global_position.z - target.global_position.z)
 		var outward: float = push.dot(out.normalized())
-		if outward > 0.0 and out.length() > unit.inst.data.attack_range * 0.9:
+		if outward > 0.0 and out.length() > CombatConfig.MOB_ATTACK_RANGE * 0.9:
 			push -= out.normalized() * outward  # at the edge of its reach: only sideways
 	return push.limit_length(1.0)
 

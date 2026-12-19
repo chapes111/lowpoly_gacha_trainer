@@ -86,7 +86,7 @@ func _test_data() -> void:
 	for f: String in DirAccess.get_files_at(CreatureDB.MOVE_DIR):
 		if f.trim_suffix(".remap").ends_with(".tres"):
 			move_count += 1
-	_check(move_count == 17, "17 move files (got %d)" % move_count)
+	_check(move_count == 22, "22 move files: 17 attacks and 5 role abilities (got %d)" % move_count)
 	var missing: Array[String] = []
 	for data: CreatureData in creatures:
 		if data.move_ids.is_empty():
@@ -101,6 +101,48 @@ func _test_data() -> void:
 			"gacha pool %s non-empty" % CreatureData.tier_name(tier))
 	_check(not CreatureDB.get_wild_pool().is_empty(), "wild pool non-empty")
 	_check(CreatureDB.get_creature(GameManager.STARTER_ID) != null, "starter exists")
+	_test_roles_and_kits()
+
+
+## Roles per tier, kits that resolve and hold their role's core abilities, and unlocks by level and tier cap.
+func _test_roles_and_kits() -> void:
+	var core: Dictionary = {
+		CreatureData.Role.TANK: ["taunt", "guard"], CreatureData.Role.HEALER: ["heal", "renew"], CreatureData.Role.DAMAGE: ["burst"]}
+	var caps: Array[int] = [4, 5, 6, 6]
+	var counts: Dictionary = {}  # tier -> [damage, tank, healer]
+	var bad: Array[String] = []
+	var no_model: Array[String] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		if not counts.has(data.tier):
+			counts[data.tier] = [0, 0, 0]
+		counts[data.tier][data.role] += 1
+		if data.kit_ids.size() != caps[data.tier]:
+			bad.append("%s has %d abilities" % [data.id, data.kit_ids.size()])
+		for id: String in data.kit_ids:
+			if CreatureDB.get_move(StringName(id)) == null:
+				bad.append("%s -> %s" % [data.id, id])
+		for id: String in core[data.role]:
+			if not data.kit_ids.has(id):
+				bad.append("%s lacks %s" % [data.id, id])
+		for id: String in data.move_ids:
+			if CreatureDB.get_move(StringName(id)).kind != MoveData.Kind.DAMAGE:
+				bad.append("%s fights wild / turn-based with %s" % [data.id, id])
+		if data.model_scene == null:
+			no_model.append(String(data.id))
+	_check(bad.is_empty(), "every kit fills its tier cap, resolves and has its role's core abilities %s" % str(bad))
+	_check(no_model.is_empty(), "every species keeps its model link %s" % str(no_model))
+	_check(counts[0] == [3, 1, 1] and counts[1] == [2, 1, 1] and counts[2] == [1, 1, 1] and counts[3] == [1, 1, 1],
+		"roles per tier [damage, tank, healer]: %s" % str(counts))
+	for role: CreatureData.Role in [CreatureData.Role.DAMAGE, CreatureData.Role.TANK, CreatureData.Role.HEALER]:
+		_check(CreatureDB.get_role(role) != null, "role %d has its RoleData" % role)
+	var unlocks := func(id: StringName) -> Array:
+		return [1, 2, 3, 5, 6, 9, 10, 14, 15, 50].map(func(lv: int) -> int: return _make(id, lv).get_abilities().size())
+	_check(unlocks.call(&"emberpup") == [2, 2, 3, 3, 4, 4, 4, 4, 4, 4], "Common unlocks: 2, then Lv 3 and 6, cap 4")
+	_check(unlocks.call(&"reefclaw") == [2, 2, 3, 3, 4, 4, 5, 5, 5, 5], "Rare unlocks: cap 5 at Lv 10")
+	_check(unlocks.call(&"duskwolf") == [2, 2, 3, 3, 4, 4, 5, 5, 6, 6] and unlocks.call(&"aurelion") == unlocks.call(&"duskwolf"),
+		"Epic and Legendary unlocks: cap 6 at Lv 15")
+	_check(CombatMath.attack_range(_make(&"emberpup", 5)) == 3.5 and CombatMath.attack_range(_make(&"leafkit", 5)) == 18.0
+		and CombatMath.attack_range(_make(&"sparkmouse", 5)) == 15.0, "reach: melee 3.5 m, healer 18 m, ranged damage 15 m")
 
 
 # --- Slots ------------------------------------------------------------------

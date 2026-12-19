@@ -52,7 +52,14 @@ static func focus_cost(move: MoveData) -> float:
 
 
 static func ability_range(move: MoveData, attacker: CreatureInstance) -> float:
-	return move.ability_range if move.ability_range >= 0.0 else attacker.data.attack_range
+	return move.ability_range if move.ability_range >= 0.0 else attack_range(attacker)
+
+
+## An owned creature's reach: the species' own, else its role's. Wild mobs use CombatConfig.MOB_ATTACK_RANGE.
+static func attack_range(inst: CreatureInstance) -> float:
+	if inst.data.attack_range >= 0.0:
+		return inst.data.attack_range
+	return CreatureDB.get_role(inst.data.role).default_range
 
 
 ## calc_damage() in scaled real-time units, before the hit and crit rolls (draws its variance from randf).

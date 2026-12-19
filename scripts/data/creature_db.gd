@@ -7,10 +7,12 @@ extends RefCounted
 const CREATURE_DIR: String = "res://resources/creatures/"
 const MOVE_DIR: String = "res://resources/moves/"
 const ZONE_DIR: String = "res://resources/zones/"
+const ROLE_DIR: String = "res://resources/roles/"
 const ITEM_DIR: String = "res://resources/items/"
 
 static var _creatures: Dictionary = {}
 static var _moves: Dictionary = {}
+static var _roles: Dictionary = {}
 static var _zones: Array[WildZoneData] = []
 static var _items: Array[ItemData] = []
 static var _loaded: bool = false
@@ -24,6 +26,11 @@ static func get_creature(id: StringName) -> CreatureData:
 static func get_move(id: StringName) -> MoveData:
 	_ensure_loaded()
 	return _moves.get(id) as MoveData
+
+
+static func get_role(role: CreatureData.Role) -> RoleData:
+	_ensure_loaded()
+	return _roles.get(role) as RoleData
 
 
 static func get_all_creatures() -> Array[CreatureData]:
@@ -128,6 +135,7 @@ static func pick_weighted_wild() -> CreatureData:
 static func unload() -> void:
 	_creatures.clear()
 	_moves.clear()
+	_roles.clear()
 	_zones.clear()
 	_items.clear()
 	_loaded = false
@@ -145,6 +153,10 @@ static func _ensure_loaded() -> void:
 		var move := res as MoveData
 		if move != null:
 			_moves[move.id] = move
+	for res: Resource in _load_dir(ROLE_DIR):
+		var role := res as RoleData
+		if role != null:
+			_roles[role.role] = role
 	for res: Resource in _load_dir(ZONE_DIR):
 		var zone := res as WildZoneData
 		if zone != null:

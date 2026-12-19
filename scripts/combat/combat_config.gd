@@ -39,6 +39,8 @@ const HP_REGEN_DELAY: float = 5.0
 
 ## Wild mobs.
 const MOB_ABILITY_INTERVAL: float = 5.0
+## Every wild mob fights in melee, whatever its species' reach is when owned.
+const MOB_ATTACK_RANGE: float = 3.5
 const AGGRO_RADIUS: float = 9.0
 const LEASH_RADIUS: float = 30.0
 const AI_TICK: float = 0.1
