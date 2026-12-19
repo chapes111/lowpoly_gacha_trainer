@@ -540,7 +540,7 @@ def build():
     r_controls = s.ext_resource("PackedScene", "res://scenes/ui/controls_panel.tscn")
     rng = random.Random(11)
 
-    # Environment: warm golden-hour sky, hazy fog, warm ambient fill ----------
+    # Environment: warm sky, hazy fog, slightly warm sun with cool ambient fill ----------
     sky_mat = s.sub("ProceduralSkyMaterial", {
         "sky_top_color": color((0.22, 0.42, 0.78)),
         "sky_horizon_color": color((0.97, 0.80, 0.58)),
@@ -554,9 +554,12 @@ def build():
         "background_mode": "2",
         "sky": 'SubResource("%s")' % sky,
         "ambient_light_source": "2",
-        "ambient_light_color": color((0.78, 0.72, 0.66)),
-        "ambient_light_energy": "0.65",
-        "tonemap_mode": "2",
+        # Exposure: keeps the sunlit plaza under 75% brightness (measured in docs/look-pass-1).
+        "ambient_light_color": color((0.62, 0.76, 0.84)),
+        "ambient_light_energy": "0.42",
+        "tonemap_mode": "2",  # filmic
+        "tonemap_exposure": "0.88",
+        "tonemap_white": "6.0",
         "fog_enabled": "true",
         "fog_light_color": color((0.92, 0.80, 0.62)),
         "fog_density": "0.0012",
@@ -566,8 +569,8 @@ def build():
     s.node("WorldEnvironment", "WorldEnvironment", ".", {"environment": 'SubResource("%s")' % env})
     s.node("Sun", "DirectionalLight3D", ".", {
         "transform": "Transform3D(-0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, 0.75, -0.433013, 0, 12, 0)",
-        "light_color": color((1.0, 0.86, 0.66)),
-        "light_energy": "1.35",
+        "light_color": color((1.0, 0.96, 0.84)),
+        "light_energy": "0.7",
         "shadow_enabled": "true",
         "directional_shadow_max_distance": "110.0",
     })

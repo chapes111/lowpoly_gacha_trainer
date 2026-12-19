@@ -3,7 +3,9 @@ extends Node
 ## desktop and web; prints and shows JSON.
 ##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [shots=<dir>]
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
-## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: firstuse, load.
+## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: firstuse, load, look.
+## look = still shots of fixed views (gate, vista, plaza, tavern, shrine, hills) with the HUD hidden; on the desktop
+## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {property: value}}}.
 ## engage = Goldmeadow's real mobs from first sight to the first kill; firstuse = each effect alone (use nowarm).
 ## On the web the result is shown on the page with a Copy button and also POSTed to result (serve_bench.py).
 ## "BENCH SHOT <name>" marks a still moment for a screenshot. Uses its own save file.
@@ -28,6 +30,7 @@ var _mark: String = ""
 var _begin_usec: int = 0
 var _novsync: bool = false
 var _shots: String = ""
+var _looks: String = ""
 ## Phases to run (the default set when empty).
 var _only: PackedStringArray = PackedStringArray()
 var _nan_reported: bool = false
@@ -62,6 +65,8 @@ func _ready() -> void:
 		_nowarm = _nowarm or a == "nowarm"
 		if a.begins_with("only="):
 			_only = a.trim_prefix("only=").split(",")
+		if a.begins_with("looks="):
+			_looks = a.trim_prefix("looks=")
 		if a.begins_with("shots="):
 			_shots = a.trim_prefix("shots=")
 	get_viewport().gui_disable_input = true  # a stray key or click must not open a menu mid-run
@@ -148,6 +153,8 @@ func _run() -> void:
 	WildMob.aggro_enabled = false  # nobody interrupts the route; the fight phase pulls by hand
 	await _wait(3.0)
 
+	if _only.has("look"):
+		await _phase_look()
 	if _only.has("firstuse"):
 		await _phase_first_use()
 	if _wants("engage"):
@@ -199,6 +206,47 @@ func _load_breakdown() -> void:
 			eye.queue_free()
 		await _wait(0.5)
 	result["load"] = out
+
+
+## Highest ground east of the village.
+func _hilltop_point() -> Vector3:
+	var best := Vector3(0, -INF, 0)
+	for x: int in range(100, 480, 4):
+		for z: int in range(-480, 480, 4):
+			var h: float = WorldTerrain.height_at(x, z)
+			if h > best.y:
+				best = Vector3(x, h, z)
+	return best
+
+
+func _phase_look() -> void:
+	var setups: Dictionary = {"": {}}
+	if _looks != "":
+		setups = JSON.parse_string(FileAccess.get_file_as_string(_looks))
+	for hud: Node in get_tree().get_nodes_in_group(&"hud"):
+		(hud as CanvasLayer).visible = false
+	var top: Vector3 = _hilltop_point()
+	var views: Dictionary = {
+		"gate": [Vector3(15.0, 0.5, 0.0), PI * 0.5, -10.0, 7.0],
+		"vista": [top + Vector3.UP * 0.3, atan2(top.x, top.z), -10.0, 5.0],
+		"plaza": [Vector3(0.0, 0.5, 12.0), 0.0, -18.0, 9.0],
+		"tavern": [Vector3(-10.0, 0.5, -9.0), 0.0, -12.0, 5.0],
+		"shrine": [Vector3(11.0, 0.5, 4.0), 0.0, -8.0, 6.0],
+		"hills": [_on_ground(150.0, 120.0), WALK_YAW_EAST, -14.0, 8.0],
+	}
+	var env: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var sun := world.get_node("Sun") as DirectionalLight3D
+	for view: String in views:
+		_place(views[view][0], views[view][1], views[view][2], views[view][3])
+		await _wait(1.2)
+		for setup: String in setups:
+			for pair: Array in [[env, "env"], [sun, "sun"]]:
+				var values: Dictionary = (setups[setup] as Dictionary).get(pair[1], {})
+				for property: String in values:
+					var v: Variant = values[property]
+					(pair[0] as Object).set(property, Color(v[0], v[1], v[2]) if v is Array else v)
+			await get_tree().process_frame
+			await _shot(view if setup == "" else view + "_" + setup)
 
 
 ## Waits behind the start menu until it lets the player in, then continues like a click on Start.
@@ -629,12 +677,7 @@ func _phase_fight() -> void:
 
 
 func _phase_hilltop() -> void:
-	var best := Vector3(0, -INF, 0)
-	for x: int in range(100, 480, 4):
-		for z: int in range(-480, 480, 4):
-			var h: float = WorldTerrain.height_at(x, z)
-			if h > best.y:
-				best = Vector3(x, h, z)
+	var best: Vector3 = _hilltop_point()
 	result["hilltop"] = [best.x, snappedf(best.y, 0.1), best.z]
 	var to_village: float = atan2(best.x, best.z)  # yaw whose forward points at the origin
 	_place(best + Vector3.UP * 0.3, to_village, -10.0, 5.0)
