@@ -63,6 +63,14 @@ const MOB_SEPARATION_DEADZONE: float = 0.12
 const TRIO_SIZE: int = 3
 const THREAT_SWITCH: float = 1.1
 const HEAL_THREAT: float = 0.3
+## Threat a mob starts with on whoever it turns on, so the first small heal doesn't steal it.
+const AGGRO_THREAT: float = 30.0
+## When a mob joins a fight, idle mobs this close to it join too, up to one mob per living active creature.
+## Off during the tutorial.
+const SOCIAL_AGGRO_RADIUS: float = 8.0
+## Changing which creature you control: cooldown and camera blend.
+const SWAP_COOLDOWN: float = 1.0
+const SWAP_BLEND: float = 0.3
 ## Seconds between the ticks of a heal over time.
 const HOT_TICK: float = 3.0
 

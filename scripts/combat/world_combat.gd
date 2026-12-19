@@ -1,7 +1,8 @@
 class_name WorldCombat
 extends Node
-## Real-time combat in world-combat zones (slice 1: one controlled creature vs wild mobs).
-## - EXPLORING: the trainer has control; the lead creature (CreatureAvatar) follows. Tab picks targets.
+## Real-time combat in world-combat zones: the active trio (the first three living party members) vs wild mobs.
+## You control one of them (`controlled`; `unit` and `avatar` are that one's).
+## - EXPLORING: the trainer has control; the trio (CreatureAvatars) follows. Tab picks targets.
 ## - Possession: an ability key on a target, or a mob turning on the creature, hands control and the
 ##   camera to the creature (CameraRig blend). The trainer stands still and can't be attacked.
 ## - Combat starts on the first hit either way (battle_started); it ends when every engaged mob is dead or
@@ -9,8 +10,11 @@ extends Node
 ## - Auto-attack swings whenever the target is in range and faced (FACING_HALF_ANGLE; the swing waits, it
 ##   doesn't reset). Abilities and orb throws check facing only when they start. 1-6 use the creature's moves
 ##   (CombatUnit: GCD, cooldowns, Focus, casts; moving cancels a cast).
-## - Kills pay through BattleRewards (tokens, XP); a fainted creature swaps to the next living party member;
-##   with none left it is a defeat (GameManager.whiteout()). The village is a safe zone.
+## - Mobs fight whoever tops their threat (ThreatTable); CombatRules works out every hit, heal and effect.
+## - Each kill pays tokens once and its full XP to every living creature of the trio (BattleRewards).
+## - A fainted creature stays down until the fight ends (then the next living party member takes its place);
+##   control passes to a living one. With all of them down it is a defeat (GameManager.whiteout()), whatever is
+##   left in reserve. The village is a safe zone.
 ## - Freezes while any menu holds the input lock (it never takes the lock itself).
 ## Emits the same game events as the turn-based battle so the tutorial keeps working.
 
@@ -32,20 +36,29 @@ enum State { EXPLORING, POSSESSED }
 
 ## Tests turn this off so scene tests that walk through Goldmeadow are not attacked by mobs.
 static var enabled: bool = true
-enum Kind { DAMAGE_OUT, DAMAGE_IN, MISS, INFO, REWARD }
+enum Kind { DAMAGE_OUT, DAMAGE_IN, MISS, INFO, REWARD, HEAL }
 
 var state: State = State.EXPLORING
 ## True from the first hit until combat ends (Focus regen, events).
 var in_combat: bool = false
 var trainer: PlayerController = null
 var rig: CameraRig = null
-var avatar: CreatureAvatar = null
+## The trio, by slot: bodies (always three, hidden when unused) and combat states (null when unused).
+var avatars: Array[CreatureAvatar] = []
+var units: Array[CombatUnit] = [null, null, null]
+## The slot you control.
+var controlled: int = 0
+var avatar: CreatureAvatar:
+	get:
+		return avatars[controlled] if not avatars.is_empty() else null
 var combat_text: CombatText = null
 var ring: TargetRing = null
-## The lead creature's combat state (null when the whole party has fainted).
-var unit: CombatUnit = null
+## The controlled creature's combat state (null when the whole party has fainted).
+var unit: CombatUnit:
+	get:
+		return units[controlled]
 var target: WildMob = null
-## Mobs currently fighting the creature.
+## Mobs currently fighting the trio.
 var engaged: Array[WildMob] = []
 ## Seconds since combat ended (HP regen starts after HP_REGEN_DELAY).
 var since_combat: float = 999.0
@@ -55,15 +68,27 @@ var orb_left: float = 0.0
 var _orb_target: WildMob = null
 var _idle_time: float = 0.0
 var _facing_notice_cd: float = 0.0
+## Seconds until control may be swapped again.
+var _swap_cd: float = 0.0
+## By slot: what each creature's running ability is aimed at.
+var _cast_mob: Array[WildMob] = [null, null, null]
+var _cast_ally: Array[CombatUnit] = [null, null, null]
+## A social pull is under way: the mobs it brings don't bring more.
+var _social: bool = false
+## Reused list for smart heals.
+var _reach: Array[CombatUnit] = []
 
 
 func _ready() -> void:
 	add_to_group(&"world_combat")
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
-	avatar = CreatureAvatar.new()
-	avatar.name = "CreatureAvatar"
-	add_child(avatar)
+	for i: int in CombatConfig.TRIO_SIZE:
+		var body := CreatureAvatar.new()
+		body.name = "CreatureAvatar" if i == 0 else "CreatureAvatar%d" % (i + 1)
+		body.slot = i
+		add_child(body)
+		avatars.append(body)
 	ring = TargetRing.new()
 	ring.name = "TargetRing"
 	add_child(ring)
@@ -81,16 +106,18 @@ func _setup() -> void:
 		set_process(false)
 		return
 	rig = trainer.get_node_or_null(^"CameraRig") as CameraRig
-	avatar.setup(trainer, rig)
+	for body: CreatureAvatar in avatars:
+		body.setup(trainer, rig)
 	if not enabled:
-		avatar.set_creature(null)
+		for body: CreatureAvatar in avatars:
+			body.set_creature(null)
 		set_process(false)
 		set_process_input(false)
 		set_process_unhandled_input(false)
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
 		_watch_mob(node as WildMob)
-	_refresh_lead()
+	_refresh_trio()
 
 
 func _watch_mob(mob: WildMob) -> void:
@@ -102,31 +129,100 @@ func _watch_mob(mob: WildMob) -> void:
 	mob.died.connect(_on_mob_left)
 
 
-# --- Lead creature --------------------------------------------------------------
+# --- The active trio ------------------------------------------------------------
 
-## The first living party member becomes the avatar (outside combat; inside it, see _on_lead_fainted).
-func _refresh_lead() -> void:
-	var lead: CreatureInstance = null
+## The first three living party members take the slots (outside combat only). A creature that stays keeps its
+## CombatUnit, so Focus and cooldowns carry over.
+func _refresh_trio() -> void:
+	var old: Array[CombatUnit] = units.duplicate()
+	var lead_before: CreatureInstance = units[0].inst if units[0] != null else null
+	var i: int = 0
 	for inst: CreatureInstance in GameManager.get_party():
-		if not inst.is_fainted():
-			lead = inst
-			break
-	if lead == null:  # the avatar leaves "mob_target", so nothing aggroes
-		unit = null
-		avatar.set_creature(null)
-		unit_changed.emit(null)
-		return
-	if unit == null or unit.inst != lead:
-		unit = CombatUnit.create(lead, CombatConfig.PLAYER_DAMAGE_SCALE)
-		avatar.set_creature(lead)
-		unit_changed.emit(unit)
+		if i < CombatConfig.TRIO_SIZE and not inst.is_fainted():
+			_fill_slot(i, inst, old)
+			i += 1
+	for empty: int in range(i, CombatConfig.TRIO_SIZE):  # its body leaves "mob_target"; with none left nothing aggroes
+		units[empty] = null
+		avatars[empty].set_creature(null)
+	if units[controlled] == null or units[0].inst != lead_before:
+		controlled = 0
+	unit_changed.emit(unit)
+
+
+func _fill_slot(i: int, inst: CreatureInstance, old: Array[CombatUnit]) -> void:
+	var kept: CombatUnit = null
+	for u: CombatUnit in old:
+		if u != null and u.inst == inst and not u.is_dead():
+			kept = u
+	if kept == null:
+		kept = CombatUnit.create_owned(inst)
 	else:
-		unit.sync_from_instance()
+		kept.sync_from_instance()
+		kept.refresh_abilities()
+	kept.slot = i
+	units[i] = kept
+	var body: CreatureAvatar = avatars[i]
+	if body.creature != inst or body.mode == CreatureAvatar.Mode.DOWN:
+		var fresh: bool = body.creature == null or body.mode == CreatureAvatar.Mode.DOWN
+		body.set_creature(inst)
+		if fresh:
+			body.snap_to_trainer()
 
 
+## Mid-fight the trio is fixed; a potion used from the party screen still counts for whoever is standing.
 func _on_roster_changed() -> void:
 	if not in_combat:
-		_refresh_lead()
+		_refresh_trio()
+		return
+	for u: CombatUnit in units:
+		if is_up(u) and u.inst.current_hp > ceili(u.hp_ratio() * float(u.inst.get_max_hp())):
+			u.sync_from_instance()
+
+
+static func is_up(u: CombatUnit) -> bool:
+	return u != null and not u.is_dead()
+
+
+## How many of the trio can still fight.
+func living_count() -> int:
+	var n: int = 0
+	for u: CombatUnit in units:
+		n += 1 if is_up(u) else 0
+	return n
+
+
+## Takes control of slot `i` (the others are COMPANIONs during a fight). False when it can't. `forced`: the
+## controlled creature fainted, so the cooldown doesn't apply. The creature you leave finishes its cast.
+func set_control(i: int, forced: bool = false) -> bool:
+	if i < 0 or i >= units.size() or i == controlled:
+		return false
+	if not is_up(units[i]):
+		if units[i] != null:
+			notice.emit("%s has fainted" % units[i].inst.get_display_name())
+		return false
+	if _swap_cd > 0.0 and not forced:
+		return false
+	_swap_cd = CombatConfig.SWAP_COOLDOWN
+	cancel_orb()
+	controlled = i
+	if state == State.POSSESSED:
+		_set_modes()
+		rig.follow(avatar, CombatConfig.SWAP_BLEND)
+	unit_changed.emit(unit)
+	return true
+
+
+func _set_modes() -> void:
+	for i: int in avatars.size():
+		if avatars[i].mode == CreatureAvatar.Mode.DOWN:
+			continue
+		if state != State.POSSESSED:
+			avatars[i].mode = CreatureAvatar.Mode.FOLLOW
+		elif i == controlled:
+			avatars[i].mode = CreatureAvatar.Mode.CONTROLLED
+		else:
+			avatars[i].goal = avatars[i].global_position
+			avatars[i].mode = CreatureAvatar.Mode.COMPANION
 
 
 # --- Main loop ----------------------------------------------------------------------
@@ -136,24 +232,35 @@ func _process(delta: float) -> void:
 		return
 	WildMob.damage_mult = CombatConfig.TUTORIAL_MOB_DAMAGE if GameManager.is_tutorial_active() else 1.0
 	_facing_notice_cd = maxf(0.0, _facing_notice_cd - delta)
+	_swap_cd = maxf(0.0, _swap_cd - delta)
 	if target != null and not target.is_hostile_target():
 		set_target(null)
 	if unit == null:
 		return
-	var completed: int = unit.tick(delta, in_combat)
+	for u: CombatUnit in units:
+		if is_up(u):
+			_tick_unit(u, delta)
 	if state == State.POSSESSED:
-		if unit.is_casting() and avatar.input_dir != Vector2.ZERO:
-			unit.cancel_cast()
-			notice.emit("Interrupted")
-		if completed >= 0:
-			_land_ability(unit.moves[completed])
 		_tick_orb(delta)
 		_auto_attack()
 		_check_disengage(delta)
 	if not in_combat:
 		since_combat += delta
-		if since_combat >= CombatConfig.HP_REGEN_DELAY and not unit.is_dead() and unit.hp < unit.max_hp:
-			unit.heal(unit.max_hp * CombatConfig.HP_REGEN_PER_SEC * delta)
+		if since_combat >= CombatConfig.HP_REGEN_DELAY:
+			for u: CombatUnit in units:
+				if is_up(u) and u.hp < u.max_hp:
+					u.heal(u.max_hp * CombatConfig.HP_REGEN_PER_SEC * delta)
+
+
+func _tick_unit(u: CombatUnit, delta: float) -> void:
+	if state == State.POSSESSED and u.slot == controlled and u.is_casting() and avatar.input_dir != Vector2.ZERO:
+		u.cancel_cast()
+		notice.emit("Interrupted")
+	var completed: int = u.tick(delta, in_combat)
+	if u.renewed > 0.0 and u.renew_slot >= 0:
+		_show_heal(units[u.renew_slot], u, u.renewed)
+	if completed >= 0 and state == State.POSSESSED:
+		_land_ability(u, u.moves[completed])
 
 
 func _auto_attack() -> void:
@@ -161,7 +268,7 @@ func _auto_attack() -> void:
 		return
 	if not is_facing_target():
 		return  # the swing timer waits at ready; it resumes the moment the target is faced again
-	if unit.take_swing():
+	if not unit.is_dead() and unit.take_swing():
 		avatar.play_attack()
 		_resolve_hit(CombatMath.auto_move())
 
@@ -191,7 +298,7 @@ func begin_possession() -> bool:
 	_idle_time = 0.0
 	trainer.controls_enabled = false
 	trainer.velocity = Vector3.ZERO
-	avatar.mode = CreatureAvatar.Mode.CONTROLLED
+	_set_modes()
 	rig.follow(avatar, CombatConfig.CAMERA_BLEND)
 	possession_changed.emit(true)
 	return true
@@ -204,16 +311,17 @@ func end_possession() -> void:
 	state = State.EXPLORING
 	in_combat = false
 	since_combat = 0.0
-	if unit != null:
-		unit.cancel_cast()
+	for u: CombatUnit in units:
+		if u != null:
+			u.cancel_cast()
 	cancel_orb()
 	trainer.controls_enabled = true
-	avatar.mode = CreatureAvatar.Mode.FOLLOW
+	_set_modes()
 	rig.follow(trainer, CombatConfig.CAMERA_BLEND)
 	engaged.clear()
 	GameManager.save_game()
 	possession_changed.emit(false)
-	_refresh_lead()
+	_refresh_trio()
 
 
 func _start_combat(mob: WildMob) -> void:
@@ -223,7 +331,7 @@ func _start_combat(mob: WildMob) -> void:
 		return
 	in_combat = true
 	since_combat = 0.0
-	GameManager.emit_event(&"battle_started", {"world": true, "wild_level": mob.get_instance().level})
+	GameManager.emit_event(&"battle_started", {"world": true, "wild_level": mob.get_instance().level, "allies": living_count()})
 
 
 # --- Targeting --------------------------------------------------------------------------
@@ -236,7 +344,7 @@ func set_target(mob: WildMob) -> void:
 	target = mob
 	if mob != null:
 		mob.set_targeted(true)
-	if unit != null and unit.is_casting() and mob == null:
+	if mob == null and unit != null and unit.is_casting() and unit.moves[unit.cast_index].needs_enemy():
 		unit.cancel_cast()
 	target_changed.emit(mob)
 
@@ -315,18 +423,19 @@ func use_ability(index: int) -> bool:
 		return false
 	if index < 0 or index >= unit.moves.size():
 		return false
-	if target == null or not target.is_hostile_target():
+	var move: MoveData = unit.moves[index]
+	if move.needs_enemy() and (target == null or not target.is_hostile_target()):
 		notice.emit("No target")
 		return false
 	if not begin_possession():
 		return false
-	var move: MoveData = unit.moves[index]
-	if not _in_range(target, CombatMath.ability_range(move, unit.inst)):
-		notice.emit("Out of range")
-		return false
-	if not is_facing_target():
-		_facing_notice()
-		return false
+	if move.needs_enemy():
+		if not _in_range(target, CombatMath.ability_range(move, unit.inst)):
+			notice.emit("Out of range")
+			return false
+		if not is_facing_target():
+			_facing_notice()
+			return false
 	match unit.can_use(index):
 		CombatUnit.Use.GCD, CombatUnit.Use.CASTING:
 			return false
@@ -339,9 +448,40 @@ func use_ability(index: int) -> bool:
 		CombatUnit.Use.DEAD:
 			return false
 	cancel_orb()  # using an ability cancels a throw
-	if unit.begin(index):
-		_land_ability(move)
+	start_ability(unit, index, target, smart_ally(unit, move))
 	return true
+
+
+## Starts ability `index` of `u` (the caller checked can_use and range) at `mob` or `ally`; it lands now or when its
+## cast completes.
+func start_ability(u: CombatUnit, index: int, mob: WildMob, ally: CombatUnit) -> void:
+	_cast_mob[u.slot] = mob
+	_cast_ally[u.slot] = ally
+	if u.begin(index):
+		_land_ability(u, u.moves[index])
+
+
+## Whom a friendly ability goes to: the caster for SELF, else the weakest living ally in range.
+func smart_ally(u: CombatUnit, move: MoveData) -> CombatUnit:
+	match move.target:
+		MoveData.Target.SELF:
+			return u
+		MoveData.Target.ALLY:
+			return CombatRules.weakest(allies_in_range(u, CombatMath.ability_range(move, u.inst)))
+	return null
+
+
+## Living creatures of the trio within `reach` of `u`, itself included. The list is reused by the next call.
+func allies_in_range(u: CombatUnit, reach: float) -> Array[CombatUnit]:
+	_reach.clear()
+	for other: CombatUnit in units:
+		if is_up(other) and _flat_dist(avatars[u.slot], avatars[other.slot]) <= reach:
+			_reach.append(other)
+	return _reach
+
+
+static func _flat_dist(a: Node3D, b: Node3D) -> float:
+	return Vector2(a.global_position.x - b.global_position.x, a.global_position.z - b.global_position.z).length()
 
 
 # --- Orb throw ----------------------------------------------------------------------------------
@@ -444,14 +584,13 @@ func _finish_orb() -> void:
 		orb_result.emit(mob, false)
 		return
 	var lines: Array[String] = []
-	var participants: Array[CreatureInstance] = [unit.inst]
-	var result := BattleRewards.capture(wild, participants, lines)
+	var result := BattleRewards.capture(wild, _participants(), lines)
 	engaged.erase(mob)
 	if target == mob:
 		set_target(null)
 	_release_mob(mob)
 	floating_text.emit(at, "Gotcha! %s" % wild.data.display_name, Kind.REWARD, false)
-	floating_text.emit(avatar.global_position + Vector3.UP * 1.8, "+%d XP" % result.xp, Kind.REWARD, false)
+	_show_xp(result.xp)
 	GameManager.emit_event(&"creature_caught", {"world": true, "species": wild.data.id})
 	_report_level_ups(result)
 	orb_result.emit(mob, true)
@@ -467,34 +606,81 @@ func _release_mob(mob: WildMob) -> void:
 		mob.remove()
 
 
-func _land_ability(move: MoveData) -> void:
-	if target == null or not target.is_hostile_target():
+func _land_ability(u: CombatUnit, move: MoveData) -> void:
+	var body: CreatureAvatar = avatars[u.slot]
+	if not move.needs_enemy():
+		var ally: CombatUnit = _cast_ally[u.slot]
+		if not is_up(ally) or _flat_dist(body, avatars[ally.slot]) > CombatMath.ability_range(move, u.inst) + 1.0:
+			ally = smart_ally(u, move)
+		body.play_cast()
+		_show_heal(u, ally, CombatRules.apply_friendly(u, ally, move))
 		return
-	if not _in_range(target, CombatMath.ability_range(move, unit.inst) + 1.0):
-		notice.emit("Out of range")
+	var mob: WildMob = _cast_mob[u.slot]
+	if mob == null or not mob.is_hostile_target():
 		return
-	avatar.play_attack()
-	_resolve_hit(move)
+	if _flat_dist(body, mob) > CombatMath.ability_range(move, u.inst) + 1.0:
+		if u.slot == controlled:
+			notice.emit("Out of range")
+		return
+	body.play_attack()
+	if move.kind == MoveData.Kind.TAUNT:
+		mob.pull(body)
+		_engage(mob)
+		mob.threat.taunt(u.slot, move.duration, move.threat_bonus)
+		mob.retarget()
+		floating_text.emit(mob.global_position + Vector3.UP * 1.6, "Taunted", Kind.INFO, false)
+		return
+	_resolve_hit(move, u, mob)
 
 
-func _resolve_hit(move: MoveData) -> void:
-	var mob: WildMob = target
-	var hit := CombatMath.roll(unit.inst, mob.get_instance(), move, unit.damage_scale)
+## Shows `healed` HP on `to` and gives the healer its threat on every engaged mob.
+func _show_heal(healer: CombatUnit, to: CombatUnit, healed: float) -> void:
+	if healed <= 0.0 or healer == null:
+		return
+	floating_text.emit(avatars[to.slot].global_position + Vector3.UP * 1.5, "+%d" % ceili(healed / CombatConfig.HP_SCALE), Kind.HEAL, false)
+	if is_up(healer):
+		for mob: WildMob in engaged:
+			mob.threat.add(healer.slot, CombatRules.heal_threat(healer, healed, engaged.size()))
+
+
+## One hit of `u` (the controlled creature by default) on `mob` (the current target by default).
+func _resolve_hit(move: MoveData, u: CombatUnit = null, mob: WildMob = null) -> void:
+	if u == null:
+		u = unit
+	if mob == null:
+		mob = target
+	var body: CreatureAvatar = avatars[u.slot]
+	var hit := CombatRules.roll_damage(u, mob.unit, move)
 	var at: Vector3 = mob.global_position + Vector3.UP * 1.6
 	if not hit.hit:
 		floating_text.emit(at, "Miss", Kind.MISS, false)
 		_start_combat(mob)
-		mob.pull(avatar)
+		mob.pull(body)
 		return
-	if not mob.take_hit(hit.amount, avatar):
+	if not mob.take_hit(hit.amount, body):
 		floating_text.emit(at, "Evade", Kind.MISS, false)
 		return
+	if mob.is_alive():
+		mob.threat.add(u.slot, CombatRules.damage_threat(u, hit.amount, move))
 	floating_text.emit(at, str(ceili(hit.amount / CombatConfig.HP_SCALE)), Kind.DAMAGE_OUT, hit.crit)
+	_engage(mob)
+	if not mob.is_alive():
+		_on_mob_killed(mob)
+
+
+func _engage(mob: WildMob) -> void:
 	_start_combat(mob)
 	if not engaged.has(mob) and mob.is_alive():
 		engaged.append(mob)
-	if not mob.is_alive():
-		_on_mob_killed(mob)
+
+
+## Everyone of the trio still standing: they get the XP.
+func _participants() -> Array[CreatureInstance]:
+	var out: Array[CreatureInstance] = []
+	for u: CombatUnit in units:
+		if is_up(u):
+			out.append(u.inst)
+	return out
 
 
 func _on_mob_killed(mob: WildMob) -> void:
@@ -502,36 +688,65 @@ func _on_mob_killed(mob: WildMob) -> void:
 	if target == mob:
 		set_target(null)
 	var lines: Array[String] = []
-	var participants: Array[CreatureInstance] = [unit.inst]
-	var result := BattleRewards.win(mob.get_instance(), participants, lines)
+	var result := BattleRewards.win(mob.get_instance(), _participants(), lines)
 	var at: Vector3 = mob.global_position + Vector3.UP * 2.0
 	floating_text.emit(at, "+%d tokens" % result.tokens, Kind.REWARD, false)
-	floating_text.emit(avatar.global_position + Vector3.UP * 1.8, "+%d XP" % result.xp, Kind.REWARD, false)
+	_show_xp(result.xp)
 	GameManager.emit_event(&"battle_won", {"world": true})
 	_report_level_ups(result)
 	GameManager.save_game()
 
 
+func _show_xp(xp: int) -> void:
+	for u: CombatUnit in units:
+		if is_up(u):
+			floating_text.emit(avatars[u.slot].global_position + Vector3.UP * 1.8, "+%d XP" % xp, Kind.REWARD, false)
+
+
 func _report_level_ups(result: BattleRewards.Result) -> void:
+	if result.level_ups.is_empty():
+		return
 	for up: Dictionary in result.level_ups:
-		unit.refresh_max_hp()
 		GameManager.emit_event(&"level_up", up)
 		notice.emit("%s grew to Lv %d!" % [up["name"], up["new_level"]])
-	if not result.level_ups.is_empty():
-		for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
-			(node as WildMob).refresh_nameplate()
-		unit_changed.emit(unit)
+	for u: CombatUnit in units:
+		if not is_up(u):
+			continue
+		u.refresh_max_hp()
+		for move: MoveData in u.refresh_abilities():
+			notice.emit("%s learned %s!" % [u.inst.get_display_name(), move.display_name])
+	for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
+		(node as WildMob).refresh_nameplate()
+	unit_changed.emit(unit)
 
 
 # --- Mob events -------------------------------------------------------------------------------
 
 func _on_mob_aggroed(mob: WildMob) -> void:
-	if mob.target != avatar:
+	if mob.target_slot() < 0:
 		return
 	if not engaged.has(mob):
 		engaged.append(mob)
 	if state == State.EXPLORING:
 		begin_possession()
+	_pull_friends(mob)
+
+
+## Social aggro: idle mobs near `mob` join, up to one mob per living creature of the trio. One hop: the mobs it
+## brings bring nobody. Off during the tutorial.
+func _pull_friends(mob: WildMob) -> void:
+	if _social or not WildMob.aggro_enabled or GameManager.is_tutorial_active():
+		return
+	_social = true
+	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
+		if engaged.size() >= living_count():
+			break
+		var friend := node as WildMob
+		if friend == null or friend == mob or friend.is_engaged() or not friend.is_hostile_target():
+			continue
+		if _flat_dist(friend, mob) <= CombatConfig.SOCIAL_AGGRO_RADIUS and not CombatConfig.is_safe(friend.global_position):
+			friend.pull(mob.target)
+	_social = false
 
 
 func _on_mob_left(mob: WildMob) -> void:
@@ -539,52 +754,57 @@ func _on_mob_left(mob: WildMob) -> void:
 
 
 func _on_mob_strike(mob: WildMob, move: MoveData) -> void:
-	if unit == null or unit.is_dead() or mob.target != avatar:
+	var slot: int = mob.target_slot()
+	if slot < 0 or not is_up(units[slot]):
 		return
 	if state == State.EXPLORING and not begin_possession():
 		mob.force_evade()
 		return
-	_start_combat(mob)
-	if not engaged.has(mob):
-		engaged.append(mob)
+	_engage(mob)
 	if target == null:
 		set_target(mob)
-	var hit := CombatMath.roll(mob.get_instance(), unit.inst, move, mob.unit.damage_scale * WildMob.damage_mult)
-	var at: Vector3 = avatar.global_position + Vector3.UP * 1.5
+	var victim: CombatUnit = units[slot]
+	var hit := CombatRules.roll_damage(mob.unit, victim, move, WildMob.damage_mult)
+	var at: Vector3 = avatars[slot].global_position + Vector3.UP * 1.5
 	if not hit.hit:
 		floating_text.emit(at, "Miss", Kind.MISS, false)
 		return
-	unit.take_damage(hit.amount)
+	victim.take_damage(hit.amount)
 	floating_text.emit(at, str(ceili(hit.amount / CombatConfig.HP_SCALE)), Kind.DAMAGE_IN, hit.crit)
-	if unit.is_dead():
-		_on_lead_fainted()
+	if victim.is_dead():
+		_on_fainted(victim)
 
 
-## The controlled creature fainted: swap in the next living party member, or lose.
-func _on_lead_fainted() -> void:
-	GameManager.emit_event(&"creature_fainted", {"name": unit.inst.get_display_name()})
-	var next: CreatureInstance = null
-	for inst: CreatureInstance in GameManager.get_party():
-		if not inst.is_fainted():
-			next = inst
-			break
-	if next != null:
-		unit = CombatUnit.create(next, CombatConfig.PLAYER_DAMAGE_SCALE)
-		avatar.set_creature(next)
-		unit_changed.emit(unit)
-		notice.emit("Go, %s!" % next.get_display_name())
+## A creature of the trio fainted: it stays down, its mobs turn on the others, and control passes on if it was yours.
+func _on_fainted(victim: CombatUnit) -> void:
+	victim.cancel_cast()
+	avatars[victim.slot].fall()
+	GameManager.emit_event(&"creature_fainted", {"name": victim.inst.get_display_name()})
+	if living_count() == 0:
+		_defeat()
 		return
-	_defeat()
+	for mob: WildMob in engaged:
+		mob.threat.drop(victim.slot)
+		mob.retarget()
+	if victim.slot != controlled:
+		notice.emit("%s fainted!" % victim.inst.get_display_name())
+		return
+	for step: int in range(1, units.size()):
+		var i: int = (victim.slot + step) % units.size()
+		if set_control(i, true):
+			notice.emit("Go, %s!" % unit.inst.get_display_name())
+			return
 
 
 func _defeat() -> void:
 	for mob: WildMob in engaged.duplicate():
 		mob.force_evade()
 	set_target(null)
+	controlled = 0
 	end_possession()
 	GameManager.whiteout()
 	GameManager.save_game()
-	_refresh_lead()
+	_refresh_trio()
 
 
 # --- Input ------------------------------------------------------------------------------------

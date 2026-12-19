@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_mobs, _test_world_combat,
-			_test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -3508,7 +3508,7 @@ func _test_world_combat() -> void:
 		"with every engaged mob dead, control returns to the trainer")
 	_check(GameManager._input_locks == 0, "lock count still 0 after combat")
 
-	# Party swap: the lead faints, the next living member takes over.
+	# The lead faints: it stays down and control passes to the next living creature of the trio.
 	GameManager.add_creature(CreatureDB.get_creature(&"leafkit"), 5)
 	await _frames(1)
 	var lead: CreatureInstance = GameManager.get_party()[0]
@@ -3519,8 +3519,10 @@ func _test_world_combat() -> void:
 	b.pull(avatar)
 	wc.unit.hp = 0.5
 	wc._on_mob_strike(b, CombatMath.auto_move())
-	_check(lead.is_fainted() and events.has(&"creature_fainted") and wc.unit.inst == reserve and avatar.creature == reserve
-		and wc.state == WorldCombat.State.POSSESSED, "a fainted lead swaps to the next living party member")
+	_check(lead.is_fainted() and events.has(&"creature_fainted") and wc.unit.inst == reserve and wc.avatar == wc.avatars[1]
+		and avatar.mode == CreatureAvatar.Mode.DOWN and not avatar.is_in_group(&"mob_target") and b.target == wc.avatars[1]
+		and rig.get_follow_target() == wc.avatars[1] and wc.state == WorldCombat.State.POSSESSED,
+		"a fainted lead stays down; control, camera and its mob move to the next living creature")
 
 	# Defeat: none left -> whiteout (tokens never below 0), team healed, trainer respawned, mobs evade.
 	GameManager.save_data.tokens = 5
@@ -3923,6 +3925,180 @@ func _test_world_combat() -> void:
 
 
 # --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+## The active trio in the world: bodies, control, threat, social aggro, rewards, defeat.
+func _test_party_combat() -> void:
+	WorldCombat.enabled = true
+	_fresh_game(100)
+	for id: StringName in [&"pebblepup", &"leafkit", &"sparkmouse", &"splashling"]:
+		GameManager.add_creature(CreatureDB.get_creature(id), 5)
+	GameManager.swap_roster(0, 1)  # Pebblepup, Emberpup, Leafkit, then reserves
+	GameManager.swap_roster(1, 2)  # Pebblepup, Leafkit, Emberpup, Sparkmouse, Splashling
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var player := main.get_node("Player") as PlayerController
+	var rig := player.get_node("CameraRig") as CameraRig
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var notices: Array[String] = []
+	wc.notice.connect(func(t: String) -> void: notices.append(t))
+	await _frames(3)
+	var ids: Array = wc.units.map(func(u: CombatUnit) -> StringName: return u.inst.data.id)
+	_check(ids == [&"pebblepup", &"leafkit", &"emberpup"] and wc.avatars.all(func(v: CreatureAvatar) -> bool: return v.visible and v.is_in_group(&"mob_target"))
+		and not player.is_in_group(&"mob_target"), "the first three party members walk in the world; mobs can target them, not the trainer")
+	var kept: CombatUnit = wc.units[2]
+	kept.focus = 40.0
+	GameManager.swap_roster(0, 2)
+	_check(wc.units[0] == kept and wc.units[0].focus >= 40.0 and wc.units[0].slot == 0 and wc.avatars[0].creature.data.id == &"emberpup",
+		"reordering the party moves a creature's slot and keeps its state")
+	GameManager.swap_roster(0, 2)
+
+	# A staged fight: no spawns, no aggro by distance.
+	spawner.set_physics_process(false)
+	WildMob.aggro_enabled = false
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+	var spread: float = INF
+	for i: int in 3:
+		spread = minf(spread, WorldCombat._flat_dist(wc.avatars[i], wc.avatars[(i + 1) % 3]))
+	_check(spread > 1.0, "the trio snaps beside the trainer without stacking (%.1f m apart)" % spread)
+	var mob := _place_mob(spawner, 0, &"leafkit", 5, Vector3(45.0, 0.5, -4.0))
+	wc.set_target(mob)
+	wc.begin_possession()
+	mob.pull(wc.avatars[2])
+	wc._start_combat(mob)
+	mob.set_physics_process(false)  # only the checks below move its threat
+	_check(wc.avatars[0].mode == CreatureAvatar.Mode.CONTROLLED and wc.avatars[1].mode == CreatureAvatar.Mode.COMPANION
+		and wc.avatars[2].mode == CreatureAvatar.Mode.COMPANION and mob.target == wc.avatars[2], "in a fight you control one; the others are companions")
+
+	# Threat decides whom the mob attacks; Taunt forces it.
+	mob.threat.add(1, CombatConfig.AGGRO_THREAT * 1.05)
+	mob.retarget()
+	var stays: bool = mob.target == wc.avatars[2]
+	mob.threat.add(1, CombatConfig.AGGRO_THREAT * 0.1)
+	mob.retarget()
+	_check(stays and mob.target == wc.avatars[1], "a mob changes target only past 110% threat")
+	wc.avatars[0].global_position = mob.global_position + Vector3(0.0, 0.0, 2.0)
+	wc.avatars[0].face_towards(mob.global_position)
+	_check(wc.use_ability(1) and mob.target == wc.avatars[0] and mob.threat.forced == 0, "Taunt turns the mob on the tank")
+	var hp1: float = wc.units[1].hp
+	var hp0: float = wc.units[0].hp
+	for i: int in 5:
+		wc._on_mob_strike(mob, CombatMath.auto_move())
+	_check(wc.units[0].hp < hp0 and wc.units[1].hp == hp1, "a mob's hits land on the creature it targets")
+
+	# Healing: needs no enemy or facing, picks the weakest ally, makes threat.
+	wc.units[0].hp = wc.units[0].max_hp * 0.5
+	wc._swap_cd = 0.0
+	_check(wc.set_control(1) and wc.unit.inst.data.id == &"leafkit" and rig.get_follow_target() == wc.avatars[1]
+		and wc.avatars[0].mode == CreatureAvatar.Mode.COMPANION and wc.target == mob, "swapping control moves the camera and keeps the target")
+	_check(not wc.set_control(2), "control can't be swapped again for 1 s")
+	wc._process(CombatConfig.SWAP_COOLDOWN + 0.05)
+	wc.avatars[1].face_towards(wc.avatars[1].global_position + Vector3(0.0, 0.0, 9.0))
+	var threat1: float = mob.threat.values[1]
+	hp0 = wc.units[0].hp
+	wc.unit.gcd_left = 0.0
+	var casting: bool = wc.use_ability(1) and wc.unit.is_casting()
+	wc._tick_unit(wc.unit, 1.6)
+	_check(casting and wc.units[0].hp > hp0 and mob.threat.values[1] > threat1, "Heal: 1.5 s cast, goes to the weakest ally without facing anything, makes threat")
+
+	# Rewards: tokens once per kill, full XP to everyone standing.
+	var kill := func(who: Array[int]) -> Array:
+		var prey := _place_mob(spawner, 1, &"leafkit", 5, Vector3(45.0, 0.5, -6.0))
+		prey.set_physics_process(false)
+		for i: int in 3:
+			wc.units[i].hp = wc.units[i].max_hp * 0.9 if who.has(i) else 0.0
+		var tokens: int = GameManager.get_tokens()
+		var xp: Array = wc.units.map(func(u: CombatUnit) -> int: return u.inst.xp + u.inst.level * 100000)
+		prey.unit.hp = 0.0
+		prey.state = WildMob.State.DEAD
+		seed(99)
+		wc._on_mob_killed(prey)
+		spawner.release(prey)
+		return [GameManager.get_tokens() - tokens, wc.units.map(func(u: CombatUnit) -> int: return u.inst.xp + u.inst.level * 100000 - int(xp[u.slot]))]
+	wc.controlled = 0
+	var solo: Array = kill.call([0] as Array[int])
+	var trio: Array = kill.call([0, 1, 2] as Array[int])
+	_check(int(solo[0]) > 0 and solo[0] == trio[0], "a trio kill pays the same tokens as a solo kill (%d)" % int(trio[0]))
+	_check(solo[1][0] > 0 and solo[1][1] == 0 and solo[1][2] == 0 and trio[1][0] == solo[1][0] and trio[1][1] == solo[1][0] and trio[1][2] == solo[1][0],
+		"each standing creature gets the full XP, a fainted one none (%s, %s)" % [str(solo[1]), str(trio[1])])
+
+	# Social aggro: up to one mob per living creature, one hop, off in the tutorial.
+	var pack := func() -> int:
+		for m: WildMob in spawner.mobs:
+			spawner.release(m)
+		wc.engaged.clear()
+		var first: WildMob = null
+		for i: int in 5:
+			var m := _place_mob(spawner, i, &"leafkit", 5, Vector3(45.0 + 1.5 * i, 0.5, -8.0))
+			m.set_physics_process(false)
+			first = m if i == 0 else first
+		WildMob.aggro_enabled = true
+		first.pull(wc.avatars[0])
+		WildMob.aggro_enabled = false
+		return wc.engaged.size()
+	var three: int = pack.call()
+	wc.units[1].hp = 0.0
+	wc.units[2].hp = 0.0
+	var alone: int = pack.call()
+	GameManager.set_tutorial_step(4)
+	wc.units[1].hp = wc.units[1].max_hp
+	wc.units[2].hp = wc.units[2].max_hp
+	var taught: int = pack.call()
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	_check(three == 3 and alone == 1 and taught == 1, "social aggro: 3 mobs for a trio, 1 for a lone creature, none extra in the tutorial (%d, %d, %d)" % [three, alone, taught])
+
+	# Fainting one by one: control passes on, reserves don't step in, defeat only when all three are down.
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	mob = _place_mob(spawner, 0, &"leafkit", 5, Vector3(45.0, 0.5, -4.0))
+	mob.set_physics_process(false)
+	mob.pull(wc.avatars[0])
+	var faint := func(slot: int) -> void:
+		mob.target = wc.avatars[slot]
+		for i: int in 30:
+			if not WorldCombat.is_up(wc.units[slot]):
+				break
+			wc.units[slot].hp = 0.5
+			wc._on_mob_strike(mob, CombatMath.auto_move())
+	faint.call(1)
+	var one_down: bool = wc.controlled == 0 and wc.living_count() == 2 and wc.state == WorldCombat.State.POSSESSED
+	faint.call(0)
+	var two_down: bool = wc.controlled == 2 and wc.living_count() == 1 and wc.state == WorldCombat.State.POSSESSED \
+		and wc.avatars[2].mode == CreatureAvatar.Mode.CONTROLLED and mob.target == wc.avatars[2]
+	_check(one_down and two_down and wc.units[0].inst.data.id == &"pebblepup", "fainted creatures stay down; control and mobs move to whoever stands")
+	mob.force_evade()
+	wc.end_possession()
+	ids = wc.units.map(func(u: CombatUnit) -> StringName: return u.inst.data.id)
+	_check(ids == [&"emberpup", &"sparkmouse", &"splashling"] and wc.controlled == 0 and wc.avatars[0].is_in_group(&"mob_target"),
+		"after the fight the next living party members fill the trio %s" % str(ids))
+	GameManager.heal_all()
+	await _frames(1)
+	mob = _place_mob(spawner, 1, &"leafkit", 5, Vector3(45.0, 0.5, -4.0))
+	mob.set_physics_process(false)
+	mob.pull(wc.avatars[0])
+	GameManager.save_data.tokens = 500
+	for slot: int in 3:
+		faint.call(slot)
+	_check(GameManager.get_tokens() == 500 - Economy.WHITEOUT_PENALTY and wc.state == WorldCombat.State.EXPLORING and wc.living_count() == 3
+		and wc.units[0].inst.data.id == &"pebblepup", "all three down is a defeat, even with healthy reserves; everyone is healed")
+
+	GameManager.add_item(&"potion", 1)
+	wc.in_combat = true
+	wc.units[0].hp = wc.units[0].max_hp * 0.3
+	wc.units[0]._write_back()
+	var low: float = wc.units[0].hp
+	GameManager.apply_item(&"potion", wc.units[0].inst)
+	_check(wc.units[0].hp > low, "a potion used from the party screen mid-fight reaches the fighting creature")
+	wc.in_combat = false
+	_check(GameManager._input_locks == 0, "no input lock left after party combat")
+	WildMob.aggro_enabled = true
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+
 
 func _test_world_tutorial() -> void:
 	Onboarding.enabled = true
