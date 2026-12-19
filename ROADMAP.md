@@ -84,7 +84,7 @@ Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
 - [x] Light separation between fighting mobs, so a pack spreads around its target
 - [x] Playtest in Safari on the laptop (2026-12-18): no stutter, collisions fine, but the ground was invisible:
   Terrain3D's shader exceeded the 16 KB uniform block of Apple GPUs. Fixed in the bake (region map packed)
-- [ ] Ground confirmed visible in Safari
+- [x] Ground confirmed visible in Safari (2026-12-19, local web build on the Mac): the packed region map fixed it
 
 Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
@@ -97,7 +97,8 @@ Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Nameplates (2e): in a crowd only the target and hurt mobs keep their names; fighting mobs show just a bar
 - [x] Measured: 50 fps in Chromium and Firefox (monitor limit), 230+ on desktop. Worst first-fight frame 27-40 ms in
   Chromium (5 runs) and 28-31 ms in Firefox (4 of 5 runs, one had 80 ms). World load in Chromium 17.0 -> 18.2 s
-- [ ] Playtest
+- [x] Playtest in Safari (2026-12-19): ground, textures, colours and groves look good; the first fight is smooth;
+  in a pack only the target's name shows, and a name stays once its mob is hurt or the pack thins out (as designed)
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
@@ -120,6 +121,10 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 -
 
 ## Ideas backlog
+- Hide mob names beyond about 60 m (far-away names still overlap on the horizon; not decided)
+- Shorter first world load: Chromium takes about 18 s, nearly all shader compiling (each material option
+  combination adds a program)
+- Mobs roam the whole area (a later slice; needs its own plan)
 - Village music loop (the slot exists: `assets/audio/music/village.ogg`; Settings then shows a Music slider)
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
