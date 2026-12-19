@@ -92,7 +92,10 @@ func set_creature(inst: CreatureInstance) -> void:
 func snap_to_trainer() -> void:
 	if trainer == null:
 		return
-	global_position = trainer.global_position + Vector3(1.2, 0.0, CombatConfig.FOLLOW_DISTANCE * 0.6)
+	var from: Vector3 = trainer.global_position
+	var at: Vector3 = from + Vector3(1.2, 0.0, CombatConfig.FOLLOW_DISTANCE * 0.6)
+	at.y += WorldTerrain.height_at(at.x, at.z) - WorldTerrain.height_at(from.x, from.z)  # 0 on flat ground
+	global_position = at
 	velocity = Vector3.ZERO
 
 

@@ -6,9 +6,12 @@ The result is a normal .tscn: open it in Godot and edit freely, or keep regenera
 Art direction: golden-hour light, saturated painterly palette, timber-and-stone buildings with
 steep roofs, torches, banners, a windmill and misty mountains (classic-MMO fantasy mood).
 """
+import array
+import json
 import math
 import os
 import random
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -34,6 +37,35 @@ WATER = (0.25, 0.55, 0.85)
 
 def f(v):
     return "%g" % v
+
+
+class Ground:
+    """Terrain height at any x/z, from the files tools/generate_heightmap.py writes (as WorldTerrain.height_at)."""
+    def __init__(self):
+        folder = os.path.join(ROOT, "assets", "terrain", "hills")
+        with open(os.path.join(folder, "terrain.json")) as fh:
+            meta = json.load(fh)
+        self.size, self.lo = meta["size"], meta["min_height"]
+        self.span = meta["max_height"] - self.lo
+        self.raw = array.array("H")
+        with open(os.path.join(folder, "heightmap.r16"), "rb") as fh:
+            self.raw.frombytes(fh.read())
+        if sys.byteorder == "big":
+            self.raw.byteswap()
+
+    def __call__(self, x, z):
+        gx, gz = x + self.size // 2, z + self.size // 2
+        x0, z0 = math.floor(gx), math.floor(gz)
+        u, v = gx - x0, gz - z0
+
+        def at(i, j):
+            return self.raw[j * self.size + i] / 65535 * self.span + self.lo
+        near = at(x0, z0) + u * (at(x0 + 1, z0) - at(x0, z0))
+        far = at(x0, z0 + 1) + u * (at(x0 + 1, z0 + 1) - at(x0, z0 + 1))
+        return round(near + v * (far - near), 3)
+
+
+ground = Ground()
 
 
 def vec3(x, y, z):
@@ -67,16 +99,16 @@ def xform_rz(x, y, z, roll_deg):
 
 
 # --- wild areas (east of the town gate at x = 24) ----------------------------
-# Each area: its WildZoneData, x range, grass tint, ground tint and grass patches (name, pos, size).
+# Each area: its WildZoneData, x range, grass tint and grass patches (name, pos, size).
 ZONES = [
     {"id": "goldmeadow_grass", "name": "Goldmeadow Grass", "levels": "Lv 3-7", "x": (26, 58),
-     "tuft": (0.66, 0.62, 0.22), "patch": (0.44, 0.42, 0.16), "ground": None,
+     "tuft": (0.66, 0.62, 0.22), "patch": (0.44, 0.42, 0.16),
      "patches": [("TallGrassNorth", (45, 0, -13), (16, 3, 14)), ("TallGrassSouth", (45, 0, 13), (16, 3, 14))]},
     {"id": "whisperwood", "name": "Whisperwood", "levels": "Lv 8-14", "x": (58, 88),
-     "tuft": (0.14, 0.44, 0.36), "patch": (0.09, 0.28, 0.23), "ground": (0.2, 0.34, 0.18),
+     "tuft": (0.14, 0.44, 0.36), "patch": (0.09, 0.28, 0.23),
      "patches": [("WhisperwoodNorth", (73, 0, -13), (16, 3, 14)), ("WhisperwoodSouth", (73, 0, 13), (16, 3, 14))]},
     {"id": "thornreach", "name": "Thornreach", "levels": "Lv 12-20", "x": (88, 120),
-     "tuft": (0.6, 0.38, 0.2), "patch": (0.38, 0.26, 0.17), "ground": (0.4, 0.37, 0.3),
+     "tuft": (0.6, 0.38, 0.2), "patch": (0.38, 0.26, 0.17),
      "patches": [("TallGrassFar", (104, 0, 0), (22, 3, 24))]},
 ]
 DEAD_WOOD = (0.26, 0.22, 0.2)
@@ -266,7 +298,7 @@ def fence(s, prefix, parent, x0, x1, z, step=2.0):
 
 
 def rock(s, name, parent, x, z, r):
-    s.node(name, "StaticBody3D", parent, {"transform": xform(x, r * 0.35, z)})
+    s.node(name, "StaticBody3D", parent, {"transform": xform(x, ground(x, z) + r * 0.35, z)})
     path = join(parent, name)
     mesh = s.sub("SphereMesh", {"radius": f(r), "height": f(r * 1.4), "radial_segments": "5", "rings": "3"})
     s._mesh_node("Mesh", path, (0, 0, 0), mesh, STONE)
@@ -287,7 +319,7 @@ def solid_prop(s, name, parent, x, z, yaw, asset_id, size, col):
 
 def decor(s, name, parent, x, z, asset_id, yaw=0.0, scale=1.0):
     """Purely decorative model (no collider, no placeholder): absent file = nothing drawn."""
-    s.model_slot(parent, asset_id, (), (x, 0, z), yaw, scale, name=name)
+    s.model_slot(parent, asset_id, (), (x, ground(x, z), z), yaw, scale, name=name)
 
 
 def village_dressing(s):
@@ -374,25 +406,25 @@ def fountain(s, parent, x, z):
     s.omni("Glow", p, (0, 3.2, 0), (0.5, 0.8, 1.0), 0.8, 7.0)
 
 
-def mountains(s, rng):
+def mountains(s):
+    """Two staggered rows of peaks outside the world's edge, hiding it."""
+    rng = random.Random(23)
     s.group("Backdrop", ".")
     spots = []
-    for x in range(-60, 150, 24):
-        spots.append((x + rng.uniform(-6, 6), rng.uniform(-92, -64)))
-        spots.append((x + rng.uniform(-6, 6), rng.uniform(64, 92)))
-    for z in range(-60, 60, 24):
-        spots.append((rng.uniform(-100, -78), z + rng.uniform(-6, 6)))
-        spots.append((rng.uniform(150, 175), z + rng.uniform(-6, 6)))
-    for i, (x, z) in enumerate(spots):
-        r = rng.uniform(16, 28)
-        h = rng.uniform(26, 52)
-        s.cyl("Peak%d" % i, "Backdrop", (x, h / 2 - 1, z), 0.0, r, h, MOUNTAIN, 5)
-        s.cyl("Snow%d" % i, "Backdrop", (x, 0.825 * h - 1, z), 0.0, r * 0.37, h * 0.35, SNOW, 5)
+    for row, (dist, step) in enumerate([(590, 95), (730, 130)]):
+        for k in range(-dist, dist + 1, step):
+            for x, z in ((k, -dist), (k, dist), (-dist, k), (dist, k)):
+                spots.append((row, x + rng.uniform(-25, 25), z + rng.uniform(-25, 25)))
+    for i, (row, x, z) in enumerate(spots):
+        r = rng.uniform(70, 105) * (1 + 0.3 * row)
+        h = rng.uniform(80, 140) * (1 + 0.5 * row)
+        s.cyl("Peak%d" % i, "Backdrop", (x, h / 2 - 20, z), 0.0, r, h, MOUNTAIN, 5)
+        s.cyl("Snow%d" % i, "Backdrop", (x, 0.825 * h - 20, z), 0.0, r * 0.37, h * 0.35, SNOW, 5)
 
 
 def zone_sign(s, name, parent, x, z, title, levels):
     """Wooden post with a board and a camera-facing label: area name and wild level range."""
-    s.node(name, "Node3D", parent, {"transform": xform_rys(x, 0, z, 90)})  # board faces travellers from town
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, ground(x, z), z, 90)})  # board faces travellers from town
     path = join(parent, name)
     s.cyl("Post", path, (0, 1.1, 0), 0.09, 0.11, 2.2, SIGN_WOOD, 6)
     s.box("Board", path, (0, 2.0, 0), (1.9, 0.75, 0.1), SIGN_WOOD)
@@ -402,7 +434,7 @@ def zone_sign(s, name, parent, x, z, title, levels):
 
 def dead_tree(s, name, parent, x, z, yaw, sc):
     """Leafless primitive tree for Thornreach: trunk plus two angled branches (no model, no collider)."""
-    s.node(name, "Node3D", parent, {"transform": xform_rys(x, 0, z, yaw, sc)})
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, ground(x, z), z, yaw, sc)})
     path = join(parent, name)
     s.cyl("Trunk", path, (0, 1.3, 0), 0.12, 0.24, 2.6, DEAD_WOOD, 6)
     for i, (roll, h, side) in enumerate([(-38, 2.0, 1), (44, 2.4, -1)]):
@@ -438,7 +470,7 @@ def wild_areas(s, rng, r_grass, r_tree):
 
     def tree(x, z, sc):
         i = counter["tree"]
-        s.node("WildTree%d" % i, None, "WildZone", {"transform": xform_s(x, 0, z, sc)}, instance=r_tree)
+        s.node("WildTree%d" % i, None, "WildZone", {"transform": xform_s(x, ground(x, z), z, sc)}, instance=r_tree)
         tree_variant(s, "WildZone/WildTree%d" % i, i)
         counter["tree"] += 1
 
@@ -460,11 +492,9 @@ def wild_areas(s, rng, r_grass, r_tree):
         zid = zone["id"]
         r_zone = s.ext_resource("Resource", "res://resources/zones/%s.tres" % zid)
         lo, hi = zone["x"]
-        if zone["ground"]:
-            s.box("Ground_%s" % zid, "Terrain", ((lo + hi) / 2, 0.005, 0), (hi - lo, 0.01, 70), zone["ground"])
         for name, pos, size in zone["patches"]:
             s.node(name, None, "WildZone", {
-                "transform": xform(*pos), "zone_data": 'ExtResource("%s")' % r_zone, "zone_size": vec3(*size),
+                "transform": xform(pos[0], ground(pos[0], pos[2]), pos[2]), "zone_data": 'ExtResource("%s")' % r_zone, "zone_size": vec3(*size),
                 "tuft_color": color(zone["tuft"]), "patch_color": color(zone["patch"]),
             }, instance=r_grass)
         zone_sign(s, "Sign_%s" % zid, "WildZone", lo + 2.5, -3.3, zone["name"], zone["levels"])
@@ -529,7 +559,7 @@ def build():
         "tonemap_mode": "2",
         "fog_enabled": "true",
         "fog_light_color": color((0.92, 0.80, 0.62)),
-        "fog_density": "0.006",
+        "fog_density": "0.0012",
     })
 
     s.node("Main", "Node3D", None, {"script": 'ExtResource("%s")' % r_main})
@@ -545,19 +575,21 @@ def build():
 
     # Terrain -------------------------------------------------------------
     s.group("Terrain")
-    s.solid_box("Ground", "Terrain", (35, -0.5, 0), (170, 1, 70), GRASS)
-    s.box("FarGround", "Terrain", (35, -0.6, 0), (700, 0.1, 700), GRASS_FAR)
+    s.node("WorldTerrain", "Node3D", "Terrain", {
+        "script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/terrain3d_backend.gd")})
+    # Below every valley: fills the gap between the world's edge and the mountains.
+    s.box("FarGround", "Terrain", (0, -19, 0), (2600, 0.1, 2600), GRASS_FAR)
     s.box("TownPlaza", "Terrain", (0, 0.03, 4), (40, 0.06, 32), COBBLE)
-    s.box("WildPath", "Terrain", (63, 0.02, 0), (98, 0.04, 4), DIRT)
     s.node("WorldBounds", "StaticBody3D", "Terrain")
-    for i, (pos, size) in enumerate([
-        ((-51, 5, 0), (2, 10, 72)), ((121, 5, 0), (2, 10, 72)),
-        ((35, 5, -36), (174, 10, 2)), ((35, 5, 36), (174, 10, 2)),
-    ]):
+    bounds = [((-508, 20, 0), (2, 120, 1024)), ((507, 20, 0), (2, 120, 1024)),
+              ((0, 20, -508), (1024, 120, 2)), ((0, 20, 507), (1024, 120, 2))]
+    for i, (pos, size) in enumerate(bounds):
         shape = s.sub("BoxShape3D", {"size": vec3(*size)})
         s.node("Wall%d" % i, "CollisionShape3D", "Terrain/WorldBounds", {
             "transform": xform(*pos), "shape": 'SubResource("%s")' % shape})
-    mountains(s, rng)
+    mountains(s)
+    for _ in range(112):  # draws the old backdrop used: keeps every tree and rock where it was
+        rng.random()
 
     # Town ------------------------------------------------------------------
     s.group("Town")
@@ -658,7 +690,10 @@ def build():
     s.group("TeleportPoints")
     for name, pos in [("Town", (0, 0.5, 10)), ("Goldmeadow", (40, 0.5, 0)),
                       ("Whisperwood", (68, 0.5, 0)), ("Thornreach", (96, 0.5, 0))]:
-        s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(*pos)})
+        s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(pos[0], pos[1] + ground(pos[0], pos[2]), pos[2])})
+
+    s.node("Scatter", "Node3D", ".",
+           {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/world_scatter.gd")})
 
     # Player + UI -------------------------------------------------------------
     s.node("Player", None, ".", {"transform": xform(0, 1, 10)}, instance=r_player)

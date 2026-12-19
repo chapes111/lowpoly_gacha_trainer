@@ -401,6 +401,8 @@ func _force_mob(zone_id: StringName, player: Node3D) -> CreatureInstance:
 	var rig := player.get_node_or_null(^"CameraRig") as CameraRig
 	var yaw: float = rig.yaw if rig != null else 0.0
 	var pos: Vector3 = player.global_position + Vector3.FORWARD.rotated(Vector3.UP, yaw) * 6.0
+	if WorldTerrain.has_terrain():
+		pos.y = WorldTerrain.height_at(pos.x, pos.z) + 0.5
 	var mob := spawner.spawn_at(pos)
 	if mob == null:
 		# Every slot is busy: recycle the farthest mob.
