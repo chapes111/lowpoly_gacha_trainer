@@ -8,8 +8,9 @@ extends RefCounted
 class Hit extends RefCounted:
 	var hit: bool = false
 	var crit: bool = false
-	## Damage in scaled HP units (CombatConfig.HP_SCALE per HP).
-	var amount: int = 0
+	## Damage in scaled HP units (CombatConfig.HP_SCALE per HP). Not rounded: at low levels rounding would eat
+	## small modifiers such as Guard.
+	var amount: float = 0.0
 	## Type effectiveness of the move against the defender.
 	var effectiveness: float = 1.0
 
@@ -78,7 +79,7 @@ static func roll(attacker: CreatureInstance, defender: CreatureInstance, move: M
 	if randf() < CombatConfig.CRIT_CHANCE:
 		out.crit = true
 		amount *= CombatConfig.CRIT_MULT
-	out.amount = maxi(1, roundi(amount))
+	out.amount = maxf(1.0, amount)
 	return out
 
 

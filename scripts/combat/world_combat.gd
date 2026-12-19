@@ -486,10 +486,10 @@ func _resolve_hit(move: MoveData) -> void:
 		_start_combat(mob)
 		mob.pull(avatar)
 		return
-	if not mob.take_hit(float(hit.amount), avatar):
+	if not mob.take_hit(hit.amount, avatar):
 		floating_text.emit(at, "Evade", Kind.MISS, false)
 		return
-	floating_text.emit(at, str(ceili(float(hit.amount) / CombatConfig.HP_SCALE)), Kind.DAMAGE_OUT, hit.crit)
+	floating_text.emit(at, str(ceili(hit.amount / CombatConfig.HP_SCALE)), Kind.DAMAGE_OUT, hit.crit)
 	_start_combat(mob)
 	if not engaged.has(mob) and mob.is_alive():
 		engaged.append(mob)
@@ -554,8 +554,8 @@ func _on_mob_strike(mob: WildMob, move: MoveData) -> void:
 	if not hit.hit:
 		floating_text.emit(at, "Miss", Kind.MISS, false)
 		return
-	unit.take_damage(float(hit.amount))
-	floating_text.emit(at, str(ceili(float(hit.amount) / CombatConfig.HP_SCALE)), Kind.DAMAGE_IN, hit.crit)
+	unit.take_damage(hit.amount)
+	floating_text.emit(at, str(ceili(hit.amount / CombatConfig.HP_SCALE)), Kind.DAMAGE_IN, hit.crit)
 	if unit.is_dead():
 		_on_lead_fainted()
 

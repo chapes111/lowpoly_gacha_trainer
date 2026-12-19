@@ -48,11 +48,11 @@ ABILITIES = [
     ("burst", "Burst", "buff_damage", "self", 0.3, 8.0, 0.0, 0.0, 30.0, 15.0, -1.0),
 ]
 
-# id, name, letter, hp, defense, damage, heal, threat, range
+# id, name, letter, hp, defense, ability damage, basic attack damage, heal, threat, range
 ROLES = [
-    ("tank", "Tank", "T", 1.3, 1.25, 0.55, 1.0, 4.0, 3.5),
-    ("healer", "Healer", "H", 1.0, 1.0, 0.35, 1.0, 1.0, 18.0),
-    ("damage", "Damage", "D", 1.0, 1.0, 1.0, 1.0, 1.0, 3.5),
+    ("tank", "Tank", "T", 1.3, 1.25, 0.55, 0.55, 1.0, 4.0, 3.5),
+    ("healer", "Healer", "H", 1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 18.0),
+    ("damage", "Damage", "D", 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 3.5),
 ]
 
 # id: (role, kit in unlock order (Lv 1, 1, 3, 6, 10, 15), own reach or None for the role's)
@@ -139,7 +139,7 @@ def main():
         ) % (aid, name, KIND[kind], TARGET[target], mag, dur, threat, cd, focus, cast, reach)
         write(os.path.join(ROOT, "resources", "moves", aid + ".tres"), text)
 
-    for rid, name, letter, hp, df, dmg, heal, threat, reach in ROLES:
+    for rid, name, letter, hp, df, dmg, auto, heal, threat, reach in ROLES:
         text = (
             '[gd_resource type="Resource" script_class="RoleData" load_steps=2 format=3]\n\n'
             '[ext_resource type="Script" path="res://resources/role_data.gd" id="1_role"]\n\n'
@@ -151,10 +151,11 @@ def main():
             "hp_mult = %g\n"
             "defense_mult = %g\n"
             "damage_mult = %g\n"
+            "auto_damage_mult = %g\n"
             "heal_mult = %g\n"
             "threat_mult = %g\n"
             "default_range = %g\n"
-        ) % (ROLE[rid], name, letter, hp, df, dmg, heal, threat, reach)
+        ) % (ROLE[rid], name, letter, hp, df, dmg, auto, heal, threat, reach)
         write(os.path.join(ROOT, "resources", "roles", rid + ".tres"), text)
 
     for mid, name, elem, power, acc in MOVES:

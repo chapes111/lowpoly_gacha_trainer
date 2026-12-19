@@ -9,7 +9,10 @@ extends Resource
 @export var letter: String = ""
 @export var hp_mult: float = 1.0
 @export var defense_mult: float = 1.0
+## Damage abilities.
 @export var damage_mult: float = 1.0
+## Basic attacks: the healer's stay at full strength, so it can win a fight on its own.
+@export var auto_damage_mult: float = 1.0
 @export var heal_mult: float = 1.0
 @export var threat_mult: float = 1.0
 ## Reach in metres for auto-attacks and abilities, unless the species (CreatureData.attack_range) or the move

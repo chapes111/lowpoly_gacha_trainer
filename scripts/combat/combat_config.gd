@@ -58,6 +58,23 @@ const MOB_SEPARATION_SPEED: float = 1.6
 ## Pushes weaker than this share are ignored, so a settled pack stands still.
 const MOB_SEPARATION_DEADZONE: float = 0.12
 
+## The active trio and threat. A mob changes target only when another creature's threat passes
+## THREAT_SWITCH x its current target's. Healing makes HEAL_THREAT per HP, split over the engaged mobs.
+const TRIO_SIZE: int = 3
+const THREAT_SWITCH: float = 1.1
+const HEAL_THREAT: float = 0.3
+## Seconds between the ticks of a heal over time.
+const HOT_TICK: float = 3.0
+
+## Companion decisions (CompanionAI).
+const TANK_GUARD_BELOW: float = 0.6
+const HEAL_BELOW: float = 0.7
+const RENEW_BELOW: float = 0.9
+## A tank attacks only while this much Focus is left over, so Taunt or Guard is always affordable.
+const TANK_FOCUS_RESERVE: float = 15.0
+## A healer attacks only above this much Focus, so heals are never starved.
+const HEALER_ATTACK_FOCUS: float = 50.0
+
 ## Possession and targeting.
 const AVATAR_SPEED: float = 6.5
 const FOLLOW_DISTANCE: float = 2.5

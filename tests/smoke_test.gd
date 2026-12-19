@@ -37,30 +37,24 @@ func _ready() -> void:
 
 func _run() -> void:
 	seed(12345)
-	_test_data()
-	await _test_audio()
-	_test_slots()
-	_test_gacha()
-	_test_battles()
-	_test_combat_core()
-	_test_save_load()
-	await _test_models()
-	await _test_party()
-	await _test_leveling()
-	await _test_zones()
-	await _test_shop()
-	await _test_reels()
-	await _test_summon_cinematic()
-	await _test_onboarding()
-	await _test_world_terrain()
-	await _test_mobs()
-	await _test_world_combat()
-	await _test_world_tutorial()
-	await _test_scene_ui()
+	# `-- --only=combat_core,mobs` runs just those while iterating; it ends "PARTIAL RUN", never "PASSED".
+	var only: PackedStringArray = PackedStringArray()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
+	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
+			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
+			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_mobs, _test_world_combat,
+			_test_world_tutorial, _test_scene_ui]:
+		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
+			await test.call()
 	_cleanup()
 	print("\n%d checks, %d failed" % [_checks, _failures])
-	print("SMOKE TEST %s" % ("PASSED" if _failures == 0 else "FAILED"))
-	get_tree().quit(0 if _failures == 0 else 1)
+	if not only.is_empty():
+		print("PARTIAL RUN (%s)" % ",".join(only))
+	else:
+		print("SMOKE TEST %s" % ("PASSED" if _failures == 0 else "FAILED"))
+	get_tree().quit(0 if _failures == 0 and only.is_empty() else 1)
 
 
 func _check(ok: bool, what: String) -> void:
@@ -2742,9 +2736,9 @@ func _test_combat_core() -> void:
 		and CombatMath.level_color(-3) != CombatMath.level_color(0), "level colours: gray / green / yellow / red")
 
 	# Timing by stepping fake deltas.
-	var unit := CombatUnit.create(_make(&"emberpup", 5), CombatConfig.PLAYER_DAMAGE_SCALE)
+	var unit := CombatUnit.create_owned(_make(&"emberpup", 5))
 	var ember: int = 1
-	_check(unit.moves.size() == 2 and unit.moves[ember].id == &"ember", "a unit's hotbar holds the species moves in order")
+	_check(unit.moves.size() == 3 and unit.moves[2].id == &"burst" and unit.moves[ember].id == &"ember", "a Lv 5 creature's hotbar holds its first three kit abilities in order")
 	_check(unit.can_use(ember) == CombatUnit.Use.OK and unit.begin(ember), "ember fires instantly")
 	_check(unit.can_use(0) == CombatUnit.Use.GCD and is_equal_approx(unit.focus, CombatConfig.FOCUS_MAX - 11.25), "GCD blocks the next ability; focus spent")
 	_step(unit, 1.4, true)
@@ -2827,6 +2821,166 @@ func _test_combat_core() -> void:
 	_check(med_t >= 12.0 and med_t <= 20.0, "same-level median time to kill at 90%% facing %.1f s (12-20)" % med_t)
 	_check(med_l >= 0.15 and med_l <= 0.25, "same-level median damage taken %.0f%% of max HP per 10 s (15-25%%)" % (med_l * 100.0))
 	_check(wins >= 1, "a Lv5 starter wins seeded real-time fights (%d/300)" % wins)
+	_test_party_rules()
+	_test_companion_ai()
+	_report_party_sim()
+
+
+func _owned(id: StringName, level: int, slot: int = 0) -> CombatUnit:
+	var u := CombatUnit.create_owned(_make(id, level))
+	u.slot = slot
+	return u
+
+
+## Threat switching and Taunt, role multipliers, Guard, Burst, Heal, Renew and the weakest-ally pick.
+func _test_party_rules() -> void:
+	var t := ThreatTable.new()
+	var all: int = 0b111
+	_check(t.pick(1, all) == 1 and t.pick(-1, all) == -1, "no threat: a mob keeps its target")
+	t.add(0, 100.0)
+	t.add(1, 109.0)
+	var stays: bool = t.pick(0, all) == 0
+	t.add(1, 2.0)
+	_check(stays and t.pick(0, all) == 1 and t.pick(1, all) == 1, "a mob switches only above 110% of its target's threat")
+	t.add(0, 15.0)  # 115 vs 111: ahead, but not by 10%
+	_check(t.pick(1, all) == 1, "being slightly ahead is not enough to take it back")
+	t.taunt(2, 4.0, 50.0)
+	_check(t.pick(1, all) == 2 and is_equal_approx(t.values[2], 115.0 * 1.1 + 50.0), "Taunt: top threat plus 10% and a bonus, target forced")
+	t.add(0, 1000.0)
+	t.tick(3.9)
+	var held: bool = t.pick(2, all) == 2
+	t.tick(0.2)
+	_check(held and t.pick(2, all) == 0, "Taunt holds for 4 s against any threat, then threat decides")
+	t.taunt(2, 4.0, 0.0)
+	_check(t.pick(2, 0b011) == 0, "a fainted taunter can't be a target")
+	t.drop(0)
+	_check(t.values[0] == 0.0 and t.pick(0, 0b110) == 2, "a fainted target: the next highest living creature is picked")
+	t.reset()
+	_check(t.top() == 0.0 and t.forced == -1, "reset clears threat and Taunt")
+
+	var tank := _owned(&"pebblepup", 5, 0)
+	var healer := _owned(&"leafkit", 5, 1)
+	var dmg := _owned(&"emberpup", 5, 2)
+	var mob := CombatUnit.create(_make(&"pebblepup", 5), CombatConfig.MOB_DAMAGE_SCALE, 2)
+	_check(is_equal_approx(tank.max_hp, float(tank.inst.get_max_hp()) * CombatConfig.HP_SCALE * tank.role.hp_mult)
+		and mob.role == null and is_equal_approx(mob.max_hp, float(mob.inst.get_max_hp()) * CombatConfig.HP_SCALE),
+		"the role's HP multiplier applies to owned creatures only")
+	var normal_max: int = tank.inst.get_max_hp()
+	tank.take_damage(tank.max_hp * 0.5)
+	var saved: int = tank.inst.current_hp
+	tank.sync_from_instance()
+	_check(saved == ceili(normal_max * 0.5) and absf(tank.hp_ratio() - 0.5) < 1.0 / normal_max + 0.001,
+		"HP is saved as a share of the normal maximum (%d of %d)" % [saved, normal_max])
+	tank.heal_full()
+	_check(tank.inst.current_hp == normal_max, "full combat HP saves as full HP")
+
+	var sum := func(a: CombatUnit, d: CombatUnit) -> float:
+		seed(31)
+		var total: float = 0.0
+		for i: int in 400:
+			total += CombatRules.roll_damage(a, d, CombatMath.auto_move()).amount
+		return total
+	var plain: float = sum.call(mob, tank)
+	tank.guard.start(0.3, 6.0)
+	var guarded: float = sum.call(mob, tank)
+	_check(absf(guarded / plain - 0.7) < 0.03, "Guard cuts damage taken by 30%% (x%.2f)" % (guarded / plain))
+	for i: int in 61:
+		tank.tick(0.1, true)
+	_check(not tank.guard.is_active() and is_equal_approx(sum.call(mob, tank), plain), "Guard ends after 6 s")
+	var base: float = sum.call(dmg, mob)
+	dmg.burst.start(0.3, 8.0)
+	_check(absf(sum.call(dmg, mob) / base - 1.3) < 0.03, "Burst adds 30% damage")
+
+	var heal := CreatureDB.get_move(&"heal")
+	var renew := CreatureDB.get_move(&"renew")
+	dmg.hp = dmg.max_hp * 0.2
+	var want: float = healer.max_hp * heal.magnitude * healer.role.heal_mult
+	_check(is_equal_approx(CombatRules.apply_friendly(healer, dmg, heal), want) and is_equal_approx(dmg.hp, dmg.max_hp * 0.2 + want),
+		"Heal restores its share of the healer's max HP")
+	dmg.hp = dmg.max_hp - 1.0
+	_check(is_equal_approx(CombatRules.apply_friendly(healer, dmg, heal), 1.0), "only HP actually restored counts (no overheal threat)")
+	dmg.hp = dmg.max_hp * 0.1
+	var effect: StatusEffect = dmg.renew
+	CombatRules.apply_friendly(healer, dmg, renew)
+	var ticks: int = 0
+	var restored: float = 0.0
+	for i: int in 100:
+		dmg.tick(0.1, true)
+		ticks += 1 if dmg.renewed > 0.0 else 0
+		restored += dmg.renewed
+	_check(ticks == 3 and is_equal_approx(restored, CombatRules.heal_amount(healer, renew)) and not dmg.renew.is_active(),
+		"Renew ticks 3 times in 9 s for its full amount")
+	CombatRules.apply_friendly(healer, dmg, renew)
+	dmg.tick(1.0, true)
+	CombatRules.apply_friendly(healer, dmg, renew)
+	_check(dmg.renew == effect and is_equal_approx(dmg.renew.left, 9.0), "recasting refreshes the same effect object (no stacking, no allocation)")
+	dmg.take_damage(1e9)
+	_check(not dmg.renew.is_active() and CombatRules.apply_friendly(healer, dmg, heal) == 0.0 and dmg.is_dead(), "fainting ends effects; heals don't revive")
+	healer.hp = healer.max_hp * 0.5
+	tank.hp = tank.max_hp * 0.4
+	var trio: Array[CombatUnit] = [tank, healer, dmg]
+	_check(CombatRules.weakest(trio) == tank, "smart heal: the living ally with the smallest share of HP")
+	_check(is_equal_approx(CombatRules.heal_threat(healer, 100.0, 2), 15.0) and is_equal_approx(CombatRules.damage_threat(tank, 10.0, CombatMath.auto_move()), 10.0 * tank.role.threat_mult),
+		"threat: healing 0.3 per HP split over the mobs; damage times the role's multiplier")
+
+	var pup := _owned(&"emberpup", 5)
+	pup.begin(1)
+	var cd: float = pup.cooldowns[1]
+	pup.inst.level = 6
+	var added := pup.refresh_abilities()
+	_check(added.size() == 1 and added[0].id == &"flame_burst" and pup.moves.size() == 4 and pup.cooldowns[1] == cd,
+		"a level-up appends the new ability and keeps running cooldowns")
+
+
+func _test_companion_ai() -> void:
+	var ai := CompanionAI.new()
+	var tank := _owned(&"pebblepup", 15, 0)
+	var healer := _owned(&"leafkit", 15, 1)
+	var dmg := _owned(&"emberpup", 15, 2)
+	var trio: Array[CombatUnit] = [tank, healer, dmg]
+	var id_of := func(u: CombatUnit, i: int) -> StringName: return u.moves[i].id if i >= 0 else &""
+	_check(id_of.call(tank, ai.decide(tank, trio, true, true)) == &"taunt" and ai.at_loose_mob, "tank AI taunts a mob that attacks an ally")
+	_check(id_of.call(tank, ai.decide(tank, trio, true, false)) == &"headbutt", "tank AI otherwise uses its strongest attack")
+	tank.hp = tank.max_hp * 0.5
+	_check(id_of.call(tank, ai.decide(tank, trio, true, false)) == &"guard" and ai.ally == tank, "tank AI guards below 60% HP")
+	_check(id_of.call(healer, ai.decide(healer, trio, true, false)) == &"heal" and ai.ally == tank, "healer AI heals the weakest ally below 70%")
+	tank.hp = tank.max_hp * 0.8
+	_check(id_of.call(healer, ai.decide(healer, trio, true, false)) == &"renew" and ai.ally == tank, "healer AI keeps Renew on a lightly hurt ally")
+	tank.renew.start(1.0, 9.0, 3.0)
+	_check(id_of.call(healer, ai.decide(healer, trio, true, false)) == &"vine_whip", "healer AI attacks when nobody needs it")
+	healer.focus = 45.0
+	_check(ai.decide(healer, trio, true, false) == -1, "healer AI saves Focus for heals")
+	var burst: int = ai.decide(dmg, trio, true, false)
+	_check(id_of.call(dmg, burst) == &"burst", "damage AI opens with Burst")
+	dmg.begin(burst)
+	_check(ai.decide(dmg, trio, true, false) == -1, "the AI waits for the GCD like a player")
+	_step(dmg, 1.6, true)
+	_check(id_of.call(dmg, ai.decide(dmg, trio, true, false)) == &"flame_burst" and ai.decide(dmg, trio, false, false) == -1,
+		"damage AI uses its strongest ready attack, and nothing without a target")
+
+
+## Prints the multi-unit numbers the balance stage tunes towards, and checks that each role can fight alone.
+func _report_party_sim() -> void:
+	var species: Array[CreatureData] = []
+	for id: StringName in GOLD_SPECIES:
+		species.append(CreatureDB.get_creature(id))
+	seed(77)
+	var line := func(label: String, ids: Array[StringName], level: int, count: int, runs: int) -> Dictionary:
+		var team: Array[CreatureInstance] = []
+		for id: StringName in ids:
+			team.append(_make(id, level))
+		var r := CombatSim.report(team, species, level, count, runs)
+		print("  SIM Lv%-2d %-24s vs %d: win %3.0f%%  median %5.1f s  p90 %5.1f s  HP left %3.0f%%  fainted %.1f" % [
+			level, label, count, r["wins"] * 100.0, r["seconds"], r["p90"], r["hp_left"] * 100.0, r["fainted"]])
+		return r
+	for level: int in [5, 15]:
+		for solo: Array in [["tank", &"pebblepup"], ["healer", &"leafkit"], ["damage", &"emberpup"]]:
+			var r: Dictionary = line.call("solo " + String(solo[0]), [solo[1]] as Array[StringName], level, 1, 100)
+			_check(r["wins"] >= 0.9 and r["seconds"] <= 40.0, "a lone %s beats one same-level mob at Lv %d (%.0f%%, %.0f s)" % [solo[0], level, r["wins"] * 100.0, r["seconds"]])
+		line.call("tank healer damage", [&"pebblepup", &"leafkit", &"emberpup"] as Array[StringName], level, 3, 40)
+		line.call("tank healer damage", [&"pebblepup", &"leafkit", &"emberpup"] as Array[StringName], level, 6, 60)
+		line.call("damage x3", [&"emberpup", &"sparkmouse", &"splashling"] as Array[StringName], level, 6, 60)
+		line.call("tank healer healer", [&"pebblepup", &"leafkit", &"leafkit"] as Array[StringName], level, 6, 60)
 
 
 func _step(unit: CombatUnit, seconds: float, in_combat: bool) -> void:

@@ -10,6 +10,7 @@ letter = "T"
 hp_mult = 1.3
 defense_mult = 1.25
 damage_mult = 0.55
+auto_damage_mult = 0.55
 heal_mult = 1
 threat_mult = 4
 default_range = 3.5
