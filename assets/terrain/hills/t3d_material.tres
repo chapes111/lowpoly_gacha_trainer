@@ -1,5 +1,7 @@
 [gd_resource type="Terrain3DMaterial" format=3]
 
+[ext_resource type="Shader" path="res://assets/terrain/hills/terrain.gdshader" id="1_vny1r"]
+
 [resource]
 _shader_parameters = {
 &"bias_distance": null,
@@ -16,3 +18,5 @@ _shader_parameters = {
 }
 world_background = 0
 max_regions = 64
+shader_override_enabled = true
+shader_override = ExtResource("1_vny1r")

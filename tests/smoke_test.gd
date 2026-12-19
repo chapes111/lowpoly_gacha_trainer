@@ -2809,6 +2809,10 @@ func _test_world_terrain() -> void:
 	var main: Node3D = await _spawn_main()
 	await _frames(2)
 	_check(not main.get_node("Terrain/WorldTerrain").call(&"is_placeholder"), "the world uses Terrain3D, not the placeholder ground")
+	var ground_mat: Resource = main.get_node("Terrain/WorldTerrain/Terrain3D").get(&"material")
+	var ground_shader := ground_mat.get(&"shader_override") as Shader
+	_check(ground_mat.get(&"shader_override_enabled") and ground_shader != null and ground_shader.code.contains("uniform ivec4 _region_map[256];")
+		and not ground_shader.code.contains("int _region_map[1024]"), "the ground shader fits a 16 KB uniform block (Apple GPUs in browsers)")
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/terrain.json"))
 	var raw: PackedByteArray = FileAccess.get_file_as_bytes(DIR + "/heightmap.r16")
 	var size: int = int(meta["size"])

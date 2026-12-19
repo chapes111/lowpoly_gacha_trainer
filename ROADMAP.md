@@ -82,7 +82,9 @@ Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
   4 s cap. Worst fight frame: Chromium 394 -> about 39 ms (one run of ten had 67 ms), Firefox 118 -> 28 ms;
   start-up cost about 2 s and 1 s
 - [x] Light separation between fighting mobs, so a pack spreads around its target
-- [ ] Playtest in Safari on the laptop
+- [x] Playtest in Safari on the laptop (2026-12-18): no stutter, collisions fine, but the ground was invisible:
+  Terrain3D's shader exceeded the 16 KB uniform block of Apple GPUs. Fixed in the bake (region map packed)
+- [ ] Ground confirmed visible in Safari
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

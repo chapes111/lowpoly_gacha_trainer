@@ -5,6 +5,11 @@ Branch `spike/terrain`, 2026-12-18. Godot 4.7.2, Terrain3D 1.1.0. Not merged.
 **Adopted afterwards** on `feature/terrain`, where the spike's files were renamed or removed, so the commands and
 paths below only work on the spike branch. The fight hitch was first-use shader compiling, mostly the target ring.
 
+**Correction (2026-12-18, after adoption):** the laptop run below did **not** show the ground. Terrain3D's shader needs a
+21 KB uniform block and browsers on Apple GPUs allow 16 KB, so only the collision was there and the laptop frame
+rates don't include drawing the terrain. Fixed on `feature/terrain` by packing the region map in the shader (8.8 KB),
+which `tools/bake_terrain3d.gd` does; reproduced and checked in Chromium with an enforced 16 KB limit.
+
 **Status: final.** Terrain3D passes on the desktop computer (native, Chromium, Firefox) and on the laptop (Safari),
 with one open point: no screenshot was taken on the laptop, so the ground's look there needs a human eye.
 
