@@ -86,6 +86,15 @@ Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
   Terrain3D's shader exceeded the 16 KB uniform block of Apple GPUs. Fixed in the bake (region map packed)
 - [x] Ground confirmed visible in Safari (2026-12-19, local web build on the Mac): the packed region map fixed it
 
+Branch `feature/party-combat`: roles and party combat (in progress, waiting for a playtest):
+- [x] Tank, healer and damage roles, ability kits with unlock levels (no save change), Taunt, Guard, Heal, Renew, Burst
+- [x] The first three living party members fight together; mobs attack by threat and nearby ones join, up to one per
+  living creature. Tokens once per kill, full XP to everyone standing, defeat only when all three are down
+- [x] Companions play the two creatures you don't control; Z/X/C or a click on a party frame swaps
+- [x] Party frames, target's target, locked hotbar slots, team tip; `party` phase in `tests/world_bench.gd`
+- [ ] Playtest, then role and ability details in the party screen, setting the active trio there, role on the summon card
+- [ ] Balance: the trio keeps about 95% HP against 6 mobs (goal 30-60%), three damage creatures win 2-5% (goal 40-70%)
+
 Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
   the ground photo is yellowish and distant hills still take on the tan fog (55-59), so (2b) and (2d) finish it

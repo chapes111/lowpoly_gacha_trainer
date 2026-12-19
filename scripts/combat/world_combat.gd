@@ -426,6 +426,8 @@ func use_ability(index: int) -> bool:
 		GameManager.toast("Your team is exhausted! Rest at the shrine.")
 		return false
 	if index < 0 or index >= unit.moves.size():
+		if index >= 0 and unit.inst.get_locked_ability(index) != null:
+			notice.emit("Unlocks at level %d" % CreatureData.KIT_UNLOCK_LEVELS[index])
 		return false
 	var move: MoveData = unit.moves[index]
 	if move.needs_enemy() and (target == null or not target.is_hostile_target()):
@@ -834,6 +836,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		throw_orb()
 		get_viewport().set_input_as_handled()
 		return
+	var key := event as InputEventKey
+	if key != null and not key.is_command_or_control_pressed() and not key.ctrl_pressed:  # Cmd+C is not a swap
+		for i: int in CombatConfig.TRIO_SIZE:
+			if event.is_action_pressed(StringName("control_%d" % (i + 1))):
+				set_control(i)
+				get_viewport().set_input_as_handled()
+				return
 	for i: int in 6:
 		if event.is_action_pressed(StringName("hotbar_%d" % (i + 1))):
 			use_ability(i)

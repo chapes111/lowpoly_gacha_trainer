@@ -33,7 +33,8 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Esc | Clear the combat target, free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
 | H | Controls: the full key list (ignored while another menu is open) |
 | Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
-| 1-6 | World combat: your lead creature's abilities (takes control of it). Face your target: hold right mouse to turn |
+| 1-6 | World combat: the abilities of the creature you control (takes control of it). Face your target: hold right mouse to turn |
+| Z / X / C | World combat: control your 1st / 2nd / 3rd creature (or click its frame); the others play themselves |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
@@ -131,6 +132,8 @@ res://
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
 │   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
 │   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
+│   ├── combat/{combat_rules,threat_table,status_effect,companion_ai}.gd  # party rules (pure, tested)
+│   ├── combat/companion_driver.gd  # plays the creatures you don't control
 │   ├── combat/{world_combat,creature_avatar,wild_mob,mob_spawner,combat_text,target_ring,overhead_bar}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
 │   ├── ui/{start_menu,settings_panel,controls_panel,combat_hud}.gd

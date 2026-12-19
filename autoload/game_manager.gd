@@ -36,6 +36,10 @@ const _KEY_BINDINGS: Dictionary = {
 	&"hotbar_5": [KEY_5],
 	&"hotbar_6": [KEY_6],
 	&"throw_orb": [KEY_T],
+	# Control the creature in slot 1-3 of the active trio.
+	&"control_1": [KEY_Z],
+	&"control_2": [KEY_X],
+	&"control_3": [KEY_C],
 }
 
 var save_data: SaveData

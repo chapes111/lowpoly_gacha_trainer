@@ -18,7 +18,7 @@ const FAR: float = 70.0
 ## Frames each item stays on screen: one to draw, one for the driver to finish.
 const FRAMES: int = 2
 ## Every character the world-combat labels can show.
-const GLYPHS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -+!%()'./"
+const GLYPHS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -+!%()'./:"
 
 ## The benchmark turns this off to measure without it.
 static var enabled: bool = true
@@ -89,9 +89,9 @@ static func _items(tree: SceneTree) -> Array:
 			hud.show_for_warm_up(true)
 			return hud.show_for_warm_up.bind(false)])
 	var seen: Dictionary = {}
-	var lead: Array[CreatureInstance] = GameManager.get_party()
-	if not lead.is_empty():
-		seen[lead[0].data] = true
+	for inst: CreatureInstance in GameManager.get_party():  # the trio that will fight
+		if seen.size() < CombatConfig.TRIO_SIZE and not inst.is_fainted():
+			seen[inst.data] = true
 	for node: Node in tree.get_nodes_in_group(&"mob_spawner"):
 		var zone: WildZoneData = (node as MobSpawner).zone
 		if zone != null and zone.world_combat:

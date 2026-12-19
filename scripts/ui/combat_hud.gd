@@ -1,10 +1,12 @@
 class_name CombatHUD
 extends CanvasLayer
 ## World-combat overlay (code-built with UIKit; in group "hud" so the summon cinematic hides it):
-## - target frame (top centre): name, "Lv N" coloured by level difference, HP bar, the target's cast bar
+## - target frame (top centre): name, "Lv N" coloured by level difference, HP bar, cast bar, whom it attacks
+## - party frames (left): the active trio with role letter, name, HP, Focus and key; the controlled one has a gold
+##   border; clicking one takes control of it
 ## - creature frame (bottom left of the hotbar): name, level, HP and Focus bars
 ## - hotbar (bottom centre): 6 slots with key, move name, focus cost, cooldown sweep and a thin GCD sweep;
-##   tinted when out of range or short of focus
+##   tinted when out of range or short of focus; locked abilities are grey with their unlock level
 ## - cast bar (lower middle): the creature's ability cast or the orb throw
 ## - notice line ("Out of range", "Not enough focus", ...)
 ## Shown while the creature is possessed or a target is selected. Text changes only when its value does.
@@ -12,6 +14,10 @@ extends CanvasLayer
 const SLOTS: int = 6
 const SLOT_SIZE: Vector2 = Vector2(78.0, 64.0)
 const NOTICE_SECONDS: float = 1.6
+const LOCKED_TINT: Color = Color(0.5, 0.5, 0.5, 0.75)
+const TRIO_KEYS: String = "ZXC"
+## Top of the party frames: below the stats and the goal tracker.
+const PARTY_TOP: float = 330.0
 
 var combat: WorldCombat = null
 var root: Control
@@ -25,6 +31,14 @@ var _target_name: Label
 var _target_level: Label
 var _target_hp: ProgressBar
 var _target_cast: ProgressBar
+var _target_attacks: Label
+var _shown_attacks: int = -1
+var party_box: VBoxContainer
+var party_frames: Array[PanelContainer] = []
+var _party_styles: Array[StyleBoxFlat] = []
+var _party_names: Array[Label] = []
+var _party_hp: Array[ProgressBar] = []
+var _party_focus: Array[ProgressBar] = []
 var _creature_name: Label
 var _creature_hp: ProgressBar
 var _creature_hp_text: Label
@@ -53,6 +67,7 @@ func _ready() -> void:
 	_build_target_frame()
 	_build_hotbar()
 	_build_creature_frame()
+	_build_party_frames()
 	_build_cast_bar()
 	notice_label = UIKit.make_label("", 20, Color(1.0, 0.45, 0.35), true)
 	notice_label.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -125,6 +140,8 @@ func _build_target_frame() -> void:
 	col.add_child(_target_hp)
 	_target_cast = _bar(Color(1.0, 0.7, 0.25), 6.0, 280.0)
 	col.add_child(_target_cast)
+	_target_attacks = UIKit.make_label("", 13, Color(1.0, 0.75, 0.6))
+	col.add_child(_target_attacks)
 	target_frame.visible = false
 
 
@@ -214,6 +231,50 @@ func _build_creature_frame() -> void:
 	col.add_child(_focus)
 
 
+func _build_party_frames() -> void:
+	party_box = VBoxContainer.new()
+	party_box.name = "PartyFrames"
+	party_box.position = Vector2(16.0, PARTY_TOP)
+	party_box.add_theme_constant_override("separation", 6)
+	party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(party_box)
+	for i: int in CombatConfig.TRIO_SIZE:
+		var panel := _frame_panel()
+		panel.name = "Party%d" % (i + 1)
+		panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		panel.gui_input.connect(_on_party_frame_input.bind(i))
+		party_box.add_child(panel)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 3)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(col)
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(row)
+		var nm := UIKit.make_label("", 14)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nm)
+		row.add_child(UIKit.make_label(TRIO_KEYS[i], 13, UIKit.COLOR_GOLD))
+		var hp := _bar(Color(0.3, 0.8, 0.35), 10.0, 170.0)
+		col.add_child(hp)
+		var focus := _bar(Color(0.35, 0.6, 1.0), 5.0, 170.0)
+		col.add_child(focus)
+		party_frames.append(panel)
+		_party_styles.append(panel.get_theme_stylebox("panel") as StyleBoxFlat)
+		_party_names.append(nm)
+		_party_hp.append(hp)
+		_party_focus.append(focus)
+
+
+func _on_party_frame_input(event: InputEvent, slot: int) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	party_frames[slot].accept_event()
+	if combat != null and not GameManager.is_input_locked:
+		combat.set_control(slot)
+
+
 func _build_cast_bar() -> void:
 	cast_bar = _bar(Color(1.0, 0.78, 0.3), 16.0, 260.0)
 	cast_bar.name = "CastBar"
@@ -235,13 +296,27 @@ func _on_unit_changed(unit: CombatUnit) -> void:
 	_shown_hp = -1
 	_shown_max = -1
 	_slot_shown_secs.fill(-1)
+	for i: int in party_frames.size():
+		var member: CombatUnit = combat.units[i]
+		party_frames[i].visible = member != null
+		if member != null:
+			_party_names[i].text = "%s  %s" % [CreatureDB.get_role(member.inst.data.role).letter, member.inst.get_display_name()]
+			_party_styles[i].border_color = UIKit.COLOR_BORDER if i == combat.controlled else Color(0.25, 0.21, 0.17)
 	if unit == null:
 		return
 	_creature_name.text = "%s  Lv %d" % [unit.inst.get_display_name(), unit.inst.level]
 	for i: int in SLOTS:
 		var has: bool = i < unit.moves.size()
-		_slots[i].visible = has
-		if has:
+		var locked: MoveData = null if has else unit.inst.get_locked_ability(i)
+		_slots[i].visible = has or locked != null
+		if locked != null:
+			_slot_names[i].text = locked.display_name
+			_slot_costs[i].text = "Lv %d" % CreatureData.KIT_UNLOCK_LEVELS[i]
+			_slot_secs[i].text = ""
+			_slot_cd[i].size.y = 0.0
+			_slot_gcd[i].size.x = 0.0
+			_slots[i].modulate = LOCKED_TINT
+		elif has:
 			var move: MoveData = unit.moves[i]
 			_slot_names[i].text = move.display_name
 			var cost: int = roundi(CombatMath.focus_cost(move))
@@ -253,6 +328,7 @@ func _on_target_changed(mob: WildMob) -> void:
 	target_frame.visible = mob != null
 	if mob == null:
 		return
+	_shown_attacks = -2
 	var inst: CreatureInstance = mob.get_instance()
 	_target_name.text = inst.get_display_name()
 	_target_level.text = "Lv %d" % inst.level
@@ -269,7 +345,7 @@ func _on_orb_cast_changed(orb: ItemData) -> void:
 func show_for_warm_up(on: bool) -> void:
 	set_process(not on and combat != null)
 	root.modulate.a = 0.01 if on else 1.0
-	for part: Control in [root, target_frame, creature_frame, hotbar, cast_bar, _target_cast]:
+	for part: Control in [root, target_frame, creature_frame, party_box, hotbar, cast_bar, _target_cast]:
 		part.visible = on
 	if on:
 		notice_label.text = CombatWarmup.GLYPHS
@@ -301,10 +377,12 @@ func _process(delta: float) -> void:
 	root.visible = show or _notice_left > 0.0
 	hotbar.visible = show
 	creature_frame.visible = show
+	party_box.visible = show
 	if not show:
 		cast_bar.visible = false
 		return
 	_update_creature(unit)
+	_update_party()
 	_update_target()
 	_update_hotbar(unit)
 	_update_cast(unit)
@@ -321,11 +399,31 @@ func _update_creature(unit: CombatUnit) -> void:
 		_creature_hp_text.text = "%d / %d" % [hp, mx]
 
 
+func _update_party() -> void:
+	for i: int in party_frames.size():
+		var member: CombatUnit = combat.units[i]
+		if member == null:
+			continue
+		_party_hp[i].value = member.hp_ratio()
+		_party_focus[i].value = member.focus / CombatConfig.FOCUS_MAX
+		var tint: Color = LOCKED_TINT if member.is_dead() else Color.WHITE
+		if party_frames[i].modulate != tint:
+			party_frames[i].modulate = tint
+
+
 func _update_target() -> void:
 	var mob: WildMob = combat.target
 	if mob == null or mob.unit == null:
 		return
 	_target_hp.value = mob.unit.hp_ratio()
+	var attacks: int = mob.target_slot() if mob.is_engaged() else -1
+	if attacks >= 0 and combat.units[attacks] == null:
+		attacks = -1
+	if attacks != _shown_attacks:
+		_shown_attacks = attacks
+		_target_attacks.visible = attacks >= 0
+		if attacks >= 0:
+			_target_attacks.text = "Attacking: %s" % combat.units[attacks].inst.get_display_name()
 	var casting: bool = mob.unit.is_casting()
 	_target_cast.visible = casting
 	if casting:
@@ -334,7 +432,7 @@ func _update_target() -> void:
 
 func _update_hotbar(unit: CombatUnit) -> void:
 	var gcd_ratio: float = unit.gcd_left / CombatConfig.GCD
-	var in_reach: bool = true
+	var in_reach: bool
 	var mob: WildMob = combat.target
 	var facing: bool = mob == null or combat.is_facing_target()
 	for i: int in mini(SLOTS, unit.moves.size()):
@@ -350,9 +448,10 @@ func _update_hotbar(unit: CombatUnit) -> void:
 		if secs != _slot_shown_secs[i]:
 			_slot_shown_secs[i] = secs
 			_slot_secs[i].text = str(secs) if secs > 0 else ""
-		if mob != null:
+		in_reach = true
+		if mob != null and move.needs_enemy():
 			in_reach = combat.avatar.global_position.distance_to(mob.global_position) <= CombatMath.ability_range(move, unit.inst)
-		var usable: bool = in_reach and facing and unit.focus >= CombatMath.focus_cost(move)
+		var usable: bool = in_reach and (facing or not move.needs_enemy()) and unit.focus >= CombatMath.focus_cost(move)
 		var tint: Color = Color.WHITE if usable else Color(1.0, 0.55, 0.55, 0.8)
 		if _slots[i].modulate != tint:
 			_slots[i].modulate = tint

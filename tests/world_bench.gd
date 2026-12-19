@@ -3,7 +3,8 @@ extends Node
 ## desktop and web; prints and shows JSON.
 ##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [shots=<dir>]
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
-## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: firstuse, load, look.
+## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
+## party = tank, healer and damage (companions playing) against 8 mobs; run it alone, Goldmeadow then keeps 8 mobs.
 ## look = still shots of fixed views (gate, vista, plaza, tavern, shrine, hills) with the HUD hidden; on the desktop
 ## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {..}, "sky": {..}}}.
 ## engage = Goldmeadow's real mobs from first sight to the first kill; firstuse = each effect alone (use nowarm).
@@ -69,6 +70,10 @@ func _ready() -> void:
 			_looks = a.trim_prefix("looks=")
 		if a.begins_with("shots="):
 			_shots = a.trim_prefix("shots=")
+	if _only.has("party"):
+		CreatureDB.get_zone(&"goldmeadow_grass").spawn_max_alive = CombatConfig.MAX_MOBS
+		for id: StringName in [&"pebblepup", &"leafkit"]:
+			GameManager.add_creature(CreatureDB.get_creature(id), 5)
 	get_viewport().gui_disable_input = true  # a stray key or click must not open a menu mid-run
 	if _novsync:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -171,6 +176,8 @@ func _run() -> void:
 		await _phase_hill_run()
 	if _wants("fight"):
 		await _phase_fight()
+	if _only.has("party"):
+		await _phase_party()
 	if _wants("hilltop"):
 		await _phase_hilltop()
 	if _soak:
@@ -669,6 +676,61 @@ func _phase_fight() -> void:
 	out["ring_ground_gap_max_m"] = snappedf(ring_gap, 0.001)
 	out["bars_visible"] = spawner.mobs.filter(func(m: WildMob) -> bool: return m.bar.visible).size()
 	print("BENCH fight ", JSON.stringify(out))
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	wc.set_target(null)
+	wc.engaged.clear()
+	wc.end_possession()
+
+
+## Three creatures, the two companions playing themselves, against MAX_MOBS mobs that never run out of HP.
+func _phase_party() -> void:
+	_status("party fight: 3 creatures, 8 mobs")
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	var spawner := world.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	_place(_on_ground(45.0, 2.0), 0.0, -18.0, 9.0)
+	await _wait(1.5)
+	for i: int in spawner.mobs.size():
+		spawner.spawn_slot(i, _on_ground(38.0 + 2.0 * i, -12.0, 0.5))
+	await _wait(0.5)
+	_begin()
+	for m: WildMob in spawner.mobs:
+		m.pull(wc.avatar)
+	var t: float = 0.0
+	var engaged_max: int = 0
+	var on_tank: int = 0
+	var shot: bool = false
+	while t < 25.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		for u: CombatUnit in wc.units:
+			if u != null:
+				u.hp = maxf(u.hp, u.max_hp * 0.5)  # hurt enough to keep the healer busy, never down
+		for m: WildMob in spawner.mobs:
+			if m.unit != null:
+				m.unit.heal_full()
+		engaged_max = maxi(engaged_max, wc.engaged.size())
+		if wc.target != null:
+			wc.avatar.face_towards(wc.target.global_position)
+			if int(t * 60.0) % 90 == 0:
+				wc.use_ability(randi() % wc.unit.moves.size())
+		if not shot and t > 10.0:
+			shot = true
+			_recording = false
+			await _shot("party")
+			_last_usec = 0
+			_recording = true
+	for m: WildMob in spawner.mobs:
+		on_tank += 1 if m.target_slot() == 1 else 0
+	var out := _end("party_3_vs_8")
+	out["creatures"] = wc.living_count()
+	out["engaged_max"] = engaged_max
+	out["mobs_on_tank_at_end"] = on_tank
+	out["long_frames"] = _long.duplicate()
+	print("BENCH party ", JSON.stringify(out))
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
 	wc.set_target(null)

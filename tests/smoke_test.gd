@@ -3563,7 +3563,7 @@ func _test_world_combat() -> void:
 		"targeting shows the target frame, hotbar and ring")
 	var slots_ok: bool = true
 	for i: int in CombatHUD.SLOTS:
-		slots_ok = slots_ok and hud._slots[i].visible == (i < wc.unit.moves.size())
+		slots_ok = slots_ok and hud._slots[i].visible == (i < wc.unit.inst.data.kit_ids.size())
 	_check(slots_ok and hud._slot_names[0].text == wc.unit.moves[0].display_name, "the hotbar lists the creature's moves")
 	_check(CombatMath.level_color(-6) != CombatMath.level_color(0) and CombatMath.level_color(0) != CombatMath.level_color(4),
 		"target level colours differ for gray / yellow / red")
@@ -4006,6 +4006,43 @@ func _test_party_combat() -> void:
 	wc._tick_unit(wc.unit, 1.6)
 	_check(casting and wc.units[0].hp > hp0 and mob.threat.values[1] > threat1, "Heal: 1.5 s cast, goes to the weakest ally without facing anything, makes threat")
 
+	# HUD: party frames, whom the target attacks, locked hotbar slots, swap keys and clicks.
+	var hud := main.get_node("CombatHUD") as CombatHUD
+	await _frames(2)
+	_check(hud.party_box.visible and hud.party_frames.all(func(f: PanelContainer) -> bool: return f.visible)
+		and hud._party_names[0].text.begins_with("T ") and hud._party_names[1].text.begins_with("H ") and hud._party_names[2].text.begins_with("D ")
+		and hud._party_styles[1].border_color == UIKit.COLOR_BORDER and hud._party_styles[0].border_color != UIKit.COLOR_BORDER,
+		"party frames show the trio with role letters, the controlled one framed in gold")
+	_check(hud._target_attacks.visible and hud._target_attacks.text == "Attacking: Pebblepup", "the target frame shows whom the target attacks")
+	_check(hud._slots[3].visible and hud._slots[3].modulate == CombatHUD.LOCKED_TINT and hud._slot_costs[3].text == "Lv 6" and not hud._slots[4].visible
+		and not wc.use_ability(3) and notices.has("Unlocks at level 6"), "a Lv 5 Common shows its 4th ability locked until Lv 6, and no 5th slot")
+	_check(hud._slots[1].modulate == Color.WHITE and hud._slots[0].modulate != Color.WHITE, "turned away: the attack slot is tinted, the heal slot isn't")
+	var press := func(code: Key, meta: bool) -> void:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.pressed = true
+		key.meta_pressed = meta
+		key.ctrl_pressed = meta
+		wc._swap_cd = 0.0
+		wc._unhandled_input(key)
+	press.call(KEY_C, true)
+	var copy_ignored: bool = wc.controlled == 1
+	press.call(KEY_C, false)
+	var by_c: bool = wc.controlled == 2
+	press.call(KEY_Z, false)
+	var by_z: bool = wc.controlled == 0
+	press.call(KEY_X, false)
+	_check(copy_ignored and by_c and by_z and wc.controlled == 1, "Z, X and C take control of creatures 1-3; Cmd/Ctrl+C doesn't")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	wc._swap_cd = 0.0
+	hud._on_party_frame_input(click, 0)
+	_check(wc.controlled == 0, "clicking a party frame takes control of that creature")
+	var party_rect: Rect2 = hud.party_box.get_global_rect()
+	_check(party_rect.end.y < hud.creature_frame.get_global_rect().position.y and party_rect.end.y < 640.0,
+		"the party frames end above the creature frame (%.0f)" % party_rect.end.y)
+
 	# Rewards: tokens once per kill, full XP to everyone standing.
 	var kill := func(who: Array[int]) -> Array:
 		var prey := _place_mob(spawner, 1, &"leafkit", 5, Vector3(45.0, 0.5, -6.0))
@@ -4238,6 +4275,17 @@ func _test_world_tutorial() -> void:
 	ob.dismiss_card()
 	_check(world_tip_text[0] and ob.shown_cards.count("first_battle") == 1 and GameManager.save_data.tips_seen.has("first_battle"),
 		"the first world fight shows the world-combat first-battle tip, once")
+	var left_end: float = (main.get_node("HUD") as GameHUD).tracker_slot.get_global_rect().end.y
+	_check(left_end <= CombatHUD.PARTY_TOP, "the goal tracker ends above the party frames (%.0f of %.0f)" % [left_end, CombatHUD.PARTY_TOP])
+	for i: int in 2:
+		GameManager.emit_event(&"battle_started", {"world": true, "allies": 2})
+	var team_wait: int = Time.get_ticks_msec() + 8000
+	while not ob.shown_cards.has("first_party_battle") and Time.get_ticks_msec() < team_wait:
+		if ob.get_card_id() != "first_party_battle":
+			ob.dismiss_card()
+		await _frames(2)
+	_check(ob.shown_cards.count("first_party_battle") == 1 and ob.card_text.text.contains("Swap with Z/X/C"), "the first fight with 2+ creatures shows the team tip, once")
+	ob.dismiss_card()
 	_check(not mob.is_alive() and ob.get_step() == 5, "a world-combat win completes goal 5")
 	await _seconds(0.3)
 
