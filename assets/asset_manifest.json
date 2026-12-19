@@ -1,8 +1,13 @@
 {
-  "_readme": "Maps asset ids to model files. If a file is missing the placeholder primitives stay. Entry = path string or {path, scale, y_offset, yaw_degrees, offset}. Values were measured from each model's bounds: y_offset puts the lowest point on the ground, offset recentres off-centre pivots, yaw makes the model face +Z in its slot (the player faces -Z, its forward).",
+  "_readme": "Maps asset ids to model files. If a file is missing the placeholder primitives stay. Entry = path string or {path, scale, y_offset, yaw_degrees, offset, colors}. colors = material name -> sRGB colour, or the name of a set in _palettes; a recoloured model also loses its metallic shine. Values were measured from each model's bounds: y_offset puts the lowest point on the ground, offset recentres off-centre pivots, yaw makes the model face +Z in its slot (the player faces -Z, its forward).",
+  "_palettes": {
+    "nature": {"leafsGreen": [0.40, 0.57, 0.20], "leafsDark": [0.22, 0.42, 0.22], "woodBark": [0.46, 0.31, 0.19], "woodBarkDark": [0.38, 0.26, 0.17], "woodInner": [0.80, 0.63, 0.42], "grass": [0.40, 0.54, 0.21]},
+    "rock": {"dirt": [0.57, 0.52, 0.45], "_defaultMat": [0.70, 0.65, 0.56], "grass": [0.40, 0.50, 0.21]},
+    "mushroom": {"colorRed": [0.72, 0.20, 0.13], "_defaultMat": [0.90, 0.83, 0.70]}
+  },
   "player": {"path": "res://assets/models/characters/Elf.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 180.0},
-  "tree": {"path": "res://assets/models/nature/tree_oak.glb", "scale": 4.5, "y_offset": 0.22, "yaw_degrees": 0.0},
-  "tree_alt": {"path": "res://assets/models/nature/tree_detailed.glb", "scale": 4.2, "y_offset": 0.21, "yaw_degrees": 0.0},
+  "tree": {"path": "res://assets/models/nature/tree_oak.glb", "scale": 4.5, "y_offset": 0.22, "yaw_degrees": 0.0, "colors": "nature"},
+  "tree_alt": {"path": "res://assets/models/nature/tree_detailed.glb", "scale": 4.2, "y_offset": 0.21, "yaw_degrees": 0.0, "colors": "nature"},
   "slot_machine": {"path": "res://assets/models/slot_machine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},
   "gacha_shrine": {"path": "res://assets/models/shrine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},
   "barrel": {"path": "res://assets/models/props/Barrel.gltf", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},
@@ -15,11 +20,17 @@
   "stall_cart": {"path": "res://assets/models/props/Stall_Cart_Empty.gltf", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 180.0, "offset": [-0.6, 0.0, 0.0]},
   "wagon": {"path": "res://assets/models/village/Prop_Wagon.gltf", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0, "offset": [0.0, 0.0, 1.14]},
   "fence": {"path": "res://assets/models/village/Prop_WoodenFence_Single.gltf", "scale": 0.97, "y_offset": 0.03, "yaw_degrees": 0.0},
-  "rock": {"path": "res://assets/models/nature/rock_largeB.glb", "scale": 2.4, "y_offset": 0.12, "yaw_degrees": 0.0},
-  "log_stack": {"path": "res://assets/models/nature/log_stack.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0},
-  "bush": {"path": "res://assets/models/nature/plant_bush.glb", "scale": 4.0, "y_offset": 0.2, "yaw_degrees": 0.0},
-  "flower_red": {"path": "res://assets/models/nature/flower_redA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0},
-  "flower_yellow": {"path": "res://assets/models/nature/flower_yellowA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0},
-  "flower_purple": {"path": "res://assets/models/nature/flower_purpleA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0},
-  "mushrooms": {"path": "res://assets/models/nature/mushroom_redGroup.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0}
+  "rock": {"path": "res://assets/models/nature/rock_largeB.glb", "scale": 2.4, "y_offset": 0.12, "yaw_degrees": 0.0, "colors": "rock"},
+  "log_stack": {"path": "res://assets/models/nature/log_stack.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0, "colors": "nature"},
+  "bush": {"path": "res://assets/models/nature/plant_bush.glb", "scale": 4.0, "y_offset": 0.2, "yaw_degrees": 0.0, "colors": "nature"},
+  "flower_red": {"path": "res://assets/models/nature/flower_redA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0, "colors": "nature"},
+  "flower_yellow": {"path": "res://assets/models/nature/flower_yellowA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0, "colors": "nature"},
+  "flower_purple": {"path": "res://assets/models/nature/flower_purpleA.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0, "colors": "nature"},
+  "mushrooms": {"path": "res://assets/models/nature/mushroom_redGroup.glb", "scale": 3.0, "y_offset": 0.15, "yaw_degrees": 0.0, "colors": "mushroom"},
+  "tree_round": {"path": "res://assets/models/nature/tree_default.glb", "scale": 3.6, "y_offset": 0.18, "yaw_degrees": 0.0, "colors": "nature"},
+  "tree_bushy": {"path": "res://assets/models/nature/tree_fat.glb", "scale": 4.6, "y_offset": 0.23, "yaw_degrees": 0.0, "colors": "nature"},
+  "pine": {"path": "res://assets/models/nature/tree_pineRoundA.glb", "scale": 5.0, "y_offset": 0.25, "yaw_degrees": 0.0, "colors": "nature"},
+  "pine_tall": {"path": "res://assets/models/nature/tree_pineTallB_detailed.glb", "scale": 4.6, "y_offset": 0.23, "yaw_degrees": 0.0, "colors": "nature"},
+  "rock_tall": {"path": "res://assets/models/nature/rock_tallA.glb", "scale": 2.2, "y_offset": 0.11, "yaw_degrees": 0.0, "colors": "rock"},
+  "rock_flat": {"path": "res://assets/models/nature/rock_largeC.glb", "scale": 2.6, "y_offset": 0.13, "yaw_degrees": 0.0, "colors": "rock"}
 }

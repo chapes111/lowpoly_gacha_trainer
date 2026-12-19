@@ -8,13 +8,16 @@ extends Node3D
 ##
 ## Manifest entry: either a path string, or
 ##   {"path": "res://assets/models/x.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0,
-##    "offset": [0.0, 0.0, 0.0]}
+##    "offset": [0.0, 0.0, 0.0], "colors": "nature"}
 ## `offset` (optional) shifts an off-centre model pivot; it is added after scaling, in slot space.
+## `colors` (optional) recolours materials by name: {"leafsGreen": [r, g, b]} in sRGB, or the name of a set in the
+## manifest's "_palettes". It also removes the metallic shine glTF gives materials that don't say otherwise.
 
 const MANIFEST_PATH: String = "res://assets/asset_manifest.json"
 
 static var _manifest: Dictionary = {}
 static var _manifest_loaded: bool = false
+static var _recolored: Dictionary = {}
 
 @export var asset_id: StringName = &""
 ## Names of sibling nodes (children of this node's parent) removed when the model loads.
@@ -58,6 +61,8 @@ func _ready() -> void:
 	model.rotation.y = yaw
 	add_child(model)
 	bind_skins(model)
+	if entry is Dictionary and (entry as Dictionary).has("colors"):
+		_recolor(model, (entry as Dictionary)["colors"])
 
 	var parent_node := get_parent()
 	for placeholder_name: String in placeholder_names:
@@ -85,6 +90,31 @@ static func bind_skins(root: Node) -> int:
 			ancestor = ancestor.get_parent()
 			up += "/.."
 	return fixed
+
+
+## Gives the model's surfaces recoloured copies of their materials, shared between all slots.
+static func _recolor(model: Node, colors: Variant) -> void:
+	var table: Dictionary = {}
+	if colors is Dictionary:
+		table = colors
+	elif _manifest.get("_palettes") is Dictionary:
+		table = (_manifest["_palettes"] as Dictionary).get(String(colors), {})
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for i: int in mi.mesh.get_surface_count() if mi.mesh != null else 0:
+			var mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if mat == null:
+				continue
+			var c: Variant = table.get(mat.resource_name)
+			var key: String = "%s %s %s" % [mat.resource_name, mat.albedo_color, c]
+			if not _recolored.has(key):
+				var copy := mat.duplicate() as BaseMaterial3D
+				copy.metallic = 0.0
+				copy.roughness = 1.0
+				if c is Array and (c as Array).size() == 3:
+					copy.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+				_recolored[key] = copy
+			mi.set_surface_override_material(i, _recolored[key])
 
 
 static func _get_entry(id: StringName) -> Variant:

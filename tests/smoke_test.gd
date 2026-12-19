@@ -2882,7 +2882,29 @@ func _check_props_on_ground(main: Node3D) -> void:
 	_check(blades < 0.02, "grass blades follow the slope (worst %.3f m)" % blades)
 	_check(inside, "grass trigger boxes cover a walker on every corner of the slope")
 	var scatter := main.get_node("Scatter") as WorldScatter
-	_check(scatter.instance_total == 2000 and scatter.collider_total == 2000, "2,000 scattered trees and rocks, each with a collider")
+	_check(absi(scatter.instance_total - 2000) < 60 and scatter.collider_total > 1780,
+		"about 2,000 scattered trees, bushes and rocks (%d, %d with a collider)" % [scatter.instance_total, scatter.collider_total])
+	_check(scatter.grove_total > 1300, "most trees stand in groves (%d)" % scatter.grove_total)
+	var astray: int = 0
+	var groves: Array = WorldScatter.load_groves()
+	for g: Array in groves:
+		for k: int in 16:
+			var edge := Vector2(float(g[0]), float(g[1])) + Vector2.from_angle(k * TAU / 16.0) * float(g[2])
+			astray += 0 if WorldScatter.is_clear(edge.x, edge.y) else 1
+	_check(groves.size() >= 40 and astray == 0, "groves keep clear of the village, the wild zones and the path")
+	var shiny: Array[String] = []
+	for id: String in ["tree", "pine", "rock", "bush", "flower_red", "mushrooms"]:
+		var slot := ModelSlot.new()
+		slot.asset_id = StringName(id)
+		main.add_child(slot)
+		for node: Node in slot.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for k: int in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(k) as BaseMaterial3D
+				if mat.metallic > 0.0 or (mat.albedo_color.b > mat.albedo_color.g and mat.resource_name.begins_with("leafs")):
+					shiny.append("%s/%s" % [id, mat.resource_name])
+		slot.queue_free()
+	_check(shiny.is_empty(), "nature models take the manifest colours and lose their metallic shine %s" % str(shiny))
 
 
 ## The ground without the Terrain3D addon.
