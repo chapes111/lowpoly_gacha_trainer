@@ -1,0 +1,161 @@
+{
+  "engine": "4.7.2-stable (official)",
+  "engine_ready_ms": 3334,
+  "first_world_frame_ms": 18280,
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1080 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+  "hilltop": [
+    296.0,
+    23.3,
+    -316.0
+  ],
+  "memory_end_mb": 53.6,
+  "memory_start_mb": 56.3,
+  "phases": {
+    "fight_6_mobs": {
+      "bars_visible": 6,
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 2.39,
+      "cpu_ms": 39.64,
+      "draws": 888,
+      "evade_ticks": 0,
+      "fps": 49.2,
+      "mob_ground_gap_max_m": 0.019,
+      "mobs_reached_after_s": [
+        3.4,
+        3.3,
+        3.4,
+        3.3,
+        3.3,
+        2.5
+      ],
+      "p95_ms": 21.4,
+      "prims": 463975,
+      "ring_ground_gap_max_m": 0.022,
+      "slope_deg": 14.7,
+      "vram_mb": 285.4,
+      "worst_ms": 451.5
+    },
+    "flat_main_village": {
+      "cpu_ms": 11.02,
+      "draws": 873,
+      "fps": 50.0,
+      "p95_ms": 20.4,
+      "prims": 76133,
+      "vram_mb": 261.0,
+      "worst_ms": 20.9
+    },
+    "hilltop": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 2.56,
+      "cpu_ms": 10.75,
+      "draws": 862,
+      "fps": 50.0,
+      "p95_ms": 20.4,
+      "prims": 496571,
+      "vram_mb": 285.4,
+      "worst_ms": 20.7
+    },
+    "run_hills": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 1.46,
+      "cpu_ms": 9.58,
+      "draws": 224,
+      "fps": 50.0,
+      "ground": {
+        "airborne_pct": 0.0,
+        "avg_speed": 5.93,
+        "gap_max_m": 0.028,
+        "gap_min_m": -0.002,
+        "jitter_ticks": 0,
+        "slope_max_deg": 20.3,
+        "stalled_ticks": 2,
+        "ticks": 3819
+      },
+      "missed_points": 0,
+      "p95_ms": 21.9,
+      "prims": 381120,
+      "vram_mb": 283.4,
+      "worst_ms": 25.3
+    },
+    "run_path": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 1.23,
+      "cpu_ms": 11.23,
+      "draws": 192,
+      "fps": 50.0,
+      "ground": {
+        "airborne_pct": 0.0,
+        "avg_speed": 5.94,
+        "gap_max_m": 0.023,
+        "gap_min_m": -0.002,
+        "jitter_ticks": 0,
+        "slope_max_deg": 18.8,
+        "stalled_ticks": 2,
+        "ticks": 3877
+      },
+      "missed_points": 0,
+      "p95_ms": 21.8,
+      "prims": 374630,
+      "vram_mb": 283.4,
+      "worst_ms": 27.8
+    },
+    "soak_5_min": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 1.23,
+      "cpu_ms": 9.35,
+      "draws": 1084,
+      "fps": 50.0,
+      "missed_points": 0,
+      "p95_ms": 21.2,
+      "prims": 458216,
+      "vram_mb": 285.4,
+      "worst_ms": 29.6
+    },
+    "steep_patch": {
+      "camera_below_ground_frames": 51,
+      "camera_min_clearance_m": 0.02,
+      "climbed": false,
+      "cpu_ms": 15.31,
+      "descended": true,
+      "draws": 242,
+      "fps": 50.0,
+      "ground": {
+        "airborne_pct": 6.6,
+        "avg_speed": 2.23,
+        "gap_max_m": 0.581,
+        "gap_min_m": 0.01,
+        "jitter_ticks": 0,
+        "slope_max_deg": 44.7,
+        "stalled_ticks": 347,
+        "ticks": 593
+      },
+      "height_gained_m": 4.2,
+      "p95_ms": 21.6,
+      "prims": 438816,
+      "steepest_deg": 50.7,
+      "vram_mb": 283.4,
+      "worst_ms": 23.7
+    },
+    "village": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 3.06,
+      "cpu_ms": 32.72,
+      "draws": 981,
+      "fps": 50.0,
+      "p95_ms": 21.1,
+      "prims": 392530,
+      "vram_mb": 283.2,
+      "worst_ms": 22.3
+    }
+  },
+  "platform": "Web",
+  "refresh_hz": -1.0,
+  "scattered": 2000,
+  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "vsync": true,
+  "window": [
+    1701,
+    1283
+  ],
+  "world_load_ms": 14933
+}

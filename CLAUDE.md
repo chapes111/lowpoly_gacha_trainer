@@ -41,11 +41,16 @@ Follow these in every plan, and say so when a request or an existing system conf
 - **Placeholders must keep working.** Every model goes through `assets/asset_manifest.json` and a `ModelSlot`.
   Things with collision keep a primitive placeholder and their collider. The game must run with any model
   file deleted. Don't hard-code model paths in scripts.
-- **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm`, about 38 MB)
+- **Pinned versions:** Godot 4.7.2 and Terrain3D 1.1.0. Don't upgrade either without asking. Game code uses
+  `WorldTerrain` for ground height and never calls the addon; only `scripts/world/terrain3d_backend.gd` does.
+- **New effects shown in a fight** go into `scripts/combat/combat_warmup.gd`, or their first use stalls the browser.
+- **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm` plus
+  `index.side.wasm`, about 46 MB)
   is fixed and not counted. Prefer glTF/GLB with shared atlases, downscale textures to 1024 px or less,
   and copy only the files actually used from `~/asset_packs`.
 - **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
-  (`python3 tools/generate_world.py`). Don't hand-edit main.tscn, because the next regeneration would undo it.
+  (`python3 tools/generate_world.py`), after `tools/generate_heightmap.py` and `tools/bake_terrain3d.tscn` if the
+  ground changed. Don't hand-edit main.tscn, because the next regeneration would undo it.
 - **Never touch the real save** (`user://savegame.tres`, the user's progress). The smoke test redirects
   `GameManager.save_path`. Don't run project code through `godot -s <script>`: the GameManager autoload then
   autosaves to the real save on quit. Put such checks in the smoke test instead.

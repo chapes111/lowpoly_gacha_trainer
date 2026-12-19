@@ -73,6 +73,16 @@ Branch `feature/combat-polish` (2026-12-18):
 - [x] Playtested in the browser (2026-12-18): no stutter when the first bar appears (worst frame 22 ms after
   the warm-up), ring, bars and facing all fine
 
+Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
+- [x] Terrain3D 1.1.0 behind `WorldTerrain`: 1 km of hills, village on a flat plateau, wild zones on real ground,
+  2,000 trees and rocks with colliders, mountains outside the border, placeholder ground without the addon
+- [x] Web export with extensions on, threads off; the deploy stops on addon errors or missing wasm files (tested in
+  the CI image); Godot and Terrain3D versions pinned
+- [x] First-fight stall in browsers gone: `CombatWarmup` draws the ring, labels, HUD and creatures behind the start menu,
+  4 s cap. Worst fight frame: Chromium 394 -> 36 ms, Firefox 118 -> 30 ms; start-up cost about 2 s and 1 s
+- [x] Light separation between fighting mobs, so a pack spreads around its target
+- [ ] Playtest in Safari on the laptop
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls

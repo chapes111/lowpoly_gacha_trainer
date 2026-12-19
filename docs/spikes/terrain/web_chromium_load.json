@@ -1,0 +1,17 @@
+{
+  "flat_world": {
+    "files_ms": 140,
+    "first_frames_ms": 8542,
+    "nodes_ms": 730
+  },
+  "ground_only": {
+    "files_ms": 52,
+    "first_frames_ms": 3326,
+    "nodes_ms": 1163
+  },
+  "terrain_world": {
+    "files_ms": 16,
+    "first_frames_ms": 2630,
+    "nodes_ms": 1776
+  }
+}
