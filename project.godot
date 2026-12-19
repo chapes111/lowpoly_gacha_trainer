@@ -7,6 +7,7 @@ config_version=5
 
 config/name="Lowpoly Gacha Trainer"
 run/main_scene="res://scenes/main.tscn"
+run/main_scene.world_bench="res://tests/world_bench.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
