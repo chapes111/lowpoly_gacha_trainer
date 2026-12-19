@@ -90,7 +90,14 @@ Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
   the ground photo is yellowish and distant hills still take on the tan fog (55-59), so (2b) and (2d) finish it
 - [x] Exposure approved from the screenshots in `docs/look-pass-1` (2026-12-18)
-- [ ] Palette and painted ground (2b), trees and rocks (2c), sky and fog (2d), nameplates (2e)
+- [x] Palette and painted ground (2b): CC0 hand-painted grass, dirt, rock and plaza paving, graded to one palette;
+  Terrain3D detiling and macro variation plus a baked tint (lush valleys, golden hilltops). Grass hue now 82-88
+- [x] Trees and rocks (2c): natural colours from the manifest (`colors`), 46 groves with clearings, pines, rock clusters
+- [x] Sky and fog (2d): blue sky to a warm horizon, light distance fog, low fog in the valleys
+- [x] Nameplates (2e): in a crowd only the target and hurt mobs keep their names; fighting mobs show just a bar
+- [x] Measured: 50 fps in Chromium and Firefox (monitor limit), 230+ on desktop. Worst first-fight frame 27-40 ms in
+  Chromium (5 runs) and 28-31 ms in Firefox (4 of 5 runs, one had 80 ms). World load in Chromium 17.0 -> 18.2 s
+- [ ] Playtest
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

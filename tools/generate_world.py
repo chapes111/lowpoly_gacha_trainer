@@ -596,10 +596,10 @@ def build():
     s.box("FarGround", "Terrain", (0, -19, 0), (2600, 0.1, 2600), GRASS_FAR)
     plaza_mat = s.sub("StandardMaterial3D", {
         "albedo_texture": 'ExtResource("%s")' % s.ext_resource("Texture2D", "res://assets/terrain/hills/textures/plaza.png"),
-        "roughness": "1.0", "uv1_triplanar": "true", "uv1_world_triplanar": "true", "uv1_scale": vec3(0.34, 0.34, 0.34)})
-    plaza_mesh = s.sub("BoxMesh", {"material": 'SubResource("%s")' % plaza_mat, "size": vec3(40, 0.06, 32)})
+        "roughness": "1.0", "uv1_scale": vec3(40 * 0.34, 32 * 0.34, 1)})
+    plaza_mesh = s.sub("PlaneMesh", {"material": 'SubResource("%s")' % plaza_mat, "size": "Vector2(40, 32)"})
     s.node("TownPlaza", "MeshInstance3D", "Terrain", {
-        "transform": xform(0, 0.03, 4), "mesh": 'SubResource("%s")' % plaza_mesh})
+        "transform": xform(0, 0.06, 4), "mesh": 'SubResource("%s")' % plaza_mesh})
     s.node("WorldBounds", "StaticBody3D", "Terrain")
     bounds = [((-508, 20, 0), (2, 120, 1024)), ((507, 20, 0), (2, 120, 1024)),
               ((0, 20, -508), (1024, 120, 2)), ((0, 20, 507), (1024, 120, 2))]

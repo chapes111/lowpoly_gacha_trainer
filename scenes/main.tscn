@@ -66,13 +66,11 @@ roughness = 1.0
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
 albedo_texture = ExtResource("ext_19")
 roughness = 1.0
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv1_scale = Vector3(0.34, 0.34, 0.34)
+uv1_scale = Vector3(13.6, 10.88, 1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_7"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_7"]
 material = SubResource("StandardMaterial3D_6")
-size = Vector3(40, 0.06, 32)
+size = Vector2(40, 32)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8"]
 size = Vector3(2, 120, 1024)
@@ -2175,8 +2173,8 @@ mesh = SubResource("BoxMesh_4")
 material_override = SubResource("StandardMaterial3D_5")
 
 [node name="TownPlaza" type="MeshInstance3D" parent="Terrain"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 4)
-mesh = SubResource("BoxMesh_7")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 4)
+mesh = SubResource("PlaneMesh_7")
 
 [node name="WorldBounds" type="StaticBody3D" parent="Terrain"]
 

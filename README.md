@@ -51,7 +51,8 @@ Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/work
 exports and publishes it, in the pinned image `barichello/godot-ci:4.7.2`. Its steps are in
 `.github/scripts/web_build.sh`; an error from the addon or a script, or a missing web file, stops the deploy.
 
-**World and terrain:** `tools/generate_heightmap.py` makes the hills, `godot --headless res://tools/bake_terrain3d.tscn`
+**World and terrain:** `tools/generate_heightmap.py` makes the hills, their tint and the grove list
+(`tools/make_ground_textures.py` packs the painted textures), `godot --headless res://tools/bake_terrain3d.tscn`
 turns them into Terrain3D data, and `tools/generate_world.py` writes `scenes/main.tscn` with every prop on the ground.
 Game code asks `WorldTerrain` for heights. Without the addon, plain placeholder ground is built instead.
 

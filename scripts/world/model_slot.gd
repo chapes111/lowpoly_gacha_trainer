@@ -92,7 +92,8 @@ static func bind_skins(root: Node) -> int:
 	return fixed
 
 
-## Gives the model's surfaces recoloured copies of their materials, shared between all slots.
+## Gives the model's surfaces recoloured materials, shared between all slots. Untextured ones become plain materials
+## like the village's: every other mix of material options is one more shader to compile at start-up.
 static func _recolor(model: Node, colors: Variant) -> void:
 	var table: Dictionary = {}
 	if colors is Dictionary:
@@ -108,7 +109,9 @@ static func _recolor(model: Node, colors: Variant) -> void:
 			var c: Variant = table.get(mat.resource_name)
 			var key: String = "%s %s %s" % [mat.resource_name, mat.albedo_color, c]
 			if not _recolored.has(key):
-				var copy := mat.duplicate() as BaseMaterial3D
+				var copy: BaseMaterial3D = StandardMaterial3D.new() if mat.albedo_texture == null else mat.duplicate()
+				copy.resource_name = mat.resource_name
+				copy.albedo_color = mat.albedo_color
 				copy.metallic = 0.0
 				copy.roughness = 1.0
 				if c is Array and (c as Array).size() == 3:
