@@ -79,7 +79,8 @@ Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
 - [x] Web export with extensions on, threads off; the deploy stops on addon errors or missing wasm files (tested in
   the CI image); Godot and Terrain3D versions pinned
 - [x] First-fight stall in browsers gone: `CombatWarmup` draws the ring, labels, HUD and creatures behind the start menu,
-  4 s cap. Worst fight frame: Chromium 394 -> 36 ms, Firefox 118 -> 30 ms; start-up cost about 2 s and 1 s
+  4 s cap. Worst fight frame: Chromium 394 -> about 39 ms (one run of ten had 67 ms), Firefox 118 -> 28 ms;
+  start-up cost about 2 s and 1 s
 - [x] Light separation between fighting mobs, so a pack spreads around its target
 - [ ] Playtest in Safari on the laptop
 

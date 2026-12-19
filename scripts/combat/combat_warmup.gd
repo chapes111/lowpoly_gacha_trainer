@@ -7,6 +7,12 @@ extends RefCounted
 ## One item at a time; no new item starts after CAP_SECONDS, and StartMenu opens by then whatever is left.
 
 const CAP_SECONDS: float = 4.0
+## Milliseconds this page has spent hidden (another tab in front), counted from the first call.
+const HIDDEN_MS_JS: String = """(()=>{let s=window.warmupHidden;
+if(!s){s=window.warmupHidden={ms:0,t:document.hidden?performance.now():0};
+document.addEventListener('visibilitychange',()=>{const n=performance.now();if(document.hidden)s.t=n;else if(s.t){s.ms+=n-s.t;s.t=0}})}
+return s.ms+(s.t?performance.now()-s.t:0)})()"""
+
 ## Metres ahead of the camera, out of reach of every village light (omni ranges are under 10 m).
 const FAR: float = 70.0
 ## Frames each item stays on screen: one to draw, one for the driver to finish.
@@ -24,13 +30,20 @@ static var done: bool = false
 static var last_report: Dictionary = {}
 
 
+## Clock for the cap: a hidden browser tab gets no frames, so its time doesn't count (the cap would otherwise
+## skip the warm-up for everyone who looks at another tab while the game loads).
+static func clock_ms() -> int:
+	var hidden: int = int(JavaScriptBridge.eval(HIDDEN_MS_JS, true)) if OS.has_feature("web") else 0
+	return Time.get_ticks_msec() - hidden
+
+
 static func run(camera: Camera3D) -> void:
 	if done or not enabled or camera == null:
 		return
 	var tree: SceneTree = camera.get_tree()
 	while test_stall:
 		await tree.process_frame
-	var started: int = Time.get_ticks_msec()
+	var started: int = clock_ms()
 	var items: Dictionary = {}
 	var capped: bool = false
 	var holder := Node3D.new()
@@ -43,7 +56,7 @@ static func run(camera: Camera3D) -> void:
 		spot.position = Vector3(0.0, 0.0, -ahead)
 		spots.append(spot)
 	for item: Array in _items(tree):
-		if Time.get_ticks_msec() - started >= CAP_SECONDS * 1000.0:
+		if clock_ms() - started >= CAP_SECONDS * 1000.0:
 			capped = true
 			break
 		var t: int = Time.get_ticks_msec()
@@ -63,7 +76,7 @@ static func run(camera: Camera3D) -> void:
 	holder.queue_free()
 	done = true
 	OverheadBar.warmed_up = OverheadBar.warmed_up or items.has("hp bar")
-	last_report = {"total_ms": Time.get_ticks_msec() - started, "capped": capped, "items": items}
+	last_report = {"total_ms": clock_ms() - started, "capped": capped, "items": items}
 	print("CombatWarmup ", JSON.stringify(last_report))
 
 

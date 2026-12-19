@@ -107,10 +107,19 @@ func _prepare() -> void:
 	_set_preparing(true)
 	for i: int in 2:
 		await get_tree().process_frame
-	get_tree().create_timer(CombatWarmup.CAP_SECONDS).timeout.connect(_set_preparing.bind(false))
+	_release_at_cap()
 	await CombatWarmup.run(get_viewport().get_camera_3d())
 	if is_inside_tree():
 		_set_preparing(false)
+
+
+func _release_at_cap() -> void:
+	var started: int = CombatWarmup.clock_ms()
+	while preparing and CombatWarmup.clock_ms() - started < CombatWarmup.CAP_SECONDS * 1000.0:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_set_preparing(false)
 
 
 func _set_preparing(on: bool) -> void:
