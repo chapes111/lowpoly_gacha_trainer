@@ -5,7 +5,7 @@ extends Node
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: firstuse, load, look.
 ## look = still shots of fixed views (gate, vista, plaza, tavern, shrine, hills) with the HUD hidden; on the desktop
-## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {property: value}}}.
+## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {..}, "sky": {..}}}.
 ## engage = Goldmeadow's real mobs from first sight to the first kill; firstuse = each effect alone (use nowarm).
 ## On the web the result is shown on the page with a Copy button and also POSTed to result (serve_bench.py).
 ## "BENCH SHOT <name>" marks a still moment for a screenshot. Uses its own save file.
@@ -240,7 +240,7 @@ func _phase_look() -> void:
 		_place(views[view][0], views[view][1], views[view][2], views[view][3])
 		await _wait(1.2)
 		for setup: String in setups:
-			for pair: Array in [[env, "env"], [sun, "sun"]]:
+			for pair: Array in [[env, "env"], [sun, "sun"], [env.sky.sky_material, "sky"]]:
 				var values: Dictionary = (setups[setup] as Dictionary).get(pair[1], {})
 				for property: String in values:
 					var v: Variant = values[property]

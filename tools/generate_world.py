@@ -30,8 +30,8 @@ ROOF_BLUE = (0.24, 0.36, 0.52)
 ROOF_THATCH = (0.72, 0.54, 0.24)
 GOLD = (0.9, 0.7, 0.2)
 CRIMSON = (0.65, 0.1, 0.12)
-MOUNTAIN = (0.42, 0.48, 0.6)
-SNOW = (0.95, 0.96, 1.0)
+MOUNTAIN = (0.36, 0.41, 0.46)
+SNOW = (0.80, 0.84, 0.88)
 FLAME = (1.0, 0.55, 0.12)
 WATER = (0.25, 0.55, 0.85)
 
@@ -547,12 +547,13 @@ def build():
     r_controls = s.ext_resource("PackedScene", "res://scenes/ui/controls_panel.tscn")
     rng = random.Random(11)
 
-    # Environment: warm sky, hazy fog, slightly warm sun with cool ambient fill ----------
+    # Environment: blue sky to a warm horizon, light distance fog plus low fog in the valleys, warm sun, cool fill ----------
     sky_mat = s.sub("ProceduralSkyMaterial", {
-        "sky_top_color": color((0.22, 0.42, 0.78)),
-        "sky_horizon_color": color((0.97, 0.80, 0.58)),
-        "sky_curve": "0.15",
-        "ground_horizon_color": color((0.85, 0.72, 0.52)),
+        "sky_top_color": color((0.21, 0.46, 0.80)),
+        "sky_horizon_color": color((0.94, 0.87, 0.71)),
+        "sky_curve": "0.2",
+        "energy_multiplier": "1.3",
+        "ground_horizon_color": color((0.94, 0.87, 0.71)),
         "ground_bottom_color": color((0.32, 0.38, 0.26)),
         "sun_angle_max": "40.0",
     })
@@ -568,8 +569,12 @@ def build():
         "tonemap_exposure": "0.88",
         "tonemap_white": "6.0",
         "fog_enabled": "true",
-        "fog_light_color": color((0.92, 0.80, 0.62)),
-        "fog_density": "0.0012",
+        "fog_light_color": color((0.77, 0.80, 0.74)),
+        "fog_density": "0.0009",
+        "fog_aerial_perspective": "0.25",  # distant things take on the sky behind them
+        "fog_sky_affect": "0.0",
+        "fog_height": "-6.0",
+        "fog_height_density": "0.03",
     })
 
     s.node("Main", "Node3D", None, {"script": 'ExtResource("%s")' % r_main})
