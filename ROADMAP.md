@@ -2,6 +2,15 @@
 
 Paste feedback here after each play session, then ask Claude to turn the top items into the next iteration.
 
+## Vision and priorities
+The long-term direction; plans should follow it.
+1. **Target look:** classic WoW: hand-painted, warm, rolling terrain. Free CC0 assets for now, never ripped assets.
+2. **World scale:** grow toward a WoW-sized world, testing at about Elwynn Forest scale. Mobs roam the whole
+   area; grass is for looks only.
+3. **Platforms:** the web build is for easy sharing and testing only. It must not limit the final game's
+   fidelity, size or tech. Game logic stays renderer-agnostic, and desktop builds are planned alongside web.
+4. **Combat:** real-time and WoW-like. The creatures are the fighters; the trainer is the explorer.
+
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
 - [x] Make the lever and screen effects visible: the lever and lights now live in the slot UI; the world
@@ -64,6 +73,33 @@ Branch `feature/combat-polish` (2026-12-18):
 - [x] Playtested in the browser (2026-12-18): no stutter when the first bar appears (worst frame 22 ms after
   the warm-up), ring, bars and facing all fine
 
+Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
+- [x] Terrain3D 1.1.0 behind `WorldTerrain`: 1 km of hills, village on a flat plateau, wild zones on real ground,
+  2,000 trees and rocks with colliders, mountains outside the border, placeholder ground without the addon
+- [x] Web export with extensions on, threads off; the deploy stops on addon errors or missing wasm files (tested in
+  the CI image); Godot and Terrain3D versions pinned
+- [x] First-fight stall in browsers gone: `CombatWarmup` draws the ring, labels, HUD and creatures behind the start menu,
+  4 s cap. Worst fight frame: Chromium 394 -> about 39 ms (one run of ten had 67 ms), Firefox 118 -> 28 ms;
+  start-up cost about 2 s and 1 s
+- [x] Light separation between fighting mobs, so a pack spreads around its target
+- [x] Playtest in Safari on the laptop (2026-12-18): no stutter, collisions fine, but the ground was invisible:
+  Terrain3D's shader exceeded the 16 KB uniform block of Apple GPUs. Fixed in the bake (region map packed)
+- [x] Ground confirmed visible in Safari (2026-12-19, local web build on the Mac): the packed region map fixed it
+
+Branch `feature/look-pass-1`, slice 2: look pass 1:
+- [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
+  the ground photo is yellowish and distant hills still take on the tan fog (55-59), so (2b) and (2d) finish it
+- [x] Exposure approved from the screenshots in `docs/look-pass-1` (2026-12-18)
+- [x] Palette and painted ground (2b): CC0 hand-painted grass, dirt, rock and plaza paving, graded to one palette;
+  Terrain3D detiling and macro variation plus a baked tint (lush valleys, golden hilltops). Grass hue now 82-88
+- [x] Trees and rocks (2c): natural colours from the manifest (`colors`), 46 groves with clearings, pines, rock clusters
+- [x] Sky and fog (2d): blue sky to a warm horizon, light distance fog, low fog in the valleys
+- [x] Nameplates (2e): in a crowd only the target and hurt mobs keep their names; fighting mobs show just a bar
+- [x] Measured: 50 fps in Chromium and Firefox (monitor limit), 230+ on desktop. Worst first-fight frame 27-40 ms in
+  Chromium (5 runs) and 28-31 ms in Firefox (4 of 5 runs, one had 80 ms). World load in Chromium 17.0 -> 18.2 s
+- [x] Playtest in Safari (2026-12-19): ground, textures, colours and groves look good; the first fight is smooth;
+  in a pack only the target's name shows, and a name stays once its mob is hurt or the pack thins out (as designed)
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -85,6 +121,10 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 -
 
 ## Ideas backlog
+- Hide mob names beyond about 60 m (far-away names still overlap on the horizon; not decided)
+- Shorter first world load: Chromium takes about 18 s, nearly all shader compiling (each material option
+  combination adds a program)
+- Mobs roam the whole area (a later slice; needs its own plan)
 - Village music loop (the slot exists: `assets/audio/music/village.ogg`; Settings then shows a Music slider)
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
@@ -93,6 +133,8 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
 - [x] World combat core, slice 1 (scripts/combat/)
 - Next combat slices: creature roles, fighting with the party, threat, the trainer's own action bar
+- Convert Whisperwood and Thornreach to real-time world combat (medium priority)
+- Keep turn-based battle only as an optional mini-game (low priority)
 - [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
 - [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)

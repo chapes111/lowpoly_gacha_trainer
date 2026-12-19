@@ -24,6 +24,8 @@ var _player: PlayerController = null
 var _last_pos: Vector3 = Vector3.ZERO
 var _distance_accum: float = 0.0
 var _cooldown: float = 0.0
+## Blade centres in this node's space (a headless run can't read them back from the MultiMesh).
+var blade_points: PackedVector3Array = PackedVector3Array()
 
 
 func _ready() -> void:
@@ -35,10 +37,11 @@ func _ready() -> void:
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 
 	var shape := BoxShape3D.new()
-	shape.size = zone_size
+	var ground: Vector2 = _ground_range()
+	shape.size = Vector3(zone_size.x, zone_size.y + ground.y - ground.x, zone_size.z)
 	var col := $CollisionShape3D as CollisionShape3D
 	col.shape = shape
-	col.position = Vector3(0.0, zone_size.y * 0.5, 0.0)
+	col.position = Vector3(0.0, ground.x + shape.size.y * 0.5, 0.0)
 	_build_placeholder_visuals()
 
 
@@ -124,19 +127,37 @@ func _on_input_lock_changed(is_locked: bool) -> void:
 		_distance_accum = 0.0
 
 
-## Placeholder look: a dark ground patch plus a MultiMesh of low-poly grass blades.
+## Lowest and highest ground inside the patch, relative to this node (zero on flat ground).
+func _ground_range() -> Vector2:
+	var out := Vector2.ZERO
+	for i: int in 9:
+		for j: int in 9:
+			var h: float = _ground_at((i / 8.0 - 0.5) * zone_size.x, (j / 8.0 - 0.5) * zone_size.z)
+			out = Vector2(minf(out.x, h), maxf(out.y, h))
+	return out
+
+
+func _ground_at(x: float, z: float) -> float:
+	if not WorldTerrain.has_terrain():
+		return 0.0
+	return WorldTerrain.height_at(global_position.x + x, global_position.z + z) - global_position.y
+
+
+## Placeholder look: a MultiMesh of low-poly grass blades that follows the ground (plus a dark patch when
+## there is no terrain to show it on).
 ## Replace with your own meshes/.glb whenever you like.
 func _build_placeholder_visuals() -> void:
-	var patch := MeshInstance3D.new()
-	var patch_mesh := BoxMesh.new()
-	patch_mesh.size = Vector3(zone_size.x, 0.06, zone_size.z)
-	patch.mesh = patch_mesh
-	patch.position = Vector3(0.0, 0.04, 0.0)
-	var patch_mat := StandardMaterial3D.new()
-	patch_mat.albedo_color = patch_color
-	patch_mat.roughness = 1.0
-	patch.material_override = patch_mat
-	add_child(patch)
+	if not WorldTerrain.has_terrain():
+		var patch := MeshInstance3D.new()
+		var patch_mesh := BoxMesh.new()
+		patch_mesh.size = Vector3(zone_size.x, 0.06, zone_size.z)
+		patch.mesh = patch_mesh
+		patch.position = Vector3(0.0, 0.04, 0.0)
+		var patch_mat := StandardMaterial3D.new()
+		patch_mat.albedo_color = patch_color
+		patch_mat.roughness = 1.0
+		patch.material_override = patch_mat
+		add_child(patch)
 
 	var blade := PrismMesh.new()
 	blade.size = Vector3(0.35, 0.9, 0.05)
@@ -156,6 +177,8 @@ func _build_placeholder_visuals() -> void:
 			0.45,
 			randf_range(-zone_size.z * 0.5, zone_size.z * 0.5)
 		)
+		pos.y += _ground_at(pos.x, pos.z)
+		blade_points.append(pos)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, randf() * TAU), pos))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm

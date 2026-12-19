@@ -20,6 +20,8 @@ static var show_on_boot: bool = true
 static var reload_hook: Callable = Callable()
 
 var mode: Mode = Mode.BOOT
+## True while CombatWarmup runs behind the boot menu: Continue / New Game wait (at most CombatWarmup.CAP_SECONDS).
+var preparing: bool = false
 var title_label: Label
 var continue_button: Button
 var resume_button: Button
@@ -93,8 +95,43 @@ func _add_button(parent: Control, text: String, action: Callable) -> Button:
 
 func open_boot() -> void:
 	_open_as(Mode.BOOT)
-	# Compile the wild-mob HP bar shader now, hidden behind the menu panel (avoids a hitch on the first bar).
-	OverheadBar.warm_up(get_viewport().get_camera_3d())
+	_prepare()
+
+
+## Compiles the first fight's shaders behind the menu. The buttons come back when it is done or at the cap,
+## whichever is first, so a slow (or stuck) warm-up can never lock the menu. The clock starts once the world
+## has drawn: its own first frame can freeze a browser for many seconds, before this menu is even visible.
+func _prepare() -> void:
+	if CombatWarmup.done or not CombatWarmup.enabled:
+		return
+	_set_preparing(true)
+	for i: int in 2:
+		await get_tree().process_frame
+	_release_at_cap()
+	await CombatWarmup.run(get_viewport().get_camera_3d())
+	if is_inside_tree():
+		_set_preparing(false)
+
+
+func _release_at_cap() -> void:
+	var started: int = CombatWarmup.clock_ms()
+	while preparing and CombatWarmup.clock_ms() - started < CombatWarmup.CAP_SECONDS * 1000.0:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_set_preparing(false)
+
+
+func _set_preparing(on: bool) -> void:
+	if on == preparing:
+		return
+	preparing = on
+	var label: String = "Preparing..."
+	for button: Button in [continue_button, new_game_button]:
+		button.disabled = on
+		if on:
+			button.set_meta(&"label", button.text)
+		button.text = label if on else String(button.get_meta(&"label"))
 
 
 func open_pause() -> void:

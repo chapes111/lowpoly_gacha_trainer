@@ -7,6 +7,8 @@ const TOWN_NAME: String = "Goldmeadow Village"
 const WILDS_NAME: String = "Wilds"
 ## Everything west of the town gate counts as the village.
 const TOWN_EDGE_X: float = 24.0
+## ...as long as it is this close to the fountain (the hills west of it are wilds too).
+const TOWN_RADIUS: float = 70.0
 ## Seconds outside every grass patch before the banner switches to "Wilds" (no flicker on the path).
 const WILDS_DELAY: float = 1.5
 
@@ -33,13 +35,17 @@ func _process(delta: float) -> void:
 	if zone != null:
 		_outside_time = 0.0
 		_set_area(zone.zone_data.display_name, zone.zone_data.level_text(), zone.zone_data)
-	elif _player.global_position.x < TOWN_EDGE_X:
+	elif _in_town(_player.global_position):
 		_outside_time = 0.0
 		_set_area(TOWN_NAME, "", null)
 	else:
 		_outside_time += delta
 		if _outside_time >= WILDS_DELAY or _area == TOWN_NAME or _area.is_empty():
 			_set_area(WILDS_NAME, "", null)
+
+
+static func _in_town(pos: Vector3) -> bool:
+	return pos.x < TOWN_EDGE_X and Vector2(pos.x, pos.z).length() < TOWN_RADIUS
 
 
 func get_current_area() -> String:

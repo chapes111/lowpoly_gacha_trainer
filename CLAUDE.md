@@ -3,6 +3,19 @@
 Godot 4.7.2 (GDScript, Compatibility renderer), shipped as a web build. README.md has the layout and controls.
 Live build: https://chapes111.github.io/lowpoly_gacha_trainer/. Every push to `main` deploys it, so pushing publishes.
 
+## Vision and priorities
+Follow these in every plan, and say so when a request or an existing system conflicts with them.
+1. **Target look:** classic WoW: hand-painted, warm, rolling terrain. Use free CC0 assets for now, never ripped
+   assets (from WoW or any other game).
+2. **World scale:** grow toward a WoW-sized world; test at about Elwynn Forest scale. Mobs roam the whole area;
+   grass is for looks only, so don't tie spawns or encounters to it in new work.
+3. **The web build is for easy sharing and testing only.** It must not limit the final game's fidelity, size or
+   tech. Keep game logic renderer-agnostic and plan desktop builds alongside web. The web checks and size budget
+   below apply to the web build, not to the final game: if one blocks the vision, propose a desktop path or a
+   reduced web version instead of cutting the feature.
+4. **Combat is real-time and WoW-like.** Creatures are the fighters, the trainer is the explorer. Don't extend
+   the old turn-based battle.
+
 ## Before saying a change is done
 1. Import and run the smoke test headless. Fix every `SCRIPT ERROR`, `ERROR`, `WARNING` and `FAIL` it prints:
    ```
@@ -28,11 +41,16 @@ Live build: https://chapes111.github.io/lowpoly_gacha_trainer/. Every push to `m
 - **Placeholders must keep working.** Every model goes through `assets/asset_manifest.json` and a `ModelSlot`.
   Things with collision keep a primitive placeholder and their collider. The game must run with any model
   file deleted. Don't hard-code model paths in scripts.
-- **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm`, about 38 MB)
+- **Pinned versions:** Godot 4.7.2 and Terrain3D 1.1.0. Don't upgrade either without asking. Game code uses
+  `WorldTerrain` for ground height and never calls the addon; only `scripts/world/terrain3d_backend.gd` does.
+- **New effects shown in a fight** go into `scripts/combat/combat_warmup.gd`, or their first use stalls the browser.
+- **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm` plus
+  `index.side.wasm`, about 46 MB)
   is fixed and not counted. Prefer glTF/GLB with shared atlases, downscale textures to 1024 px or less,
   and copy only the files actually used from `~/asset_packs`.
 - **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
-  (`python3 tools/generate_world.py`). Don't hand-edit main.tscn, because the next regeneration would undo it.
+  (`python3 tools/generate_world.py`), after `tools/generate_heightmap.py` and `tools/bake_terrain3d.tscn` if the
+  ground changed. Don't hand-edit main.tscn, because the next regeneration would undo it.
 - **Never touch the real save** (`user://savegame.tres`, the user's progress). The smoke test redirects
   `GameManager.save_path`. Don't run project code through `godot -s <script>`: the GameManager autoload then
   autosaves to the real save on quit. Put such checks in the smoke test instead.

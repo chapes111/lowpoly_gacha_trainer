@@ -1,6 +1,6 @@
 # Credits
 
-All third-party assets are CC0 1.0 (public domain). Credit isn't required, but these creators deserve it.
+All third-party art and audio is CC0 1.0 (public domain). Credit isn't required, but these creators deserve it.
 Add a line here whenever you add an asset from a new source, and list which folder it lives in.
 
 ## 3D models
@@ -10,9 +10,22 @@ Add a line here whenever you add an asset from a new source, and list which fold
 | Quaternius | Fantasy Props MegaKit (Standard) | CC0 | `assets/models/props/` (barrel, crate, banner, table, stool, bench, stalls) |
 | Quaternius | Medieval Village MegaKit (Standard) | CC0 | `assets/models/village/` (wagon, fence) |
 | Quaternius | Ultimate Monsters | CC0 | `assets/models/monsters/` (all 15 creatures) |
-| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, rock, flowers, bush, mushrooms, log stack) |
+| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, pines, rocks, flowers, bush, mushrooms, log stack) |
 
 Textures in `props/` and `village/` were downscaled from 2048 to 1024 px. No other changes were made.
+
+## Ground textures
+| Creator | Asset | License | Used in |
+|---|---|---|---|
+| Drummyfish ([OpenGameArt](https://opengameart.org/content/4-hand-painted-ground-textures)) | 4 hand-painted ground textures: grass, dirt, pavement | CC0 | `assets/terrain/hills/textures/`: `grass_*`, `dirt_*`, `plaza.png` |
+| rubberduck ([OpenGameArt](https://opengameart.org/content/handpainted-rock-textures)) | handpainted rock textures: rock_01 | CC0 | `assets/terrain/hills/textures/`: `rock_*` |
+
+Downscaled to 512 px; displacement is packed into the colour alpha and roughness into the normal alpha.
+
+## Addons (not CC0)
+| Author | Addon | License | Used in |
+|---|---|---|---|
+| Cory Petkovsek, Roope Palmroos and contributors | [Terrain3D](https://github.com/TokisanGames/Terrain3D) 1.1.0 | MIT (keep `LICENSE.txt` with it) | `addons/terrain_3d/` (Linux, Windows x86_64, macOS and web no-threads binaries only) |
 
 ## Audio
 | Creator | Pack | License | Used in |

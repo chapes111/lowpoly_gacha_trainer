@@ -1,0 +1,147 @@
+{
+  "engine": "4.7.2-stable (official)",
+  "engine_ready_ms": 16706,
+  "first_world_frame_ms": 19596,
+  "gpu": "Apple GPU",
+  "hilltop": [
+    296.0,
+    23.3,
+    -316.0
+  ],
+  "phases": {
+    "fight_6_mobs": {
+      "bars_visible": 6,
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 2.39,
+      "cpu_ms": 31.97,
+      "draws": 817,
+      "evade_ticks": 0,
+      "fps": 59.0,
+      "mob_ground_gap_max_m": 0.019,
+      "mobs_reached_after_s": [
+        3.3,
+        3.3,
+        3.3,
+        3.6,
+        3.5,
+        2.4
+      ],
+      "p95_ms": 18.0,
+      "prims": 514265,
+      "ring_ground_gap_max_m": 0.021,
+      "slope_deg": 14.7,
+      "vram_mb": 520.5,
+      "worst_ms": 367.0
+    },
+    "flat_main_village": {
+      "cpu_ms": 8.16,
+      "draws": 898,
+      "fps": 60.0,
+      "p95_ms": 18.0,
+      "prims": 77789,
+      "vram_mb": 496.1,
+      "worst_ms": 18.0
+    },
+    "hilltop": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 2.56,
+      "cpu_ms": 8.1,
+      "draws": 789,
+      "fps": 60.0,
+      "p95_ms": 17.0,
+      "prims": 566601,
+      "vram_mb": 520.5,
+      "worst_ms": 19.0
+    },
+    "run_hills": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 1.45,
+      "cpu_ms": 6.83,
+      "draws": 169,
+      "fps": 59.9,
+      "ground": {
+        "airborne_pct": 0.0,
+        "avg_speed": 5.93,
+        "gap_max_m": 0.028,
+        "gap_min_m": -0.002,
+        "jitter_ticks": 0,
+        "slope_max_deg": 20.3,
+        "stalled_ticks": 2,
+        "ticks": 3819
+      },
+      "missed_points": 0,
+      "p95_ms": 17.0,
+      "prims": 455048,
+      "vram_mb": 517.0,
+      "worst_ms": 24.0
+    },
+    "run_path": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 1.23,
+      "cpu_ms": 15.15,
+      "draws": 117,
+      "fps": 59.9,
+      "ground": {
+        "airborne_pct": 0.0,
+        "avg_speed": 5.94,
+        "gap_max_m": 0.023,
+        "gap_min_m": -0.002,
+        "jitter_ticks": 0,
+        "slope_max_deg": 18.8,
+        "stalled_ticks": 2,
+        "ticks": 3877
+      },
+      "missed_points": 0,
+      "p95_ms": 17.0,
+      "prims": 404494,
+      "vram_mb": 517.0,
+      "worst_ms": 101.0
+    },
+    "steep_patch": {
+      "camera_below_ground_frames": 59,
+      "camera_min_clearance_m": 0.02,
+      "climbed": false,
+      "cpu_ms": 7.23,
+      "descended": true,
+      "draws": 169,
+      "fps": 60.0,
+      "ground": {
+        "airborne_pct": 6.6,
+        "avg_speed": 2.23,
+        "gap_max_m": 0.581,
+        "gap_min_m": 0.01,
+        "jitter_ticks": 0,
+        "slope_max_deg": 44.7,
+        "stalled_ticks": 347,
+        "ticks": 593
+      },
+      "height_gained_m": 4.2,
+      "p95_ms": 17.0,
+      "prims": 492206,
+      "steepest_deg": 50.7,
+      "vram_mb": 517.0,
+      "worst_ms": 19.0
+    },
+    "village": {
+      "camera_below_ground_frames": 0,
+      "camera_min_clearance_m": 3.06,
+      "cpu_ms": 7.1,
+      "draws": 964,
+      "fps": 59.7,
+      "p95_ms": 18.0,
+      "prims": 538455,
+      "vram_mb": 513.0,
+      "worst_ms": 24.0
+    }
+  },
+  "platform": "Web",
+  "refresh_hz": -1.0,
+  "scattered": 2000,
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+  "vsync": true,
+  "window": [
+    4112,
+    2400
+  ],
+  "world_load_ms": 2888
+}

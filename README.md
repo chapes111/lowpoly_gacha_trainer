@@ -5,8 +5,8 @@ Goldmeadow Grass, turn-based in the other wild areas.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
 ## Setup on a new machine
-- **Tools:** Godot 4.7.2 with its export templates (the project is saved with 4.7 features, and the web
-  deploy pins 4.7.2), git, and Claude Code.
+- **Tools:** Godot **4.7.2** with its export templates, git, and Claude Code. Godot 4.7.2 and the Terrain3D
+  addon **1.1.0** (in `addons/`, MIT) are pinned: the smoke test and the web deploy fail on other versions.
 - **Asset packs are NOT in the repo.** The files the game uses are already copied into `assets/`, so the game
   runs without them; you need the packs only to add new models or sounds, or to rerun `tools/make_sfx.py`.
   Put them in `~/asset_packs/` (all CC0, see `CREDITS.md`):
@@ -16,7 +16,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
   - Ultimate Monsters (Quaternius)
   - Kenney Nature Kit (`kenney_nature-kit`)
   - Kenney Casino Audio (`kenney_casino-audio`: `tools/make_sfx.py` reads `~/asset_packs/kenney_casino-audio/Audio`)
-- **After cloning:** `git switch feature/slot-shrine-juice`, then `godot --headless --import`.
+- **After cloning:** `godot --headless --import`.
 - **Save and settings** live in `~/.local/share/godot/app_userdata/Lowpoly Gacha Trainer/` (`savegame.tres`,
   `settings.cfg`). Copy them over to keep your progress.
 
@@ -48,7 +48,16 @@ The project uses the Compatibility (WebGL 2) renderer, which is what Godot web e
 
 **Shareable link that updates on every push:** put the project in a GitHub repo, set
 Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/workflows/deploy-web.yml`
-exports and publishes it. The workflow pins `barichello/godot-ci:4.7.2`; change the tag if you use another Godot version.
+exports and publishes it, in the pinned image `barichello/godot-ci:4.7.2`. Its steps are in
+`.github/scripts/web_build.sh`; an error from the addon or a script, or a missing web file, stops the deploy.
+
+**World and terrain:** `tools/generate_heightmap.py` makes the hills, their tint and the grove list
+(`tools/make_ground_textures.py` packs the painted textures), `godot --headless res://tools/bake_terrain3d.tscn`
+turns them into Terrain3D data, and `tools/generate_world.py` writes `scenes/main.tscn` with every prop on the ground.
+Game code asks `WorldTerrain` for heights. Without the addon, plain placeholder ground is built instead.
+
+**Benchmark:** `godot res://tests/world_bench.tscn -- novsync`, or export the `WebBench` preset and run
+`python3 tools/serve_bench.py`.
 
 Web notes: saves persist in the browser (per site). Click the canvas first so it gets keyboard and pointer lock.
 Esc releases the pointer; click the game to lock it again. The game also autosaves when the tab loses focus.

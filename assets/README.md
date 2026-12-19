@@ -7,6 +7,9 @@ Delete the file (or its manifest entry) and the placeholders come back.
 ```json
 "tree": {"path": "res://assets/models/tree.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0}
 ```
+`"colors"` recolours materials by name (`{"leafsGreen": [r, g, b]}`, or the name of a set in `_palettes`) without touching
+the model file, and removes the metallic shine. New nature models should use it.
+
 If a model faces the wrong way, change `yaw_degrees` (try 180). If it floats or sinks, change `y_offset`.
 `offset` (optional `[x, y, z]`) recentres a model whose pivot is not in the middle (banner, wagon, cart stall).
 

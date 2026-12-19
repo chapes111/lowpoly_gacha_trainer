@@ -93,13 +93,16 @@ func set_target(mob: WildMob) -> void:
 	visible = target != null
 	set_process(target != null)
 	if target != null:
-		var r: float = radius()
-		scale = Vector3(r, 1.0, r)
 		_follow()
 
 
 func _follow() -> void:
-	global_position = target.global_position + Vector3.UP * HEIGHT
+	# Lies on the slope: a level disc would cut into the hillside.
+	var at: Vector3 = target.global_position
+	var normal: Vector3 = WorldTerrain.normal_at(at.x, at.z)
+	var r: float = radius()
+	var tilt := Basis(Quaternion(Vector3.UP, normal)) if normal != Vector3.UP else Basis.IDENTITY
+	global_transform = Transform3D(tilt * Basis.from_scale(Vector3(r, 1.0, r)), at + normal * HEIGHT)
 
 
 func _process(delta: float) -> void:

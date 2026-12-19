@@ -96,6 +96,8 @@ func spawn_slot(i: int, pos: Variant = null) -> WildMob:
 	var at: Vector3 = pos if pos is Vector3 else Vector3(
 		_rng.randf_range(box.position.x + 1.0, box.end.x - 1.0), box.position.y + 0.5,
 		_rng.randf_range(box.position.z + 1.0, box.end.z - 1.0))
+	if pos == null and WorldTerrain.has_terrain():
+		at.y = WorldTerrain.height_at(at.x, at.z) + 0.5
 	mob.spawn(inst, at, box, CombatConfig.AI_TICK * float(i) / float(maxi(mobs.size(), 1)))
 	mob_spawned.emit(mob)
 	return mob
