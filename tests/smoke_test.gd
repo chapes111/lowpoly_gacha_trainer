@@ -52,6 +52,7 @@ func _run() -> void:
 	await _test_reels()
 	await _test_summon_cinematic()
 	await _test_onboarding()
+	await _test_world_terrain()
 	await _test_mobs()
 	await _test_world_combat()
 	await _test_world_tutorial()
@@ -2032,7 +2033,7 @@ func _test_models() -> void:
 			st.loaded += 1
 			var box := _world_aabb(slot.get_child(0))
 			# The player sits mid-air before physics runs; measure it relative to its own origin.
-			var ground: float = slot.global_position.y if id == "player" else 0.0
+			var ground: float = slot.global_position.y if id == "player" else WorldTerrain.height_at(slot.global_position.x, slot.global_position.z)
 			st.gap_lo = minf(st.gap_lo, box.position.y - ground)
 			st.gap_hi = maxf(st.gap_hi, box.position.y - ground)
 			var c := box.get_center()
@@ -2502,8 +2503,21 @@ func _test_start_menu() -> void:
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(TEST_SAVE)
 	GameManager.load_game()
+	# A warm-up that never ends: the menu waits for it, but only until the cap.
+	CombatWarmup.done = false
+	CombatWarmup.test_stall = true
 	var main: Node3D = await _spawn_main()
 	var menu := main.get_node("StartMenu") as StartMenu
+	_check(menu.is_open and menu.preparing and menu.new_game_button.disabled and menu.new_game_button.text == "Preparing...",
+		"the boot menu says Preparing... while the combat warm-up runs")
+	var waited: int = Time.get_ticks_msec()
+	while menu.preparing and Time.get_ticks_msec() - waited < 6000:
+		await _frames(1)
+	waited = Time.get_ticks_msec() - waited
+	_check(not menu.preparing and not menu.new_game_button.disabled and waited <= 4200, "a stuck warm-up releases the menu at the 4 s cap (%d ms)" % waited)
+	CombatWarmup.test_stall = false
+	while not CombatWarmup.done:
+		await _frames(1)
 	_check(menu.is_open and menu.mode == StartMenu.Mode.BOOT and not menu.continue_button.visible
 		and menu.new_game_button.text == "Start" and GameManager.is_input_locked and menu.title_label.text == StartMenu.GAME_TITLE,
 		"no save: boot menu shows Start, no Continue, and locks input")
@@ -2782,6 +2796,114 @@ func _step(unit: CombatUnit, seconds: float, in_combat: bool) -> void:
 
 # --- World combat: wild mobs ----------------------------------------------------
 
+## The ground-height seam: flat with no terrain, the heightmap with the spike terrain.
+func _test_world_terrain() -> void:
+	_check(not WorldTerrain.has_terrain() and WorldTerrain.height_at(300.0, -200.0) == 0.0
+		and WorldTerrain.normal_at(300.0, -200.0) == Vector3.UP, "WorldTerrain is flat at y = 0 with no terrain in the tree")
+	const DIR: String = "res://assets/terrain/hills"
+	_check(Engine.get_version_info()["string"].begins_with("4.7.2-stable"), "Godot is the pinned 4.7.2 (%s)" % Engine.get_version_info()["string"])
+	var plugin := ConfigFile.new()
+	_check(plugin.load("res://addons/terrain_3d/plugin.cfg") == OK and plugin.get_value("plugin", "version", "") == "1.1.0"
+		and ClassDB.class_exists(&"Terrain3D"), "Terrain3D is the pinned 1.1.0 and loaded")
+	_fresh_game(500)
+	var main: Node3D = await _spawn_main()
+	await _frames(2)
+	_check(not main.get_node("Terrain/WorldTerrain").call(&"is_placeholder"), "the world uses Terrain3D, not the placeholder ground")
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/terrain.json"))
+	var raw: PackedByteArray = FileAccess.get_file_as_bytes(DIR + "/heightmap.r16")
+	var size: int = int(meta["size"])
+	var span: float = float(meta["max_height"]) - float(meta["min_height"])
+	var worst: float = 0.0
+	for i: int in 400:
+		var x: int = randi_range(1, size - 2)
+		var z: int = randi_range(1, size - 2)
+		var want: float = float(raw.decode_u16((z * size + x) * 2)) / 65535.0 * span + float(meta["min_height"])
+		worst = maxf(worst, absf(WorldTerrain.height_at(x - size * 0.5, z - size * 0.5) - want))
+	_check(WorldTerrain.has_terrain() and worst < 0.03, "terrain matches the heightmap (worst %.3f m)" % worst)
+	var off: float = 0.0
+	for i: int in 200:
+		var p := Vector2.from_angle(randf() * TAU) * randf_range(0.0, 68.0)
+		off = maxf(off, absf(WorldTerrain.height_at(p.x, p.y)))
+	_check(off < 0.001, "the village plateau is flat at y = 0 (worst %.4f m)" % off)
+	var space := main.get_world_3d().direct_space_state
+	var gap: float = 0.0
+	for i: int in 100:
+		var x: float = randf_range(130.0, 480.0)
+		var z: float = randf_range(-480.0, 480.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80.0, z), Vector3(x, -80.0, z), 1))
+		gap = maxf(gap, absf((hit["position"] as Vector3).y - WorldTerrain.height_at(x, z)) if not hit.is_empty() else 99.0)
+	_check(gap < 0.1, "collision matches height_at (worst %.3f m)" % gap)
+	await _seconds(2.2)
+	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var grounded: bool = spawner.alive_count() == 6
+	for mob: WildMob in spawner.mobs:
+		grounded = grounded and absf(mob.global_position.y - WorldTerrain.height_at(mob.global_position.x, mob.global_position.z)) < 0.8
+	_check(grounded, "six mobs stand on the terrain")
+	_check_props_on_ground(main)
+	main.queue_free()
+	await _frames(2)
+	_check(not WorldTerrain.has_terrain(), "removing the world unregisters its terrain")
+	await _test_placeholder_ground(raw, size, span, float(meta["min_height"]))
+
+
+## Props, grass and colliders follow the hills.
+func _check_props_on_ground(main: Node3D) -> void:
+	var worst: float = 0.0
+	for node: Node in main.get_node("WildZone").get_children():
+		var n := node as Node3D
+		if n == null or n is MobSpawner:
+			continue
+		var above: float = n.global_position.y - WorldTerrain.height_at(n.global_position.x, n.global_position.z)
+		if String(n.name).begins_with("Rock"):  # a boulder's origin is its centre
+			above = minf(absf(above), absf(above - 0.35 * (n.get_node("CollisionShape3D") as CollisionShape3D).shape.radius / 0.85))
+		worst = maxf(worst, absf(above))
+	_check(worst < 0.05, "wild zone props and grass sit on the ground (worst %.3f m)" % worst)
+	var blades: float = 0.0
+	var inside: bool = true
+	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
+		var zone := node as TallGrassZone
+		for point: Vector3 in zone.blade_points:
+			var at: Vector3 = zone.global_transform * point
+			blades = maxf(blades, absf(at.y - 0.45 - WorldTerrain.height_at(at.x, at.z)))
+		var col := zone.get_node("CollisionShape3D") as CollisionShape3D
+		var half: float = (col.shape as BoxShape3D).size.y * 0.5
+		for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+			var cx: float = zone.global_position.x + corner.x * zone.zone_size.x
+			var cz: float = zone.global_position.z + corner.y * zone.zone_size.z
+			var h: float = WorldTerrain.height_at(cx, cz)
+			inside = inside and h >= col.global_position.y - half - 0.05 and h + 2.0 <= col.global_position.y + half
+	_check(blades < 0.02, "grass blades follow the slope (worst %.3f m)" % blades)
+	_check(inside, "grass trigger boxes cover a walker on every corner of the slope")
+	var scatter := main.get_node("Scatter") as WorldScatter
+	_check(scatter.instance_total == 2000 and scatter.collider_total == 2000, "2,000 scattered trees and rocks, each with a collider")
+
+
+## The ground without the Terrain3D addon.
+func _test_placeholder_ground(raw: PackedByteArray, size: int, span: float, lo: float) -> void:
+	var world := Node3D.new()
+	var ground := Node3D.new()
+	ground.set_script(load("res://scripts/world/terrain3d_backend.gd"))
+	ground.set(&"force_placeholder", true)
+	world.add_child(ground)
+	add_child(world)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := world.get_world_3d().direct_space_state
+	var off: float = 0.0
+	var gap: float = 0.0
+	for i: int in 100:
+		var x: int = randi_range(-500, 500)
+		var z: int = randi_range(-500, 500)
+		var h: float = WorldTerrain.height_at(x, z)
+		off = maxf(off, absf(h - float(raw.decode_u16(((z + size / 2) * size + x + size / 2) * 2)) / 65535.0 * span - lo))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80.0, z), Vector3(x, -80.0, z), 1))
+		gap = maxf(gap, absf((hit["position"] as Vector3).y - h) if not hit.is_empty() else 99.0)
+	_check(ground.call(&"is_placeholder") and off < 1.5 and gap < 0.02,
+		"placeholder ground without the addon: near the real heights (worst %.2f m), collision matches (%.3f m)" % [off, gap])
+	world.queue_free()
+	await _frames(2)
+
+
 func _test_mobs() -> void:
 	_fresh_game(500)
 	var main: Node3D = await _spawn_main()
@@ -2806,6 +2928,8 @@ func _test_mobs() -> void:
 	phys_ms /= 60.0
 	print("  World physics with 6 mobs: %.2f ms per physics frame" % phys_ms)
 	_check(phys_ms < 8.0, "6 live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % phys_ms)
+
+	await _check_mob_separation(main, spawner)
 
 	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
 	var mob: WildMob = spawner.mobs[0]
@@ -2935,6 +3059,46 @@ func _place_mob(spawner: MobSpawner, slot: int, species: StringName, level: int,
 	spawner.release(mob)
 	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, spawner._patches[0], 0.0)
 	return mob
+
+
+## Six mobs pulled from the same side end up around the target, apart from each other and standing still.
+func _check_mob_separation(main: Node3D, spawner: MobSpawner) -> void:
+	spawner.set_physics_process(false)
+	var dummy := Node3D.new()
+	main.add_child(dummy)
+	dummy.global_position = Vector3(45.0, 0.0, 0.0)
+	dummy.add_to_group(&"mob_target")
+	for i: int in 6:
+		var m: WildMob = spawner.mobs[i]
+		spawner.release(m)
+		m.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4),
+			Vector3(54.0 + 0.2 * i, 0.5, 0.1 * (i % 2)), spawner._patches[0], CombatConfig.AI_TICK * i / 6.0)
+		m.pull(dummy)
+	await _seconds(5.0)
+	var before: Array[Vector3] = []
+	for m: WildMob in spawner.mobs:
+		before.append(m.global_position)
+	var fighting: int = 0
+	var samples: int = 0
+	for i: int in 20:
+		await _seconds(0.1)
+		for m: WildMob in spawner.mobs:
+			samples += 1
+			fighting += 1 if m.state == WildMob.State.ATTACK else 0
+	var closest: float = INF
+	var drift: float = 0.0
+	for i: int in 6:
+		drift = maxf(drift, WildMob._flat_dist(before[i], spawner.mobs[i].global_position))
+		for j: int in range(i + 1, 6):
+			closest = minf(closest, WildMob._flat_dist(spawner.mobs[i].global_position, spawner.mobs[j].global_position))
+	_check(closest >= 0.8, "six mobs chasing one target settle at distinct positions (closest pair %.2f m)" % closest)
+	_check(fighting == samples and drift < 0.1, "the settled pack keeps attacking and stands still (%d/%d in range, drift %.3f m in 2 s)" % [fighting, samples, drift])
+	dummy.remove_from_group(&"mob_target")
+	dummy.queue_free()
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	for i: int in 6:
+		spawner.spawn_slot(i)
 
 
 func _test_world_combat() -> void:
@@ -3419,14 +3583,23 @@ func _test_world_combat() -> void:
 	_check(reused == fmob and fmob._nameplate.text.contains("Lv7") and fmob._nameplate.text.contains(fmob.get_instance().get_display_name())
 		and is_equal_approx(fmob.bar.ratio, 1.0) and not fmob.targeted
 		and fmob.bar.border.material_override == OverheadBar.border_material(false), "a reused mob shell gets a fresh nameplate and bar")
-	# Warm-up: one bar drawn for a few frames under the camera, then freed.
+	# Warm-up: everything a first fight shows, drawn briefly under the camera, then freed; the HUD is as before.
 	OverheadBar.warmed_up = false
+	CombatWarmup.done = false
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var cam_children: int = cam.get_child_count()
-	OverheadBar.warm_up(cam)
+	var hud_shown: bool = hud.root.visible
+	CombatWarmup.run(cam)
 	var during: bool = cam.get_child_count() == cam_children + 1
-	await _frames(5)
-	_check(during and OverheadBar.warmed_up and cam.get_child_count() == cam_children, "the HP-bar warm-up draws one bar briefly, then frees it")
+	while not CombatWarmup.done:
+		await _frames(1)
+	await _frames(2)
+	var warmed: Dictionary = CombatWarmup.last_report["items"]
+	_check(during and OverheadBar.warmed_up and cam.get_child_count() == cam_children and hud.root.visible == hud_shown
+		and is_equal_approx(hud.root.modulate.a, 1.0), "the combat warm-up draws under the camera, then cleans up after itself")
+	_check(warmed.has("target ring") and warmed.has("combat text") and warmed.has("combat hud")
+		and warmed.keys().filter(func(k: String) -> bool: return k.begins_with("creature ")).size() >= 5,
+		"the warm-up covers ring, text, HUD and every Goldmeadow species (%d items)" % warmed.size())
 
 	# No per-frame allocations: resources and nodes stay the same over 100 frames of a fight.
 	fmob.unit.hp = fmob.unit.max_hp

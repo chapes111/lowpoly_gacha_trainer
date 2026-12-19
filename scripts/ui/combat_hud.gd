@@ -45,6 +45,7 @@ var _shown_max: int = -1
 func _ready() -> void:
 	layer = 6
 	add_to_group(&"hud")
+	add_to_group(&"combat_hud")
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -262,6 +263,23 @@ func _on_target_changed(mob: WildMob) -> void:
 func _on_orb_cast_changed(orb: ItemData) -> void:
 	if orb != null:
 		_cast_label.text = "Throwing %s" % orb.display_name
+
+
+## CombatWarmup: shows every part at once, nearly transparent, so fonts and styles are ready for the first fight.
+func show_for_warm_up(on: bool) -> void:
+	set_process(not on and combat != null)
+	root.modulate.a = 0.01 if on else 1.0
+	for part: Control in [root, target_frame, creature_frame, hotbar, cast_bar, _target_cast]:
+		part.visible = on
+	if on:
+		notice_label.text = CombatWarmup.GLYPHS
+		_target_name.text = CombatWarmup.GLYPHS
+		_cast_label.text = CombatWarmup.GLYPHS
+	else:
+		notice_label.text = ""
+		_cast_label.text = ""
+		if combat != null:
+			_on_target_changed(combat.target)
 
 
 func show_notice(text: String) -> void:

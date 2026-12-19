@@ -50,6 +50,11 @@ const MOB_SLEEP_DISTANCE: float = 60.0
 const MOB_STUCK_SECONDS: float = 3.0
 const MOB_CORPSE_SECONDS: float = 3.0
 const MAX_MOBS: int = 8
+## Fighting mobs drift apart when closer than this (metres between centres), at most this fast (m/s).
+const MOB_SEPARATION: float = 1.2
+const MOB_SEPARATION_SPEED: float = 1.6
+## Pushes weaker than this share are ignored, so a settled pack stands still.
+const MOB_SEPARATION_DEADZONE: float = 0.12
 
 ## Possession and targeting.
 const AVATAR_SPEED: float = 6.5

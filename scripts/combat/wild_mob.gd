@@ -2,7 +2,7 @@ class_name WildMob
 extends CharacterBody3D
 ## A wild creature roaming a world-combat zone. Built from CreatureInstance.create at a level; pooled and
 ## reused by MobSpawner. AI decides at CombatConfig.AI_TICK (10 Hz, staggered per mob); it only moves
-## every physics frame while walking or running. No navmesh: straight lines over the flat ground.
+## every physics frame while walking or running. No navmesh: straight lines over the ground.
 ## States: IDLE / WANDER (around home inside its grass patch) -> CHASE (something in group "mob_target"
 ## within the aggro radius, outside the village) -> ATTACK (in range: auto swing + one of its first two
 ## moves every MOB_ABILITY_INTERVAL) -> EVADE (beyond the leash, target in the village, target gone or
@@ -53,6 +53,8 @@ var _anim: AnimationPlayer = null
 var _anim_clip: StringName = &""
 var _nameplate: Label3D
 var _shake: float = 0.0
+## Where nearby mobs push this one (0..1 long, flat), refreshed on each AI tick.
+var _push: Vector3 = Vector3.ZERO
 ## The overhead HP bar (under the nameplate) and the HP it last showed.
 var bar: OverheadBar
 var targeted: bool = false
@@ -82,15 +84,7 @@ func _ready() -> void:
 	_placeholder_mat = StandardMaterial3D.new()
 	_placeholder.material_override = _placeholder_mat
 	_pivot.add_child(_placeholder)
-	_nameplate = Label3D.new()
-	_nameplate.name = "Nameplate"
-	_nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_nameplate.fixed_size = true
-	_nameplate.pixel_size = 0.0014
-	_nameplate.font_size = 36
-	_nameplate.outline_size = 8
-	_nameplate.position.y = 1.9
-	_nameplate.offset = Vector2(0.0, 22.0)  # up, leaving room for the HP bar under it
+	_nameplate = make_nameplate()
 	add_child(_nameplate)
 	bar = OverheadBar.new()
 	bar.name = "HealthBar"
@@ -98,6 +92,19 @@ func _ready() -> void:
 	add_child(bar)
 	add_to_group(&"wild_mob")
 	_set_pooled(true)
+
+
+static func make_nameplate() -> Label3D:
+	var label := Label3D.new()
+	label.name = "Nameplate"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = 0.0014
+	label.font_size = 36
+	label.outline_size = 8
+	label.position.y = 1.9
+	label.offset = Vector2(0.0, 22.0)  # up, leaving room for the HP bar under it
+	return label
 
 
 ## Brings a pooled mob to life at `pos` as `inst`. `tick_offset` (0..AI_TICK) staggers AI ticks.
@@ -253,6 +260,7 @@ func _physics_process(delta: float) -> void:
 ## 10 Hz decisions.
 func _think(dt: float) -> void:
 	_think_state(dt)
+	_push = _separation() if is_engaged() else Vector3.ZERO
 	if state != State.POOLED:
 		_sync_bar()
 		update_bar_visibility()
@@ -387,14 +395,46 @@ func _enter(new_state: State) -> void:
 			_play_once(CreatureModel.DEATH_CLIPS)
 
 
+## A light push away from mobs closer than MOB_SEPARATION, so a pack spreads around its target instead of
+## standing on one point. Never pushes a fighting mob out of its attack range.
+func _separation() -> Vector3:
+	var push := Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
+		var other := node as WildMob
+		if other == null or other == self or not other.is_engaged():
+			continue
+		var away := Vector3(global_position.x - other.global_position.x, 0.0, global_position.z - other.global_position.z)
+		var d: float = away.length()
+		if d >= CombatConfig.MOB_SEPARATION:
+			continue
+		if d < 0.05:  # on the same point: each mob picks its own way out
+			away = Vector3.RIGHT.rotated(Vector3.UP, float(get_index()) * 2.4)
+			d = 0.05
+		push += away.normalized() * (1.0 - d / CombatConfig.MOB_SEPARATION)
+	if push == Vector3.ZERO or target == null or not is_instance_valid(target):
+		return push.limit_length(1.0)
+	if state == State.ATTACK:
+		var out := Vector3(global_position.x - target.global_position.x, 0.0, global_position.z - target.global_position.z)
+		var outward: float = push.dot(out.normalized())
+		if outward > 0.0 and out.length() > unit.inst.data.attack_range * 0.9:
+			push -= out.normalized() * outward  # at the edge of its reach: only sideways
+	return push.limit_length(1.0)
+
+
 func _move(delta: float) -> void:
 	var dir := Vector3.ZERO
+	var speed: float = _speed
 	if _moving:
 		var to := Vector3(_move_to.x - global_position.x, 0.0, _move_to.z - global_position.z)
 		if to.length_squared() > 0.04:
 			dir = to.normalized()
 			_face(_move_to, delta)
-	Locomotion.accelerate(self, dir, _speed, 30.0, _gravity, delta)
+	var share: float = _push.length()
+	if share > CombatConfig.MOB_SEPARATION_DEADZONE and is_engaged():
+		var drift: Vector3 = _push * CombatConfig.MOB_SEPARATION_SPEED
+		dir = dir * speed + drift if _moving else drift
+		speed = 1.0  # dir now carries the velocity
+	Locomotion.accelerate(self, dir, speed, 30.0, _gravity, delta)
 	move_and_slide()
 
 
@@ -421,6 +461,7 @@ func _set_pooled(pooled: bool) -> void:
 		state = State.POOLED
 		target = null
 		velocity = Vector3.ZERO
+		_push = Vector3.ZERO
 		_moving = false
 		targeted = false
 		bar.set_targeted(false)

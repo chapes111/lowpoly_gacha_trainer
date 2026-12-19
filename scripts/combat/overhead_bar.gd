@@ -50,7 +50,7 @@ static var _mat_border_red: ShaderMaterial = null
 static var _mat_background: ShaderMaterial = null
 static var _mesh_border: QuadMesh = null
 static var _mesh_bar: QuadMesh = null
-## True once warm_up() has drawn a bar (the shader is compiled before the first real one shows).
+## True once CombatWarmup has drawn a bar (the shader is compiled before the first real one shows).
 static var warmed_up: bool = false
 static var _first_show_reported: bool = false
 
@@ -99,23 +99,6 @@ static func fill_color(r: float) -> Color:
 static func border_material(is_target: bool) -> ShaderMaterial:
 	_ensure_shared()
 	return _mat_border_red if is_target else _mat_border_gray
-
-
-## Draws one bar in front of `camera` for 2 frames (behind the start menu overlay), then frees it, so the
-## browser compiles the shader before the first real bar appears.
-static func warm_up(camera: Camera3D) -> void:
-	if warmed_up or camera == null:
-		return
-	var bar := OverheadBar.new()
-	camera.add_child(bar)
-	bar.position = Vector3(0.0, 0.0, -2.0)
-	bar.visible = true
-	await camera.get_tree().process_frame
-	await camera.get_tree().process_frame
-	await camera.get_tree().process_frame
-	warmed_up = true
-	if is_instance_valid(bar):
-		bar.queue_free()
 
 
 func _ready() -> void:
