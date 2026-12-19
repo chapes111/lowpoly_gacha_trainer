@@ -1,4 +1,4 @@
-[gd_scene load_steps=397 format=3]
+[gd_scene load_steps=398 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -18,13 +18,14 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="ext_16"]
 [ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="ext_17"]
 [ext_resource type="Script" path="res://scripts/world/terrain3d_backend.gd" id="ext_18"]
-[ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_19"]
-[ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_20"]
-[ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_21"]
-[ext_resource type="Script" path="res://scripts/combat/mob_spawner.gd" id="ext_22"]
-[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_23"]
-[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_24"]
-[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_25"]
+[ext_resource type="Texture2D" path="res://assets/terrain/hills/textures/plaza.png" id="ext_19"]
+[ext_resource type="Resource" path="res://resources/zones/goldmeadow_grass.tres" id="ext_20"]
+[ext_resource type="Resource" path="res://resources/zones/whisperwood.tres" id="ext_21"]
+[ext_resource type="Resource" path="res://resources/zones/thornreach.tres" id="ext_22"]
+[ext_resource type="Script" path="res://scripts/combat/mob_spawner.gd" id="ext_23"]
+[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_24"]
+[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_25"]
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_26"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.42, 0.78, 1)
@@ -54,15 +55,19 @@ fog_density = 0.0012
 size = Vector3(2600, 0.1, 2600)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5"]
-albedo_color = Color(0.3, 0.48, 0.22, 1)
+albedo_color = Color(0.31, 0.43, 0.18, 1)
 roughness = 1.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
+albedo_texture = ExtResource("ext_19")
+roughness = 1.0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.34, 0.34, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = SubResource("StandardMaterial3D_6")
 size = Vector3(40, 0.06, 32)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7"]
-albedo_color = Color(0.66, 0.58, 0.45, 1)
-roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8"]
 size = Vector3(2, 120, 1024)
@@ -1479,17 +1484,17 @@ radial_segments = 5
 rings = 1
 
 [sub_resource type="BoxMesh" id="BoxMesh_212"]
-size = Vector3(9.6, 0.04, 13.6)
+size = Vector3(9.6, 0.08, 13.6)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_213"]
-albedo_color = Color(0.45, 0.3, 0.18, 1)
+albedo_color = Color(0.5, 0.33, 0.19, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_214"]
 size = Vector3(10.4, 4, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_215"]
-albedo_color = Color(0.82, 0.74, 0.58, 1)
+albedo_color = Color(0.84, 0.75, 0.56, 1)
 roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_216"]
@@ -1511,7 +1516,7 @@ size = Vector3(3, 4, 0.4)
 size = Vector3(4, 1, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_222"]
-albedo_color = Color(0.42, 0.28, 0.16, 1)
+albedo_color = Color(0.43, 0.26, 0.14, 1)
 roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_223"]
@@ -1527,14 +1532,14 @@ size = Vector3(10.6, 0.3, 0.2)
 size = Vector3(11.6, 2.5, 15.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_227"]
-albedo_color = Color(0.62, 0.17, 0.12, 1)
+albedo_color = Color(0.6, 0.2, 0.13, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_228"]
 size = Vector3(1.2, 3.4, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_229"]
-albedo_color = Color(0.58, 0.57, 0.55, 1)
+albedo_color = Color(0.6, 0.56, 0.49, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_230"]
@@ -1576,7 +1581,7 @@ radial_segments = 6
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_238"]
-albedo_color = Color(0.38, 0.38, 0.4, 1)
+albedo_color = Color(0.41, 0.38, 0.35, 1)
 roughness = 1.0
 
 [sub_resource type="SphereMesh" id="SphereMesh_239"]
@@ -1678,7 +1683,7 @@ size = Vector3(0.95, 0.12, 0.05)
 size = Vector3(0.95, 0.5, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_258"]
-albedo_color = Color(0.22, 0.32, 0.55, 1)
+albedo_color = Color(0.24, 0.36, 0.52, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_259"]
@@ -1732,7 +1737,7 @@ size = Vector3(5, 0.18, 0.08)
 size = Vector3(6.4, 2.4, 7.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_274"]
-albedo_color = Color(0.7, 0.55, 0.25, 1)
+albedo_color = Color(0.72, 0.54, 0.24, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_275"]
@@ -2166,8 +2171,7 @@ material_override = SubResource("StandardMaterial3D_5")
 
 [node name="TownPlaza" type="MeshInstance3D" parent="Terrain"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 4)
-mesh = SubResource("BoxMesh_6")
-material_override = SubResource("StandardMaterial3D_7")
+mesh = SubResource("BoxMesh_7")
 
 [node name="WorldBounds" type="StaticBody3D" parent="Terrain"]
 
@@ -3194,7 +3198,7 @@ material_override = SubResource("StandardMaterial3D_13")
 [node name="Tavern" type="Node3D" parent="Town"]
 
 [node name="Floor" type="MeshInstance3D" parent="Town/Tavern"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.02, -12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.04, -12)
 mesh = SubResource("BoxMesh_212")
 material_override = SubResource("StandardMaterial3D_213")
 
@@ -4760,14 +4764,14 @@ transform = Transform3D(1.15447, 0, 0, 0, 1.15447, 0, 0, 0, 1.15447, 29.6173, 0,
 
 [node name="TallGrassNorth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -13)
-zone_data = ExtResource("ext_19")
+zone_data = ExtResource("ext_20")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.66, 0.62, 0.22, 1)
 patch_color = Color(0.44, 0.42, 0.16, 1)
 
 [node name="TallGrassSouth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 13)
-zone_data = ExtResource("ext_19")
+zone_data = ExtResource("ext_20")
 zone_size = Vector3(16, 3, 14)
 tuft_color = Color(0.66, 0.62, 0.22, 1)
 patch_color = Color(0.44, 0.42, 0.16, 1)
@@ -5016,17 +5020,17 @@ asset_id = &"bush"
 
 [node name="WhisperwoodNorth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0.013, -13)
-zone_data = ExtResource("ext_20")
+zone_data = ExtResource("ext_21")
 zone_size = Vector3(16, 3, 14)
-tuft_color = Color(0.14, 0.44, 0.36, 1)
-patch_color = Color(0.09, 0.28, 0.23, 1)
+tuft_color = Color(0.24, 0.45, 0.24, 1)
+patch_color = Color(0.15, 0.3, 0.16, 1)
 
 [node name="WhisperwoodSouth" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, -0.004, 13)
-zone_data = ExtResource("ext_20")
+zone_data = ExtResource("ext_21")
 zone_size = Vector3(16, 3, 14)
-tuft_color = Color(0.14, 0.44, 0.36, 1)
-patch_color = Color(0.09, 0.28, 0.23, 1)
+tuft_color = Color(0.24, 0.45, 0.24, 1)
+patch_color = Color(0.15, 0.3, 0.16, 1)
 
 [node name="Sign_whisperwood" type="Node3D" parent="WildZone"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 60.5, 0, -3.3)
@@ -5323,7 +5327,7 @@ asset_id = &"bush"
 
 [node name="TallGrassFar" parent="WildZone" instance=ExtResource("ext_9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 3.488, 0)
-zone_data = ExtResource("ext_21")
+zone_data = ExtResource("ext_22")
 zone_size = Vector3(22, 3, 24)
 tuft_color = Color(0.6, 0.38, 0.2, 1)
 patch_color = Color(0.38, 0.26, 0.17, 1)
@@ -5889,15 +5893,15 @@ mesh = SubResource("CylinderMesh_371")
 material_override = SubResource("StandardMaterial3D_370")
 
 [node name="MobSpawner_goldmeadow_grass" type="Node3D" parent="WildZone"]
-script = ExtResource("ext_22")
+script = ExtResource("ext_23")
 zone_id = &"goldmeadow_grass"
 
 [node name="MobSpawner_whisperwood" type="Node3D" parent="WildZone"]
-script = ExtResource("ext_22")
+script = ExtResource("ext_23")
 zone_id = &"whisperwood"
 
 [node name="MobSpawner_thornreach" type="Node3D" parent="WildZone"]
-script = ExtResource("ext_22")
+script = ExtResource("ext_23")
 zone_id = &"thornreach"
 
 [node name="TeleportPoints" type="Node3D" parent="."]
@@ -5915,7 +5919,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.5, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 2.372, 0)
 
 [node name="Scatter" type="Node3D" parent="."]
-script = ExtResource("ext_23")
+script = ExtResource("ext_24")
 
 [node name="Player" parent="." instance=ExtResource("ext_3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
@@ -5937,7 +5941,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 [node name="ControlsPanel" parent="." instance=ExtResource("ext_17")]
 
 [node name="WorldCombat" type="Node" parent="."]
-script = ExtResource("ext_24")
+script = ExtResource("ext_25")
 
 [node name="CombatHUD" type="CanvasLayer" parent="."]
-script = ExtResource("ext_25")
+script = ExtResource("ext_26")

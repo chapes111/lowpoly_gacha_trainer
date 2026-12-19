@@ -2831,10 +2831,13 @@ func _test_world_terrain() -> void:
 	_check(off < 0.001, "the village plateau is flat at y = 0 (worst %.4f m)" % off)
 	var space := main.get_world_3d().direct_space_state
 	var gap: float = 0.0
+	var props: Array[RID] = []  # rays that land on a tree or rock say nothing about the ground
+	for body: Node in main.get_node("Scatter").find_children("*", "StaticBody3D", true, false):
+		props.append((body as StaticBody3D).get_rid())
 	for i: int in 100:
 		var x: float = randf_range(130.0, 480.0)
 		var z: float = randf_range(-480.0, 480.0)
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80.0, z), Vector3(x, -80.0, z), 1))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80.0, z), Vector3(x, -80.0, z), 1, props))
 		gap = maxf(gap, absf((hit["position"] as Vector3).y - WorldTerrain.height_at(x, z)) if not hit.is_empty() else 99.0)
 	_check(gap < 0.1, "collision matches height_at (worst %.3f m)" % gap)
 	await _seconds(2.2)
@@ -3669,6 +3672,7 @@ func _test_world_tutorial() -> void:
 	dbg.skip_to_step(3)
 	await _frames(2)
 	var marked := ob.marker.get_target() as TallGrassZone
+	WildMob.aggro_enabled = false  # a roaming mob could start the fight (and its one-time tip) before we watch for it
 	player.teleport(marked.global_position + Vector3(2.0, 0.6, 1.0))
 	await _seconds(0.3)
 	_check(ob.get_step() == 4 and ob.tracker_text.text.contains("Tab"), "world tutorial: the grass completes goal 4; goal 5 explains Tab, 1-6 and T")
@@ -3693,6 +3697,7 @@ func _test_world_tutorial() -> void:
 			(other.get_parent() as MobSpawner).release(other as WildMob)
 	await _tab()
 	_check(wc.target == mob, "Tab targets the forced mob")
+	WildMob.aggro_enabled = true
 	mob.unit.take_damage(mob.unit.max_hp * 0.8)
 	await _tap_key(KEY_1)
 	var limit: int = Time.get_ticks_msec() + 15000

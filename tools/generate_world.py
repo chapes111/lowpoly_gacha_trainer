@@ -17,16 +17,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # --- palette -------------------------------------------------------------
 GRASS = (0.38, 0.58, 0.24)
-GRASS_FAR = (0.30, 0.48, 0.22)
+GRASS_FAR = (0.31, 0.43, 0.18)
 COBBLE = (0.66, 0.58, 0.45)
 DIRT = (0.56, 0.44, 0.28)
-TIMBER = (0.42, 0.28, 0.16)
-PLASTER = (0.82, 0.74, 0.58)
-STONE = (0.58, 0.57, 0.55)
-STONE_DARK = (0.38, 0.38, 0.4)
-ROOF_RED = (0.62, 0.17, 0.12)
-ROOF_BLUE = (0.22, 0.32, 0.55)
-ROOF_THATCH = (0.7, 0.55, 0.25)
+TIMBER = (0.43, 0.26, 0.14)
+FLOOR = (0.50, 0.33, 0.19)
+PLASTER = (0.84, 0.75, 0.56)
+STONE = (0.60, 0.56, 0.49)
+STONE_DARK = (0.41, 0.38, 0.35)
+ROOF_RED = (0.60, 0.20, 0.13)
+ROOF_BLUE = (0.24, 0.36, 0.52)
+ROOF_THATCH = (0.72, 0.54, 0.24)
 GOLD = (0.9, 0.7, 0.2)
 CRIMSON = (0.65, 0.1, 0.12)
 MOUNTAIN = (0.42, 0.48, 0.6)
@@ -105,7 +106,7 @@ ZONES = [
      "tuft": (0.66, 0.62, 0.22), "patch": (0.44, 0.42, 0.16),
      "patches": [("TallGrassNorth", (45, 0, -13), (16, 3, 14)), ("TallGrassSouth", (45, 0, 13), (16, 3, 14))]},
     {"id": "whisperwood", "name": "Whisperwood", "levels": "Lv 8-14", "x": (58, 88),
-     "tuft": (0.14, 0.44, 0.36), "patch": (0.09, 0.28, 0.23),
+     "tuft": (0.24, 0.45, 0.24), "patch": (0.15, 0.30, 0.16),
      "patches": [("WhisperwoodNorth", (73, 0, -13), (16, 3, 14)), ("WhisperwoodSouth", (73, 0, 13), (16, 3, 14))]},
     {"id": "thornreach", "name": "Thornreach", "levels": "Lv 12-20", "x": (88, 120),
      "tuft": (0.6, 0.38, 0.2), "patch": (0.38, 0.26, 0.17),
@@ -125,6 +126,7 @@ class SceneBuilder:
         self.subs = []
         self.nodes = []
         self._sub_cache = {}
+        self._paths = set()
         self._counter = 0
 
     def ext_resource(self, rtype, path):
@@ -151,6 +153,11 @@ class SceneBuilder:
         return self.sub("StandardMaterial3D", props)
 
     def node(self, name, ntype, parent=None, props=None, instance=None):
+        if ntype or instance:  # (neither = changes to a node inside an instance)
+            path = (parent, name)
+            if path in self._paths:  # Godot loads such a scene with one of the two outside the tree
+                raise ValueError("two nodes called %s under %s" % (name, parent))
+            self._paths.add(path)
         head = '[node name="%s"' % name
         if ntype:
             head += ' type="%s"' % ntype
@@ -582,7 +589,12 @@ def build():
         "script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/terrain3d_backend.gd")})
     # Below every valley: fills the gap between the world's edge and the mountains.
     s.box("FarGround", "Terrain", (0, -19, 0), (2600, 0.1, 2600), GRASS_FAR)
-    s.box("TownPlaza", "Terrain", (0, 0.03, 4), (40, 0.06, 32), COBBLE)
+    plaza_mat = s.sub("StandardMaterial3D", {
+        "albedo_texture": 'ExtResource("%s")' % s.ext_resource("Texture2D", "res://assets/terrain/hills/textures/plaza.png"),
+        "roughness": "1.0", "uv1_triplanar": "true", "uv1_world_triplanar": "true", "uv1_scale": vec3(0.34, 0.34, 0.34)})
+    plaza_mesh = s.sub("BoxMesh", {"material": 'SubResource("%s")' % plaza_mat, "size": vec3(40, 0.06, 32)})
+    s.node("TownPlaza", "MeshInstance3D", "Terrain", {
+        "transform": xform(0, 0.03, 4), "mesh": 'SubResource("%s")' % plaza_mesh})
     s.node("WorldBounds", "StaticBody3D", "Terrain")
     bounds = [((-508, 20, 0), (2, 120, 1024)), ((507, 20, 0), (2, 120, 1024)),
               ((0, 20, -508), (1024, 120, 2)), ((0, 20, 507), (1024, 120, 2))]
@@ -600,7 +612,7 @@ def build():
     # Tavern (center -10, -12; 10 wide x 14 deep). Door faces +Z.
     s.group("Tavern", "Town")
     t = "Town/Tavern"
-    s.box("Floor", t, (-10, 0.02, -12), (9.6, 0.04, 13.6), (0.45, 0.3, 0.18))
+    s.box("Floor", t, (-10, 0.04, -12), (9.6, 0.08, 13.6), FLOOR)  # just above the plaza paving
     s.solid_box("WallBack", t, (-10, 2, -19), (10.4, 4, 0.4), PLASTER)
     s.solid_box("WallLeft", t, (-15, 2, -12), (0.4, 4, 14), PLASTER)
     s.solid_box("WallRight", t, (-5, 2, -12), (0.4, 4, 14), PLASTER)

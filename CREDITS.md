@@ -10,14 +10,15 @@ Add a line here whenever you add an asset from a new source, and list which fold
 | Quaternius | Fantasy Props MegaKit (Standard) | CC0 | `assets/models/props/` (barrel, crate, banner, table, stool, bench, stalls) |
 | Quaternius | Medieval Village MegaKit (Standard) | CC0 | `assets/models/village/` (wagon, fence) |
 | Quaternius | Ultimate Monsters | CC0 | `assets/models/monsters/` (all 15 creatures) |
-| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, rock, flowers, bush, mushrooms, log stack) |
+| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, pines, rocks, flowers, bush, mushrooms, log stack) |
 
 Textures in `props/` and `village/` were downscaled from 2048 to 1024 px. No other changes were made.
 
 ## Ground textures
 | Creator | Asset | License | Used in |
 |---|---|---|---|
-| ambientCG ([ambientcg.com](https://ambientcg.com)) | Grass004, Ground054, Rock023 (1K JPG) | CC0 | `assets/terrain/hills/textures/`: grass, dirt, rock |
+| Drummyfish ([OpenGameArt](https://opengameart.org/content/4-hand-painted-ground-textures)) | 4 hand-painted ground textures: grass, dirt, pavement | CC0 | `assets/terrain/hills/textures/`: `grass_*`, `dirt_*`, `plaza.png` |
+| rubberduck ([OpenGameArt](https://opengameart.org/content/handpainted-rock-textures)) | handpainted rock textures: rock_01 | CC0 | `assets/terrain/hills/textures/`: `rock_*` |
 
 Downscaled to 512 px; displacement is packed into the colour alpha and roughness into the normal alpha.
 

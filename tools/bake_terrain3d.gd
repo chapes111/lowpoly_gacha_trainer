@@ -1,10 +1,11 @@
 extends Node
-## Bakes assets/terrain/hills/{heightmap.r16,layers.rgb} into Terrain3D data and the ground scene:
+## Bakes assets/terrain/hills/{heightmap.r16,layers.rgb,tint.rgb} into Terrain3D data and the ground scene:
 ##   godot --headless res://tools/bake_terrain3d.tscn
 
 const DIR: String = "res://assets/terrain/hills"
 const LAYERS: Array[Dictionary] = [
-	{"name": "grass", "uv": 0.18}, {"name": "dirt", "uv": 0.2}, {"name": "rock", "uv": 0.1},
+	{"name": "grass", "uv": 0.16, "turn": 0.3, "shift": 0.3}, {"name": "dirt", "uv": 0.16, "turn": 0.2, "shift": 0.2},
+	{"name": "rock", "uv": 0.1, "turn": 0.1, "shift": 0.15},
 ]
 
 ## No region_size here: Terrain3D 1.1.0 crashes when a scene sets it (the region files carry it anyway).
@@ -58,6 +59,7 @@ func _bake() -> void:
 	var span: float = float(meta["max_height"]) - lo
 	var raw: PackedByteArray = FileAccess.get_file_as_bytes(DIR + "/heightmap.r16")
 	var rgb: PackedByteArray = FileAccess.get_file_as_bytes(DIR + "/layers.rgb")
+	var tint: PackedByteArray = FileAccess.get_file_as_bytes(DIR + "/tint.rgb")
 	var heights := PackedFloat32Array()
 	var control := PackedInt32Array()
 	heights.resize(size * size)
@@ -70,6 +72,13 @@ func _bake() -> void:
 		control[i] = Terrain3DUtil.enc_base(0) | Terrain3DUtil.enc_overlay(1 if dirt >= rock else 2) | Terrain3DUtil.enc_blend(maxi(dirt, rock))
 	var height_img := Image.create_from_data(size, size, false, Image.FORMAT_RF, heights.to_byte_array())
 	var control_img := Image.create_from_data(size, size, false, Image.FORMAT_RF, control.to_byte_array())
+
+	var tint_img := Image.create_from_data(size, size, false, Image.FORMAT_RGB8, tint)
+	tint_img.convert(Image.FORMAT_RGBA8)
+	for z: int in size:
+		for x: int in size:
+			var c: Color = tint_img.get_pixel(x, z)
+			tint_img.set_pixel(x, z, Color(c.r, c.g, c.b, 0.5))  # alpha 0.5: roughness unchanged
 
 	var root := Node3D.new()
 	root.name = "WorldTerrain"
@@ -86,19 +95,26 @@ func _bake() -> void:
 	t.material.world_background = Terrain3DMaterial.NONE
 	t.material.max_regions = Terrain3DMaterial.MAX_REGIONS_64
 	t.material.auto_shader_enabled = false
+	t.material.macro_variation_enabled = true
 	for i: int in LAYERS.size():
 		var ta := Terrain3DTextureAsset.new()
 		ta.name = LAYERS[i]["name"]
 		ta.albedo_texture = load("%s/textures/%s_alb_ht.png" % [DIR, ta.name])
 		ta.normal_texture = load("%s/textures/%s_nrm_rgh.png" % [DIR, ta.name])
 		ta.uv_scale = LAYERS[i]["uv"]
+		ta.detiling_rotation = LAYERS[i]["turn"]
+		ta.detiling_shift = LAYERS[i]["shift"]
 		t.assets.set_texture_asset(i, ta)
-	t.data.import_images([height_img, control_img, null] as Array[Image], Vector3(-size * 0.5, 0.0, -size * 0.5), 0.0, 1.0)
+	t.data.import_images([height_img, control_img, tint_img] as Array[Image], Vector3(-size * 0.5, 0.0, -size * 0.5), 0.0, 1.0)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "/t3d"))
 	t.data.save_directory(DIR + "/t3d")
 	if not _pack_region_map(t.material):
 		get_tree().quit(1)
 		return
+	# Large-scale colour variation; our own noise image, because the default is generated at every start.
+	t.material.set_shader_param(&"noise_texture", load(DIR + "/textures/variation.png"))
+	t.material.set_shader_param(&"macro_variation1", Color(0.95, 1.0, 0.84))
+	t.material.set_shader_param(&"macro_variation2", Color(1.0, 0.93, 0.80))
 	t.material.save(DIR + "/t3d_material.tres")
 	t.assets.save(DIR + "/t3d_assets.tres")
 	var h := PackedStringArray()
