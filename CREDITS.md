@@ -1,6 +1,6 @@
 # Credits
 
-All third-party assets are CC0 1.0 (public domain). Credit isn't required, but these creators deserve it.
+All third-party art and audio is CC0 1.0 (public domain). Credit isn't required, but these creators deserve it.
 Add a line here whenever you add an asset from a new source, and list which folder it lives in.
 
 ## 3D models
@@ -13,6 +13,18 @@ Add a line here whenever you add an asset from a new source, and list which fold
 | Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, rock, flowers, bush, mushrooms, log stack) |
 
 Textures in `props/` and `village/` were downscaled from 2048 to 1024 px. No other changes were made.
+
+## Ground textures
+| Creator | Asset | License | Used in |
+|---|---|---|---|
+| ambientCG ([ambientcg.com](https://ambientcg.com)) | Grass004, Ground054, Rock023 (1K JPG) | CC0 | `assets/terrain/hills/textures/`: grass, dirt, rock |
+
+Downscaled to 512 px; displacement is packed into the colour alpha and roughness into the normal alpha.
+
+## Addons (not CC0)
+| Author | Addon | License | Used in |
+|---|---|---|---|
+| Cory Petkovsek, Roope Palmroos and contributors | [Terrain3D](https://github.com/TokisanGames/Terrain3D) 1.1.0 | MIT (keep `LICENSE.txt` with it) | `addons/terrain_3d/` (Linux, Windows x86_64, macOS and web no-threads binaries only) |
 
 ## Audio
 | Creator | Pack | License | Used in |
