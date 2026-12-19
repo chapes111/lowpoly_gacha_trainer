@@ -46,6 +46,8 @@ var rig: CameraRig = null
 ## The trio, by slot: bodies (always three, hidden when unused) and combat states (null when unused).
 var avatars: Array[CreatureAvatar] = []
 var units: Array[CombatUnit] = [null, null, null]
+## Plays the creatures you don't control.
+var companions: CompanionDriver = null
 ## The slot you control.
 var controlled: int = 0
 var avatar: CreatureAvatar:
@@ -83,6 +85,7 @@ func _ready() -> void:
 	add_to_group(&"world_combat")
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
+	companions = CompanionDriver.new(self)
 	for i: int in CombatConfig.TRIO_SIZE:
 		var body := CreatureAvatar.new()
 		body.name = "CreatureAvatar" if i == 0 else "CreatureAvatar%d" % (i + 1)
@@ -243,6 +246,7 @@ func _process(delta: float) -> void:
 	if state == State.POSSESSED:
 		_tick_orb(delta)
 		_auto_attack()
+		companions.tick(delta)
 		_check_disengage(delta)
 	if not in_combat:
 		since_combat += delta

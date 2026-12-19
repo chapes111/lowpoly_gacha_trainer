@@ -3379,6 +3379,7 @@ func _check_mob_separation(main: Node3D, spawner: MobSpawner) -> void:
 
 func _test_world_combat() -> void:
 	WorldCombat.enabled = true
+	CompanionDriver.enabled = false  # these checks stage every hit by hand
 	_fresh_game(100)
 	var main: Node3D = await _spawn_main()
 	var wc := main.get_node("WorldCombat") as WorldCombat
@@ -3929,6 +3930,7 @@ func _test_world_combat() -> void:
 ## The active trio in the world: bodies, control, threat, social aggro, rewards, defeat.
 func _test_party_combat() -> void:
 	WorldCombat.enabled = true
+	CompanionDriver.enabled = false  # on again for the companion checks at the end
 	_fresh_game(100)
 	for id: StringName in [&"pebblepup", &"leafkit", &"sparkmouse", &"splashling"]:
 		GameManager.add_creature(CreatureDB.get_creature(id), 5)
@@ -4093,11 +4095,80 @@ func _test_party_combat() -> void:
 	GameManager.apply_item(&"potion", wc.units[0].inst)
 	_check(wc.units[0].hp > low, "a potion used from the party screen mid-fight reaches the fighting creature")
 	wc.in_combat = false
+	GameManager.heal_all()
+	await _check_companions(wc, player, spawner)
 	_check(GameManager._input_locks == 0, "no input lock left after party combat")
 	WildMob.aggro_enabled = true
 	main.queue_free()
 	await _frames(2)
 	WorldCombat.enabled = false
+
+
+## The two AI companions in a live fight, while the creature you control does nothing.
+func _check_companions(wc: WorldCombat, player: PlayerController, spawner: MobSpawner) -> void:
+	CompanionDriver.enabled = true
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	wc.set_target(null)
+	player.teleport(Vector3(45.0, 0.5, 4.0))
+	await _seconds(0.5)
+	# Control the damage creature; tank and healer play themselves.
+	wc._swap_cd = 0.0
+	wc.set_control(2)
+	var idle := _place_mob(spawner, 4, &"leafkit", 5, Vector3(62.0, 0.5, -4.0))
+	var foe := _place_mob(spawner, 0, &"pebblepup", 5, Vector3(45.0, 0.5, -6.0))
+	foe.pull(wc.avatars[2])
+	_check(wc.companions.pick_target(wc.units[0]) == foe, "companions pick the mob that attacks you")
+	wc.units[2].hp = wc.units[2].max_hp * 0.5
+	var seen: Dictionary = {}
+	var foe_hp: float = foe.unit.hp
+	var low: float = wc.units[2].hp
+	var limit: int = Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < limit and seen.size() < 5:
+		await _frames(1)
+		if wc.units[2].hp < wc.units[2].max_hp * 0.15:
+			wc.units[2].hp = wc.units[2].max_hp * 0.15  # keep the bait standing
+		if foe.target == wc.avatars[0]:
+			seen["taunt"] = true
+		if wc.units[2].hp > low + 1.0:
+			seen["heal"] = true
+		low = wc.units[2].hp
+		if foe.unit.hp < foe_hp:
+			seen["damage"] = true
+		if WorldCombat._flat_dist(wc.avatars[0], foe) <= 3.5 and wc.companions.can_hit(wc.units[0], foe):
+			seen["tank in melee"] = true
+		if wc.companions.can_hit(wc.units[1], foe) and WorldCombat._flat_dist(wc.avatars[1], foe) > 4.0:
+			seen["healer at range"] = true
+	_check(seen.size() == 5, "companions play their roles in a live fight: %s" % str(seen.keys()))
+	_check(not idle.is_engaged() and idle.unit.hp == idle.unit.max_hp and wc.controlled == 2, "companions leave mobs outside the fight alone")
+
+	# A long fight creates no lasting objects (threat, effects and decisions are reused).
+	for u: CombatUnit in wc.units:
+		u.heal_full()
+	foe.unit.heal_full()
+	foe.set_physics_process(false)
+	for u: CombatUnit in wc.units:
+		u.focus = 0.0
+	wc.combat_text.set_process(false)
+	wc._process(0.05)
+	var objects: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for i: int in 400:
+		foe.unit.hp = foe.unit.max_hp
+		foe.threat.tick(0.05)
+		wc._process(0.05)
+	var grown: int = int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects
+	_check(grown <= 2, "20 s of party combat leaves no objects behind (%+d)" % grown)
+	wc.combat_text.set_process(true)
+	foe.force_evade()
+	wc.end_possession()
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	player.teleport(Vector3(45.0, 0.5, 30.0))
+	await _seconds(0.6)
+	var near: bool = true
+	for body: CreatureAvatar in wc.avatars:
+		near = near and body.mode == CreatureAvatar.Mode.FOLLOW and WorldCombat._flat_dist(body, player) < 5.0
+	_check(near, "after the fight the whole trio follows the trainer")
 
 
 func _test_world_tutorial() -> void:
