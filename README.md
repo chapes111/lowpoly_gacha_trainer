@@ -34,7 +34,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | H | Controls: the full key list (ignored while another menu is open) |
 | Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
 | 1-6 | World combat: the abilities of the creature you control (takes control of it). Face your target: hold right mouse to turn |
-| Z / X / C | World combat: control your 1st / 2nd / 3rd creature (or click its frame); the others play themselves |
+| Z / X / C | World combat: fight with your 1st / 2nd / 3rd party creature (not during combat) |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
 | F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |

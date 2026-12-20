@@ -60,12 +60,15 @@ const MOB_SEPARATION_DEADZONE: float = 0.12
 
 ## The active trio and threat. A mob changes target only when another creature's threat passes
 ## THREAT_SWITCH x its current target's. Healing makes HEAL_THREAT per HP, split over the engaged mobs.
-const TRIO_SIZE: int = 3
+## Creatures fighting at once in the open world: one, like WoW Classic. A dungeon would set
+## WorldCombat.party_size to MAX_ACTIVE_CREATURES (companions, party frames, swapping mid-fight).
+const ACTIVE_PARTY_SIZE: int = 1
+const MAX_ACTIVE_CREATURES: int = 3
 const THREAT_SWITCH: float = 1.1
 const HEAL_THREAT: float = 0.3
 ## Threat a mob starts with on whoever it turns on, so the first small heal doesn't steal it.
 const AGGRO_THREAT: float = 30.0
-## When a mob joins a fight, idle mobs this close to it join too, up to one mob per living active creature.
+## When a mob joins a fight, its pair partner joins too if this close, up to party size + 1 engaged mobs.
 ## Off during the tutorial.
 const SOCIAL_AGGRO_RADIUS: float = 8.0
 ## Changing which creature you control: cooldown and camera blend.
@@ -82,6 +85,8 @@ const RENEW_BELOW: float = 0.9
 const TANK_FOCUS_RESERVE: float = 15.0
 ## A healer attacks only above this much Focus, so heals are never starved.
 const HEALER_ATTACK_FOCUS: float = 50.0
+## Alone it only keeps enough for one Heal.
+const HEALER_SOLO_FOCUS: float = 20.0
 
 ## Possession and targeting.
 const AVATAR_SPEED: float = 6.5

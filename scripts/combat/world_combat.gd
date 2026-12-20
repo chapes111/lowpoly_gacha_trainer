@@ -40,6 +40,9 @@ enum State { EXPLORING, POSSESSED }
 
 ## Tests turn this off so scene tests that walk through Goldmeadow are not attacked by mobs.
 static var enabled: bool = true
+## How many creatures fight at once: 1 in the open world; 3 turns on companions, party frames and mid-fight swapping
+## (dungeons, tests). Read when the node enters the tree.
+static var party_size: int = CombatConfig.ACTIVE_PARTY_SIZE
 const HOTBAR_ACTIONS: Array[StringName] = [&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6"]
 ## What pressing a hotbar ability did.
 enum Press { FIRED, CAST, GCD, CASTING, COOLDOWN, FOCUS, RANGE, FACING, MOVING, LOCKED, NO_TARGET, UNSAFE, NO_CREATURE, EMPTY }
@@ -62,7 +65,7 @@ var trainer: PlayerController = null
 var rig: CameraRig = null
 ## The trio, by slot: bodies (always three, hidden when unused) and combat states (null when unused).
 var avatars: Array[CreatureAvatar] = []
-var units: Array[CombatUnit] = [null, null, null]
+var units: Array[CombatUnit] = []
 ## Plays the creatures you don't control.
 var companions: CompanionDriver = null
 ## The slot you control.
@@ -75,7 +78,7 @@ var ring: TargetRing = null
 ## The controlled creature's combat state (null when the whole party has fainted).
 var unit: CombatUnit:
 	get:
-		return units[controlled]
+		return units[controlled] if not units.is_empty() else null
 var target: WildMob = null
 ## Mobs currently fighting the trio.
 var engaged: Array[WildMob] = []
@@ -96,8 +99,6 @@ var _swap_cd: float = 0.0
 ## By slot: what each creature's running ability is aimed at.
 var _cast_mob: Array[WildMob] = [null, null, null]
 var _cast_ally: Array[CombatUnit] = [null, null, null]
-## A social pull is under way: the mobs it brings don't bring more.
-var _social: bool = false
 ## Reused list for smart heals.
 var _reach: Array[CombatUnit] = []
 
@@ -107,7 +108,8 @@ func _ready() -> void:
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
 	companions = CompanionDriver.new(self)
-	for i: int in CombatConfig.TRIO_SIZE:
+	units.resize(party_size)
+	for i: int in party_size:
 		var body := CreatureAvatar.new()
 		body.name = "CreatureAvatar" if i == 0 else "CreatureAvatar%d" % (i + 1)
 		body.slot = i
@@ -155,17 +157,24 @@ func _watch_mob(mob: WildMob) -> void:
 
 # --- The active trio ------------------------------------------------------------
 
-## The first three living party members take the slots (outside combat only). A creature that stays keeps its
+## The active creature, or with a party size of 3 the first three living party members, take the slots (outside
+## combat only). A creature that stays keeps its
 ## CombatUnit, so Focus and cooldowns carry over.
 func _refresh_trio() -> void:
 	var old: Array[CombatUnit] = units.duplicate()
 	var lead_before: CreatureInstance = units[0].inst if units[0] != null else null
 	var i: int = 0
-	for inst: CreatureInstance in GameManager.get_party():
-		if i < CombatConfig.TRIO_SIZE and not inst.is_fainted():
-			_fill_slot(i, inst, old)
-			i += 1
-	for empty: int in range(i, CombatConfig.TRIO_SIZE):  # its body leaves "mob_target"; with none left nothing aggroes
+	if party_size == 1:
+		var active := GameManager.get_active()
+		if active != null:
+			_fill_slot(0, active, old)
+			i = 1
+	else:
+		for inst: CreatureInstance in GameManager.get_party():
+			if i < party_size and not inst.is_fainted():
+				_fill_slot(i, inst, old)
+				i += 1
+	for empty: int in range(i, party_size):  # its body leaves "mob_target"; with none left nothing aggroes
 		units[empty] = null
 		avatars[empty].set_creature(null)
 	if units[controlled] == null or units[0].inst != lead_before:
@@ -213,6 +222,30 @@ func living_count() -> int:
 	for u: CombatUnit in units:
 		n += 1 if is_up(u) else 0
 	return n
+
+
+## Z/X/C. In the open world: picks party slot `i` as the active creature, outside combat. With a bigger party size:
+## takes control of slot `i`.
+func pick_creature(i: int) -> bool:
+	if party_size > 1:
+		return set_control(i)
+	var party := GameManager.get_party()
+	if i < 0 or i >= party.size() or (unit != null and party[i] == unit.inst):
+		return false
+	if is_fighting():
+		say("Not during combat")
+		return false
+	if party[i].is_fainted():
+		say("%s has fainted" % party[i].get_display_name())
+		return false
+	cancel_orb()
+	GameManager.set_active(party[i])
+	notice.emit("Go, %s!" % party[i].get_display_name())
+	return true
+
+
+func is_fighting() -> bool:
+	return in_combat or not engaged.is_empty()
 
 
 ## Takes control of slot `i` (the others are COMPANIONs during a fight). False when it can't. `forced`: the
@@ -783,21 +816,15 @@ func _on_mob_aggroed(mob: WildMob) -> void:
 	_pull_friends(mob)
 
 
-## Social aggro: idle mobs near `mob` join, up to one mob per living creature of the trio. One hop: the mobs it
-## brings bring nobody. Off during the tutorial.
+## Social aggro: a mob's pair partner joins when it is near, up to party size + 1 engaged mobs. Off during the tutorial.
 func _pull_friends(mob: WildMob) -> void:
-	if _social or not WildMob.aggro_enabled or GameManager.is_tutorial_active():
+	var friend: WildMob = mob.partner
+	if friend == null or not WildMob.aggro_enabled or GameManager.is_tutorial_active() or engaged.size() > party_size:
 		return
-	_social = true
-	for node: Node in get_tree().get_nodes_in_group(&"hostile"):
-		if engaged.size() >= living_count():
-			break
-		var friend := node as WildMob
-		if friend == null or friend == mob or friend.is_engaged() or not friend.is_hostile_target():
-			continue
-		if _flat_dist(friend, mob) <= CombatConfig.SOCIAL_AGGRO_RADIUS and not CombatConfig.is_safe(friend.global_position):
-			friend.pull(mob.target)
-	_social = false
+	if friend.is_engaged() or not friend.is_hostile_target() or CombatConfig.is_safe(friend.global_position):
+		return
+	if _flat_dist(friend, mob) <= CombatConfig.SOCIAL_AGGRO_RADIUS:
+		friend.pull(mob.target)
 
 
 func _on_mob_left(mob: WildMob) -> void:
@@ -829,8 +856,11 @@ func _on_mob_strike(mob: WildMob, move: MoveData) -> void:
 ## A creature of the trio fainted: it stays down, its mobs turn on the others, and control passes on if it was yours.
 func _on_fainted(victim: CombatUnit) -> void:
 	victim.cancel_cast()
-	avatars[victim.slot].fall()
 	GameManager.emit_event(&"creature_fainted", {"name": victim.inst.get_display_name()})
+	if party_size == 1 and GameManager.get_active() != null:
+		_step_in(GameManager.get_active())
+		return
+	avatars[victim.slot].fall()
 	if living_count() == 0:
 		_defeat()
 		return
@@ -847,6 +877,21 @@ func _on_fainted(victim: CombatUnit) -> void:
 			return
 
 
+## The next living party member takes the fallen one's place on the same spot, in the same fight.
+func _step_in(next: CreatureInstance) -> void:
+	cancel_orb()
+	GameManager.set_active(next)
+	var old: Array[CombatUnit] = []
+	_fill_slot(0, next, old)
+	for mob: WildMob in engaged:
+		mob.threat.drop(0)
+		mob.threat.add(0, CombatConfig.AGGRO_THREAT)
+	for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
+		(node as WildMob).refresh_nameplate()
+	notice.emit("Go, %s!" % next.get_display_name())
+	unit_changed.emit(unit)
+
+
 func _defeat() -> void:
 	for mob: WildMob in engaged.duplicate():
 		mob.force_evade()
@@ -854,6 +899,7 @@ func _defeat() -> void:
 	controlled = 0
 	end_possession()
 	GameManager.whiteout()
+	GameManager.set_active(null)  # slot 1 leads again
 	GameManager.save_game()
 	_refresh_trio()
 
@@ -887,9 +933,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key != null and not key.is_command_or_control_pressed() and not key.ctrl_pressed:  # Cmd+C is not a swap
-		for i: int in CombatConfig.TRIO_SIZE:
+		for i: int in CombatConfig.MAX_ACTIVE_CREATURES:
 			if event.is_action_pressed(StringName("control_%d" % (i + 1))):
-				set_control(i)
+				pick_creature(i)
 				get_viewport().set_input_as_handled()
 				return
 	for i: int in 6:

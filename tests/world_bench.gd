@@ -71,6 +71,7 @@ func _ready() -> void:
 		if a.begins_with("shots="):
 			_shots = a.trim_prefix("shots=")
 	if _only.has("party"):
+		WorldCombat.party_size = CombatConfig.MAX_ACTIVE_CREATURES
 		CreatureDB.get_zone(&"goldmeadow_grass").spawn_max_alive = CombatConfig.MAX_MOBS
 		for id: StringName in [&"pebblepup", &"leafkit"]:
 			GameManager.add_creature(CreatureDB.get_creature(id), 5)

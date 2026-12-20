@@ -47,7 +47,7 @@ func decide(unit: CombatUnit, allies: Array[CombatUnit], has_enemy: bool, loose:
 						ally = u
 				if ally != null:
 					return renew
-			reserve = CombatConfig.HEALER_ATTACK_FOCUS
+			reserve = CombatConfig.HEALER_ATTACK_FOCUS if allies.size() > 1 else CombatConfig.HEALER_SOLO_FOCUS
 		CreatureData.Role.DAMAGE:
 			if has_enemy:
 				var burst: int = ready_of_kind(unit, MoveData.Kind.BUFF_DAMAGE)

@@ -60,6 +60,8 @@ var _push: Vector3 = Vector3.ZERO
 ## The overhead HP bar (under the nameplate) and the HP it last showed.
 var bar: OverheadBar
 var targeted: bool = false
+## The other mob of its pair, if any: it joins the fight when this one does.
+var partner: WildMob = null
 ## Threat of each creature of the active trio, by slot.
 var threat := ThreatTable.new()
 ## Several living mobs are close by: most plates are hidden (CombatConfig.CROWD_*).
@@ -205,16 +207,12 @@ func _near_player(dist: float) -> bool:
 	return false
 
 
-## Nameplate "Leafkit Lv4", coloured by the level difference to the lead creature.
+## Nameplate "Leafkit Lv4", coloured by the level difference to the active creature.
 func refresh_nameplate() -> void:
 	if unit == null:
 		return
-	var lead := GameManager.get_party()
-	var ref_level: int = unit.inst.level
-	for c: CreatureInstance in lead:
-		if not c.is_fainted():
-			ref_level = c.level
-			break
+	var active := GameManager.get_active()
+	var ref_level: int = active.level if active != null else unit.inst.level
 	_nameplate.text = "%s Lv%d" % [unit.inst.get_display_name(), unit.inst.level]
 	_nameplate.modulate = CombatMath.level_color(unit.inst.level - ref_level)
 

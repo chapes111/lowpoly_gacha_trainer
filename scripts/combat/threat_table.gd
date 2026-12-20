@@ -11,7 +11,7 @@ var forced_left: float = 0.0
 
 
 func _init() -> void:
-	values.resize(CombatConfig.TRIO_SIZE)
+	values.resize(CombatConfig.MAX_ACTIVE_CREATURES)
 	values.fill(0.0)
 
 

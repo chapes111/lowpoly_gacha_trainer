@@ -2,7 +2,7 @@ class_name CombatHUD
 extends CanvasLayer
 ## World-combat overlay (code-built with UIKit; in group "hud" so the summon cinematic hides it):
 ## - target frame (top centre): name, "Lv N" coloured by level difference, HP bar, cast bar, whom it attacks
-## - party frames (left): the active trio with role letter, name, HP, Focus and key; the controlled one has a gold
+## - party frames (left, only with a party size above 1): the active trio with role letter, name, HP, Focus and key; the controlled one has a gold
 ##   border; clicking one takes control of it
 ## - creature frame (bottom left of the hotbar): name, level, HP and Focus bars
 ## - hotbar (bottom centre): 6 slots with key, move name, focus cost, cooldown sweep over the GCD sweep;
@@ -258,7 +258,7 @@ func _build_party_frames() -> void:
 	party_box.add_theme_constant_override("separation", 6)
 	party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(party_box)
-	for i: int in CombatConfig.TRIO_SIZE:
+	for i: int in WorldCombat.party_size:
 		var panel := _frame_panel()
 		panel.name = "Party%d" % (i + 1)
 		panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -404,7 +404,7 @@ func _process(delta: float) -> void:
 	root.visible = show or _notice_left > 0.0 or log_presses
 	hotbar.visible = show
 	creature_frame.visible = show
-	party_box.visible = show
+	party_box.visible = show and WorldCombat.party_size > 1
 	if not show:
 		cast_bar.visible = false
 		return

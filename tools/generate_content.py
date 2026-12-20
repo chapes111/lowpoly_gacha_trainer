@@ -50,8 +50,8 @@ ABILITIES = [
 
 # id, name, letter, hp, defense, ability damage, basic attack damage, heal, threat, range
 ROLES = [
-    ("tank", "Tank", "T", 1.3, 1.25, 0.55, 0.55, 1.0, 4.0, 3.5),
-    ("healer", "Healer", "H", 1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 18.0),
+    ("tank", "Tank", "T", 1.35, 1.25, 0.85, 0.85, 1.0, 4.0, 3.5),
+    ("healer", "Healer", "H", 1.0, 1.0, 1.0, 1.05, 1.0, 1.0, 18.0),
     ("damage", "Damage", "D", 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 3.5),
 ]
 
@@ -62,7 +62,7 @@ KITS = {
     "emberpup": ("damage", ["tackle", "ember", "burst", "flame_burst"], None),
     "sparkmouse": ("damage", ["tackle", "spark", "burst", "volt_dash"], 15.0),
     "splashling": ("damage", ["tackle", "water_gun", "burst", "aqua_jet"], 15.0),
-    "reefclaw": ("tank", ["water_gun", "taunt", "guard", "headbutt", "aqua_jet"], None),
+    "reefclaw": ("tank", ["headbutt", "taunt", "guard", "water_gun", "aqua_jet"], None),
     "thornstag": ("healer", ["vine_whip", "heal", "renew", "leaf_blade", "headbutt"], None),
     "cinderfox": ("damage", ["ember", "shadow_claw", "burst", "flame_burst", "inferno"], 15.0),
     "voltlynx": ("damage", ["spark", "shadow_claw", "burst", "volt_dash", "thunder_roar"], None),

@@ -375,7 +375,7 @@ static func tip_text(id: String) -> Array[String]:
 		"first_battle":
 			return ["Your first battle", "Fight attacks · Orb tries a catch · Item heals · Team switches · Run escapes. Weaken a wild creature before throwing an orb."]
 		"first_battle_world":
-			return ["Your first battle", "Tab targets · face your target (hold right mouse to turn) · 1-6 abilities · T throws an orb · Z/X/C swaps creatures · Esc clears the target. Weaken a creature before throwing an orb."]
+			return ["Your first battle", "Tab targets · face your target (hold right mouse to turn) · 1-6 abilities · T throws an orb · Z/X/C picks your creature before a fight · Esc clears the target. Weaken a creature before throwing an orb."]
 		"first_party_battle":
 			return ["Fighting as a team", "Swap with Z/X/C; tanks hold enemy attention, healers heal the weakest ally."]
 		"shrine_pity":
