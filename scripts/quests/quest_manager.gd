@@ -15,6 +15,9 @@ var catalog: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group(&"quest_manager")
+	var dialog := QuestDialog.new()
+	dialog.name = "QuestDialog"
+	add_child(dialog)
 	for quest: QuestData in CreatureDB.get_quests():
 		catalog[quest.id] = quest
 	GameManager.game_event.connect(_on_game_event)
@@ -107,12 +110,14 @@ func abandon(id: StringName) -> bool:
 
 
 ## Turns in a finished quest at its turn-in NPC: quest items go, then XP to the active creature, tokens and items.
-## Paid once: the quest moves to completed_quests in the same step. Returns the reward lines ([] if nothing happened).
+## Paid once: the quest moves to completed_quests in the same step. Returns "<title> complete" and the reward lines
+## ([] if it wasn't ready to turn in).
 func turn_in(id: StringName) -> Array[String]:
 	var lines: Array[String] = []
 	var quest := get_quest(id)
 	if quest == null or state(id) != QuestRules.State.COMPLETE:
 		return lines
+	lines.append("%s complete" % quest.title)
 	_remove_quest_items(quest)
 	_drop(id)
 	GameManager.save_data.completed_quests.append(String(id))
@@ -137,7 +142,7 @@ func turn_in(id: StringName) -> Array[String]:
 			lines.append("+%d %s" % [int(quest.reward_items[item_id]), item.display_name])
 	GameManager.roster_changed.emit()
 	GameManager.save_game()
-	GameManager.toast("Quest complete: %s" % quest.title)
+	GameManager.toast(" · ".join(lines))
 	GameManager.emit_event(&"quest_turned_in", {"quest_id": id})
 	quest_changed.emit(id)
 	return lines

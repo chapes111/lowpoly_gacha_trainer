@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -4250,6 +4250,96 @@ func _test_quest_rewards() -> void:
 		"quest tokens are 25%% of the same time's kill tokens; XP is 5 same-level kills (%d tokens, %d XP)" % [Economy.quest_tokens(kill), Leveling.quest_xp(kill)])
 	var text := Economy.report()
 	_check(text.contains("QUESTS") and text.contains("kill equivalents"), "the F1 economy report has the quest table")
+
+
+func _make_npc(id: String, model_id: StringName) -> NpcData:
+	var npc := NpcData.new()
+	npc.npc_id = StringName("test." + id)
+	npc.display_name = id.capitalize()
+	npc.model_id = model_id
+	npc.placeholder_color = Color(0.3, 0.5, 0.8)
+	return npc
+
+
+## Quest givers in the world: model or placeholder, markers, the dialog's accept / decline / complete flows.
+func _test_quest_givers() -> void:
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var player := main.get_node("Player") as PlayerController
+	var dialog := qm.get_node("QuestDialog") as QuestDialog
+	var tobin := QuestGiver.new()
+	tobin.npc = _make_npc("tobin", &"npc_worker_male")
+	var ghost := QuestGiver.new()
+	ghost.npc = _make_npc("ghost", &"no_such_model")
+	var kill := _make_quest("giver_kill", &"test.tobin", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 2})] as Array[ObjectiveData])
+	kill.reward_tokens = 15
+	var follow := _make_quest("giver_follow", &"test.tobin", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.ghost"})] as Array[ObjectiveData], 1, [kill.id] as Array[StringName])
+	follow.turn_in_npc_id = &"test.ghost"
+	var high := _make_quest("giver_high", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"thornreach"})] as Array[ObjectiveData], 30)
+	for q: QuestData in [kill, follow, high]:
+		qm.register(q)
+	main.add_child(tobin)
+	main.add_child(ghost)
+	var at := player.global_position + Vector3(3.0, 0.0, 0.0)
+	tobin.global_position = at
+	ghost.global_position = at + Vector3(4.0, 0.0, 0.0)
+	await _frames(2)
+	_check(tobin.get_node("ModelSlot").get_child_count() > 0 and tobin.get_node_or_null("Placeholder") == null or tobin.get_node("Placeholder").is_queued_for_deletion(),
+		"a giver with a model shows it; the placeholder goes")
+	_check(ghost.get_node("ModelSlot").get_child_count() == 0 and ghost.get_node("Placeholder").visible and ghost.get_node("Body") is StaticBody3D,
+		"a giver whose model is missing keeps a coloured capsule and its collider")
+	_check(tobin.marker.visible and tobin.marker.text == "!" and tobin.marker.modulate == QuestGiver.COLOR_YELLOW
+		and ghost.marker.visible and ghost.marker.text == "!" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"yellow ! for a quest on offer, grey ! for one that needs a higher level")
+	_check(is_equal_approx(tobin.marker.visibility_range_end, 40.0) and is_equal_approx(tobin.name_label.visibility_range_end, 40.0), "markers and names show within 40 m")
+	# Decline, then accept.
+	tobin.interact(player)
+	_check(dialog.is_open and dialog.selected == kill and dialog.accept_button.visible and dialog.decline_button.visible and not dialog.complete_button.visible
+		and dialog._text.text == kill.offer_text, "talking opens the offer with Accept and Decline")
+	dialog.decline_button.pressed.emit()
+	_check(not dialog.is_open and qm.state(kill.id) == QuestRules.State.AVAILABLE, "Decline closes and takes nothing")
+	tobin.interact(player)
+	dialog.accept_button.pressed.emit()
+	_check(not dialog.is_open and qm.state(kill.id) == QuestRules.State.ACTIVE and tobin.marker.text == "?" and tobin.marker.modulate == QuestGiver.COLOR_GREY,
+		"Accept takes the quest; the giver shows a grey ?")
+	tobin.interact(player)
+	_check(dialog.is_open and dialog.close_button.visible and not dialog.accept_button.visible and not dialog.complete_button.visible, "in progress: only Close")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	dialog._unhandled_input(esc)
+	_check(not dialog.is_open and not GameManager.is_input_locked, "Esc closes the dialog")
+	for i: int in 2:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(tobin.marker.text == "?" and tobin.marker.modulate == QuestGiver.COLOR_YELLOW, "done: yellow ?")
+	var tokens: int = GameManager.get_tokens()
+	tobin.interact(player)
+	dialog.complete_button.pressed.emit()
+	dialog.complete()
+	_check(GameManager.get_tokens() == tokens + 15 and qm.state(kill.id) == QuestRules.State.DONE, "Complete pays once, even pressed twice")
+	_check(dialog.is_open and dialog.selected == follow and dialog.accept_button.visible, "the follow-up is offered right away")
+	dialog.accept()
+	_check(not dialog.is_open and tobin.marker.visible == false and ghost.marker.text == "?" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"with its quest taken the giver shows nothing; the turn-in NPC a grey ?")
+	ghost.interact(player)
+	_check(dialog.is_open and dialog.selected == follow and dialog.complete_button.visible, "talking to the NPC completes the TALK quest; Complete shows")
+	dialog.complete()
+	_check(not dialog.is_open and qm.state(follow.id) == QuestRules.State.DONE and ghost.marker.text == "!" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"turned in; the NPC's grey ! is back")
+	# Several quests at once: a list.
+	var a := _make_quest("list_a", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+	var b := _make_quest("list_b", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"duskmere"})] as Array[ObjectiveData])
+	qm.register(a)
+	qm.register(b)
+	ghost.interact(player)
+	_check(dialog._list.visible and dialog._list.get_child_count() == 2, "a giver with several quests lists them")
+	(dialog._list.get_child(1) as Button).pressed.emit()
+	_check(dialog.selected == b, "picking one from the list shows it")
+	dialog.close()
+	main.queue_free()
+	await _frames(2)
 
 
 ## A real kill and catch in Goldmeadow send species, level, area and camp.
