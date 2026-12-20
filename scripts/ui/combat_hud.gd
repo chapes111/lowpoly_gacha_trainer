@@ -13,6 +13,10 @@ extends CanvasLayer
 
 const SLOTS: int = 6
 const SLOT_SIZE: Vector2 = Vector2(78.0, 64.0)
+## Space under the hotbar and creature frame for the HUD's key-hint line.
+const BOTTOM_GAP: float = 38.0
+## How far up from the bottom edge the combat frames reach (the left-column trackers stop above it).
+const BOTTOM_RESERVED: float = SLOT_SIZE.y + 16.0 + BOTTOM_GAP
 const NOTICE_SECONDS: float = 1.6
 const PRESSED_SECONDS: float = 0.12
 const LOG_LINES: int = 8
@@ -84,8 +88,8 @@ func _ready() -> void:
 	notice_label.set_anchors_preset(Control.PRESET_CENTER)
 	notice_label.offset_left = -300.0
 	notice_label.offset_right = 300.0
-	notice_label.offset_top = -170.0
-	notice_label.offset_bottom = -140.0
+	notice_label.offset_top = -190.0
+	notice_label.offset_bottom = -160.0
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(notice_label)
 	_pressed_left.resize(SLOTS)
@@ -173,8 +177,8 @@ func _build_hotbar() -> void:
 	var width: float = SLOTS * SLOT_SIZE.x + (SLOTS - 1) * 6.0
 	hotbar.offset_left = -width * 0.5
 	hotbar.offset_right = width * 0.5
-	hotbar.offset_top = -SLOT_SIZE.y - 14.0
-	hotbar.offset_bottom = -14.0
+	hotbar.offset_top = -SLOT_SIZE.y - BOTTOM_GAP
+	hotbar.offset_bottom = -BOTTOM_GAP
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hotbar)
 	for i: int in SLOTS:
@@ -234,8 +238,8 @@ func _build_creature_frame() -> void:
 	var hotbar_half: float = (SLOTS * SLOT_SIZE.x + (SLOTS - 1) * 6.0) * 0.5
 	creature_frame.offset_right = -hotbar_half - 12.0
 	creature_frame.offset_left = creature_frame.offset_right - 230.0
-	creature_frame.offset_top = -SLOT_SIZE.y - 30.0
-	creature_frame.offset_bottom = -14.0
+	creature_frame.offset_top = -BOTTOM_RESERVED
+	creature_frame.offset_bottom = -BOTTOM_GAP
 	root.add_child(creature_frame)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 3)

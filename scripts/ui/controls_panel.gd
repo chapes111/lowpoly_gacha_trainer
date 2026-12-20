@@ -11,6 +11,7 @@ const CONTROLS: Array[Array] = [
 	["Mouse wheel", "Zoom"],
 	["E", "Interact"],
 	["P", "Party"],
+	["L", "Quest log"],
 	["M", "Mute"],
 	["H", "Controls"],
 	["Tab / Shift+Tab", "Next / previous target"],
@@ -22,7 +23,7 @@ const CONTROLS: Array[Array] = [
 ]
 
 ## Short form for the HUD's bottom hint line.
-const HINT_KEYS: Array[String] = ["WASD", "Space", "Hold right mouse", "E", "P", "H", "Tab / Shift+Tab", "Esc"]
+const HINT_KEYS: Array[String] = ["WASD", "Space", "Hold right mouse", "E", "P", "L", "H", "Tab / Shift+Tab", "Esc"]
 
 
 static func hint_text() -> String:

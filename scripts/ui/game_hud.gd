@@ -51,7 +51,7 @@ func _ready() -> void:
 
 	# Interaction prompt (bottom centre)
 	_prompt_label = UIKit.make_label("", 24, Color.WHITE, true)
-	_anchor_strip(_prompt_label, false, -130.0, -90.0)
+	_anchor_strip(_prompt_label, false, -154.0, -116.0)  # above the hotbar
 	_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_prompt_label.add_theme_constant_override("outline_size", 8)
 	root.add_child(_prompt_label)
@@ -83,7 +83,7 @@ func _ready() -> void:
 		ControlsPanel.hint_text(),
 		13, Color(1.0, 1.0, 1.0, 0.7)
 	)
-	_anchor_strip(hint, false, -34.0, -8.0)
+	_anchor_strip(hint, false, -30.0, -6.0)  # under the hotbar (CombatHUD.BOTTOM_GAP)
 	hint.offset_left = 16.0
 	root.add_child(hint)
 

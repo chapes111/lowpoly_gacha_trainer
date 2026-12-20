@@ -18,6 +18,12 @@ func _ready() -> void:
 	var dialog := QuestDialog.new()
 	dialog.name = "QuestDialog"
 	add_child(dialog)
+	var log_ui := QuestLog.new()
+	log_ui.name = "QuestLog"
+	add_child(log_ui)
+	var tracker := QuestTracker.new()
+	tracker.name = "QuestTracker"
+	add_child(tracker)
 	for quest: QuestData in CreatureDB.get_quests():
 		catalog[quest.id] = quest
 	GameManager.game_event.connect(_on_game_event)

@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -4340,6 +4340,137 @@ func _test_quest_givers() -> void:
 	dialog.close()
 	main.queue_free()
 	await _frames(2)
+
+
+## Quest log (L), HUD tracker, focus beam, the hand-off to the first giver, and the quest tips (old saves too).
+func _test_quest_ui() -> void:
+	Onboarding.enabled = true
+	_fresh_game(100)
+	var save := GameManager.save_data
+	save.tips_enabled = false  # an old save that finished the tutorial before quests existed
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var ob := main.get_node("Onboarding") as Onboarding
+	var log_ui := qm.get_node("QuestLog") as QuestLog
+	var tracker := qm.get_node("QuestTracker") as QuestTracker
+	var hud := get_tree().get_first_node_in_group(&"hud") as GameHUD
+	var player := main.get_node("Player") as PlayerController
+	await _frames(2)
+	_check(InputMap.has_action(&"quest_log") and InputMap.action_get_events(&"quest_log").size() == 1
+		and ControlsPanel.CONTROLS.any(func(row: Array) -> bool: return row[0] == "L") and ControlsPanel.hint_text().contains("L quest log"), "L opens the quest log; it is in the controls list and hint line")
+	var l_users: Array[String] = []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue  # editor text shortcuts (Ctrl/Cmd + L) don't reach the game
+		for ev: InputEvent in InputMap.action_get_events(action):
+			if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == KEY_L or (ev as InputEventKey).keycode == KEY_L):
+				l_users.append(String(action))
+	_check(l_users == ["quest_log"], "no game key uses L %s" % str(l_users))
+	_check(tracker.panel.get_parent() == hud.tracker_slot and tracker.panel.get_index() > ob.tracker.get_index() and not tracker.panel.visible,
+		"the quest tracker sits under the tutorial tracker, hidden with nothing tracked")
+	# The hand-off: no quest yet, the beam shows the first giver.
+	var maren := QuestGiver.new()
+	maren.npc = _make_npc("maren", &"npc_elder")
+	maren.npc.npc_id = &"route1.elder_maren"
+	main.add_child(maren)
+	maren.global_position = player.global_position + Vector3(6.0, 0.0, 0.0)
+	var first := _make_quest("first", &"route1.elder_maren", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 2}),
+		_objective(ObjectiveData.Type.VISIT, {"area_id": &"pebble_rise"}), _objective(ObjectiveData.Type.TALK, {"npc_id": &"test.nobody"})] as Array[ObjectiveData])
+	first.id = QuestTracker.FIRST_QUEST
+	first.area_id = &"goldmeadow_grass"
+	qm.register(first)
+	await _seconds(0.6)
+	_check(tracker.marker.get_target() == maren and tracker.marker.visible, "after the tutorial the beam points at the first quest giver")
+	GameManager.set_tutorial_step(3)
+	await _seconds(0.1)
+	_check(not tracker.marker.visible, "the quest beam waits while a tutorial goal shows")
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	# Accepting: tracked, focused, tip shown even on an old save.
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	qm.accept(first.id)
+	await _seconds(0.6)
+	_check(ob.get_card_id() == "first_quest_accepted" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_quest_accepted"),
+		"the first accepted quest shows the quest-log tip (old save too)")
+	_check(tracker.panel.visible and tracker._rows.get_child_count() == 4, "the tracker lists the quest and its objectives")
+	var beam_at: Node3D = tracker.marker.get_target()
+	var camp := tracker.nearest_camp_of(&"leafkit", &"goldmeadow_grass")
+	_check(beam_at == tracker._point and camp != null and Vector2(beam_at.global_position.x - camp.position.x, beam_at.global_position.z - camp.position.z).length() < 0.1
+		and tracker.marker.get_target_name() == "Leafkit", "KILL: the beam points at the nearest Leafkit camp in Goldmeadow")
+	for i: int in 2:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	await _seconds(0.6)
+	var area := CreatureDB.get_area(&"pebble_rise")
+	_check(tracker.marker.get_target_name() == area.display_name and Vector2(tracker._point.global_position.x - area.center.x, tracker._point.global_position.z - area.center.y).length() < 0.1,
+		"VISIT: then the area centre")
+	_check((tracker._rows.get_child(1) as Label).get_theme_color("font_color") == QuestTracker.COLOR_DONE, "a finished objective line turns green")
+	GameManager.emit_event(&"area_entered", {"area_id": &"pebble_rise"})
+	var nobody := QuestGiver.new()
+	nobody.npc = _make_npc("nobody", &"")
+	main.add_child(nobody)
+	nobody.global_position = player.global_position + Vector3(-6.0, 0.0, 0.0)
+	await _seconds(0.6)
+	_check(tracker.marker.get_target() == nobody, "TALK: then the NPC")
+	nobody.interact(player)
+	(qm.get_node("QuestDialog") as QuestDialog).close()
+	await _seconds(0.6)
+	_check(tracker.marker.get_target() == maren, "done: the beam goes to the turn-in NPC")
+	_check(ob.get_card_id() == "first_quest_ready" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_quest_ready")
+		or save.tips_seen.has("first_quest_ready"), "a finished quest shows the turn-in tip")
+	# The log.
+	var l_key := InputEventAction.new()
+	l_key.action = &"quest_log"
+	l_key.pressed = true
+	log_ui._unhandled_input(l_key)
+	_check(log_ui.is_open and log_ui.selected == first and log_ui._list.get_child_count() == 2 and (log_ui._list.get_child(0) as Label).text == "Goldmeadow"
+		and log_ui._level.text.contains("Lv"), "L opens the log: grouped by area, the focused quest shown")
+	log_ui._unhandled_input(l_key)
+	_check(not log_ui.is_open, "L again closes it")
+	var others: Array[QuestData] = []
+	for i: int in 5:
+		var q := _make_quest("ui_more%d" % i, &"test.x", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+		q.area_id = &"mirefen"
+		qm.register(q)
+		qm.accept(q.id)
+		others.append(q)
+	log_ui.open()
+	log_ui.select(others[4])
+	_check(not qm.is_tracked(others[4].id) and log_ui.track_button.disabled, "a sixth quest can't be tracked")
+	log_ui.select(others[0])
+	log_ui.toggle_track()
+	log_ui.select(others[4])
+	_check(not log_ui.track_button.disabled, "untracking one frees a slot")
+	log_ui.toggle_track()
+	log_ui.focus()
+	await _seconds(0.6)
+	_check(qm.is_tracked(others[4].id) and qm.focused() == others[4] and tracker.marker.get_target_name() == "Mirefen", "Track and Show the way move the beam")
+	log_ui.abandon()
+	_check(qm.state(others[4].id) == QuestRules.State.ACTIVE, "Abandon does nothing until confirmed")
+	log_ui.ask_abandon()
+	log_ui.confirm_yes.pressed.emit()
+	_check(qm.state(others[4].id) == QuestRules.State.AVAILABLE and log_ui.selected != others[4] and log_ui.is_open, "confirming abandons it")
+	log_ui.close()
+	# Layout: a tutorial goal plus five tracked quests stay above the combat frames; the hint line sits under the hotbar.
+	for q: QuestData in others.slice(0, 4):
+		qm.set_tracked(q.id, true)
+	GameManager.set_tutorial_step(4)
+	GameManager.emit_event(&"tutorial_changed")
+	await _frames(3)
+	tracker.refresh()
+	await _frames(2)
+	var screen_h: float = tracker.get_viewport().get_visible_rect().size.y
+	var bottom: float = tracker.panel.get_global_rect().end.y
+	var hud_combat := main.get_node("CombatHUD") as CombatHUD
+	var hint_top: float = screen_h - 30.0
+	_check(qm.tracked_quests().size() == 5 and ob.tracker.visible and bottom <= screen_h - CombatHUD.BOTTOM_RESERVED,
+		"tutorial goal + 5 quests end above the combat frames (%.0f <= %.0f)" % [bottom, screen_h - CombatHUD.BOTTOM_RESERVED])
+	_check(hud_combat.hotbar.get_global_rect().end.y <= hint_top and hud_combat.creature_frame.get_global_rect().end.y <= hint_top
+		and hud_combat.creature_frame.get_global_rect().position.y >= screen_h - CombatHUD.BOTTOM_RESERVED - 0.5, "the hotbar and creature frame leave the hint line clear")
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	main.queue_free()
+	await _frames(2)
+	Onboarding.enabled = false
 
 
 ## A real kill and catch in Goldmeadow send species, level, area and camp.
