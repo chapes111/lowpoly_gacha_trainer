@@ -62,7 +62,7 @@ KITS = {
     "emberpup": ("damage", ["tackle", "ember", "burst", "flame_burst"], None),
     "sparkmouse": ("damage", ["tackle", "spark", "burst", "volt_dash"], 15.0),
     "splashling": ("damage", ["tackle", "water_gun", "burst", "aqua_jet"], 15.0),
-    "reefclaw": ("tank", ["headbutt", "taunt", "guard", "water_gun", "aqua_jet"], None),
+    "reefclaw": ("tank", ["tackle", "taunt", "guard", "water_gun", "aqua_jet"], None),
     "thornstag": ("healer", ["vine_whip", "heal", "renew", "leaf_blade", "headbutt"], None),
     "cinderfox": ("damage", ["ember", "shadow_claw", "burst", "flame_burst", "inferno"], 15.0),
     "voltlynx": ("damage", ["spark", "shadow_claw", "burst", "volt_dash", "thunder_roar"], None),
@@ -84,7 +84,7 @@ CREATURES = [
     ("pebblepup", "Pebblepup", "common", "normal", 55, 45, 55, 35, ["tackle", "headbutt"], (0.62, 0.58, 0.52), 0.6, 10.0),
     # Rares
     ("cinderfox", "Cinderfox", "rare", "fire", 60, 72, 55, 78, ["ember", "flame_burst", "shadow_claw"], (0.92, 0.3, 0.12), 0.35, 2.5),
-    ("reefclaw", "Reefclaw", "rare", "water", 65, 68, 75, 55, ["water_gun", "aqua_jet", "headbutt"], (0.2, 0.5, 0.85), 0.35, 2.5),
+    ("reefclaw", "Reefclaw", "rare", "water", 65, 88, 62, 55, ["water_gun", "aqua_jet", "headbutt"], (0.2, 0.5, 0.85), 0.35, 2.5),
     ("thornstag", "Thornstag", "rare", "grass", 70, 70, 65, 60, ["vine_whip", "leaf_blade", "headbutt"], (0.25, 0.65, 0.3), 0.35, 2.5),
     ("voltlynx", "Voltlynx", "rare", "electric", 58, 74, 52, 88, ["spark", "volt_dash", "shadow_claw"], (0.95, 0.78, 0.1), 0.35, 2.5),
     # Epics (gacha only)

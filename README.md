@@ -1,7 +1,8 @@
 # Lowpoly Gacha Trainer (Godot 4.7+, GDScript)
 
-Third-person low-poly hub town with a tavern casino, a gacha shrine, and wild creature battles: real-time in
-Goldmeadow Grass, turn-based in the other wild areas.
+Third-person low-poly hub town with a tavern casino, a gacha shrine, and 14 wild areas around it with real-time,
+WoW-like creature combat: one of your creatures fights at a time while the trainer explores. Made for the desktop;
+a web build exists for sharing.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
 ## Setup on a new machine
@@ -34,10 +35,20 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | H | Controls: the full key list (ignored while another menu is open) |
 | Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
 | 1-6 | World combat: the abilities of the creature you control (takes control of it). Face your target: hold right mouse to turn |
-| Z / X / C | World combat: fight with your 1st / 2nd / 3rd party creature (not during combat) |
+| Z / X / C | Make your 1st / 2nd / 3rd party creature the active one (not during combat) |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+
+## Desktop builds
+Presets `macOS` (universal, signed ad hoc with the system `codesign`) and `Windows` (x86_64):
+Project > Export, or from a terminal (create the folders first):
+```
+godot --headless --export-release "macOS" "build/mac/Lowpoly Gacha Trainer.app"
+godot --headless --export-release "Windows" build/windows/LowpolyGachaTrainer.exe
+```
+They are not signed by a registered developer, so another computer warns on the first start. The desktop save is
+separate from the browser one.
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -51,11 +62,6 @@ The project uses the Compatibility (WebGL 2) renderer, which is what Godot web e
 Actions > Deploy Web Build > Run workflow. Pushing or merging publishes nothing. `.github/workflows/deploy-web.yml`
 exports and publishes it, in the pinned image `barichello/godot-ci:4.7.2`. Its steps are in
 `.github/scripts/web_build.sh`; an error from the addon or a script, or a missing web file, stops the deploy.
-
-**Desktop builds:** presets `macOS` and `Windows` (Project > Export, or
-`godot --headless --export-release "macOS" "build/mac/Lowpoly Gacha Trainer.app"` and
-`godot --headless --export-release "Windows" build/windows/LowpolyGachaTrainer.exe`; create the folders first).
-They are not signed by a registered developer, so another computer warns on the first start.
 
 **World and terrain:** `tools/generate_heightmap.py` makes the hills, their tint and the grove list
 (`tools/make_ground_textures.py` packs the painted textures), `godot --headless res://tools/bake_terrain3d.tscn`
@@ -75,7 +81,7 @@ the same values the F1 panel shows) and Controls. The first click is also what l
 
 A new game starts a short tutorial: a goal panel under the token count (with Skip tutorial) and a gold beam
 over the next place to go (a flat ring under Reduced effects). The goals are: move, visit the shrine, summon
-once, walk into Goldmeadow Grass, win or catch in a battle, visit the merchant. Finishing pays a one-time
+once, head for Goldmeadow, win or catch a wild creature, visit the merchant. Finishing pays a one-time
 bonus (`Economy.TUTORIAL_REWARD`, once per save even after a replay). One-time hint cards explain the battle
 menu, the pity bar, fainting, level-ups, duplicates and rare summons. Saves from before the tutorial existed
 load with it finished and with no hints.
@@ -257,8 +263,15 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   With casual item use that is a summon every ~4 battles (Goldmeadow 4.5, Whisperwood 3.9, Thornreach 3.7);
   F1 > Print economy report shows the full table and the assumptions. Slots are unchanged (RTP about 93%).
 - **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
-  Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
-  selection to slot 1. The first conscious party member leads each battle.
+  Click one creature, then another, to swap them (within the party or with storage). Each creature shows its role
+  and its abilities (Focus, cooldown, cast time, range, unlock level). Set as active moves the selection to slot 1
+  and puts it in the world (not during combat).
+- **Roles and solo combat** (`RoleData`, kits in `tools/generate_content.py`): every creature is a tank, healer or
+  damage dealer with its own ability kit (unlocks at Lv 1, 1, 3, 6, 10, 15). In the open world one creature fights
+  (`CombatConfig.ACTIVE_PARTY_SIZE` 1); when it faints the next living party member steps in on the spot. Each role
+  is tuned to fight alone: median fight against one same-level wild creature, damage 18 s, tank 21 s, healer 23 s
+  (the smoke test holds the bands 12-20, 18-26 and 18-28 s). The 3-creature party with threat, companions and party
+  frames is built but off, kept for dungeons (`WorldCombat.party_size = 3`). A mob brings only its camp partner.
 - **Areas and camps** (`AreaData`, `SpawnCamp`, `resources/areas/*.tres`): each area is a circle with a level band
   and its camps (place, species and weights, levels, one mob or a pair). `python3 tools/generate_camps.py` writes
   them from its `AREAS` table: at least 24 m apart, under 25 degrees, 20 m off the path, never near the village.
@@ -311,10 +324,12 @@ godot --headless res://tests/smoke_test.tscn
 It checks the creature/move data, slot RTP, gacha rates/pity/duplicates, 200 random battles, save/load,
 and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). For world combat it checks
 the damage formula against the turn-based one, hit/crit rates, timers, time-to-kill bands, mob aggro/leash/
-safe zone/respawn/pooling, Tab targeting (also with a focused button), possession, rewards, party swap,
+safe zone/pooling, camp streaming and the camp rules, solo role bands, the one-creature open world and the
+3-creature mode, every ability press and its reason, Tab targeting (also with a focused button), possession, rewards,
 whiteout, orb throws, the HUD, facing, the target ring, HP bars, stable resource counts during a fight and
 the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 
-Movement, camera, pointer lock and the web build still need a manual play session (see ROADMAP.md).
+For a stricter pass, run it with an `override.cfg` that turns warnings into errors (see CLAUDE.md).
+Movement, camera, pointer lock and how the areas feel still need a manual play session (see ROADMAP.md).

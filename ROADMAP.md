@@ -98,7 +98,10 @@ Branch `feature/party-combat`: one creature in the open world, themed areas (wai
 - [x] macOS and Windows export presets; the web deploy starts only by hand
 - [x] Desktop at 1080p with 37-40 mobs out: 90-100 fps while running, 100+ fighting, no frame over 34 ms except one
   of 37-39 ms right after a teleport (a body's first move after a long jump was the cause of 25-65 ms hitches)
-- [ ] Playtest, then tune (Reefclaw alone is slow: 36-40 s)
+- [x] Reefclaw tuned for solo play: Tackle at Lv 1 and attack 88 / defence 62 (was 68 / 75); alone it takes
+  19.6 / 21.1 / 22.6 s at Lv 5 / 10 / 15 (tank band 18-26 s, checked by the smoke test)
+- [x] README and ROADMAP pass
+- [ ] Playtest the areas on the desktop build: spacing, aggro radius (8 m; Classic is about 18 m), mob density
 
 Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
@@ -119,7 +122,7 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
 - [x] Slots: spin at every bet, win/loss messages, tokens update, can't close mid-spin
 - [x] Shrine: x1 and x10 pulls, pity bar, pity guarantee (debug: set pity 49), duplicates +5%
-- [x] Tall grass: encounters roughly every 15-25 steps, cooldown after battle
+- [x] Tall grass: encounters roughly every 15-25 steps, cooldown after battle (retired: grass is only for looks now)
 - [x] Battle: moves, switch, orb catch, flee, forced switch, whiteout
 - [x] Party: reorder, swap with storage, make lead, order used in next battle, persists after reload (desktop + web)
 - [x] Save: close the tab, reopen, tokens/roster/pity persist
@@ -127,6 +130,7 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
   (harmless: `WEBGL_polygon_mode` warning; Safari's pointer-lock "window to have focus" error after clicking back from DevTools)
 - [x] Levelling: win/capture XP, bar animates, multi-level, max level, old save loads, XP persists (desktop + web)
 - [x] Zones: each spawns its own species/levels, banner + toast when moving between areas and back to town, signs readable (desktop + web)
+- [ ] Areas (desktop): camps with their own species and levels, banner + toast per area, signs, tutorial marker to Goldmeadow
 - [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
 - [x] World combat (Goldmeadow): Tab targeting, abilities, auto-attack, leash/evade, orb throw, party swap, whiteout, pause (desktop + web)
 - [x] Combat polish: facing (front half), target ring through grass, overhead HP bars (desktop + web)
@@ -135,26 +139,23 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 -
 
 ## Ideas backlog
-- [x] Mob names show within 45 m only
+- Quests that point at one area or camp (`area_entered`, area and camp ids are stable); tavern NPCs give them
+- World map and minimap: the areas with their names and level bands, the player, quest targets
+- Dungeons: 3-creature party mode (`WorldCombat.party_size` 3, threat, companions and party frames are built and
+  off). Needs its own balance: roles are tuned for solo play and the trio is far too safe in the open world
+- Decide the start level of summoned creatures: today every summon starts at Lv 5 whatever its tier, while the
+  areas go up to Lv 18. Options: start by tier (e.g. Common 5, Rare 8, Epic 12, Legendary 15), at the active
+  creature's level, or keep Lv 5 and let XP do it. It changes the economy and how soon far areas open up
+- The trainer's own action bar
+- Higher-level areas (wild creatures top out at Lv 18, so levelling past ~25 is still slow)
 - Shorter first world load: Chromium takes about 18 s, nearly all shader compiling (each material option
   combination adds a program)
-- [x] Mobs roam the whole map: themed areas and spawn camps (resources/areas/)
-- Dungeons: 3-creature party mode (`WorldCombat.party_size` 3; needs its own balance, the trio is too safe)
-- Quests that point at one area (`area_entered`, area and camp ids)
 - Village music loop (the slot exists: `assets/audio/music/village.ogg`; Settings then shows a Music slider)
-- Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
 - Day/night cycle and weather
-- NPCs and quests in the tavern
-- [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
-- [x] World combat core, slice 1 (scripts/combat/)
-- [x] Creature roles, threat and fighting with the party
-- The trainer's own action bar
-- [x] All areas use real-time world combat
-- Keep turn-based battle only as an optional mini-game (low priority)
-- [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
-- [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)
-- [x] Data-driven wild zones: Goldmeadow Grass, Whisperwood, Thornreach (resources/zones/)
-- [x] Creature XP and levelling (scripts/data/leveling.gd)
-- [x] Real creature models in battle (SubViewport, scripts/battle/creature_view.gd)
-- [x] Slot machine win animations and sound (3D reels, teasing, sparks, jackpot shower)
+- Keep turn-based battle only as an optional mini-game (low priority; reachable from F1 today)
+
+## Done from the backlog
+Onboarding; world combat core; creature roles, threat and the party; all areas on real-time combat; mobs roaming the
+whole map in themed areas and spawn camps; mob names within 45 m only; shrine summon cinematic; shop, inventory and
+economy; data-driven wild zones; creature XP and levelling; creature models in battle; slot machine effects.

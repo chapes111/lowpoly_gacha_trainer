@@ -2974,6 +2974,7 @@ func _report_party_sim() -> void:
 	# Solo bands: every species in its role against one same-level mob, as in the open world.
 	var bands: Dictionary = {CreatureData.Role.DAMAGE: Vector2(12.0, 20.0), CreatureData.Role.TANK: Vector2(18.0, 26.0), CreatureData.Role.HEALER: Vector2(18.0, 28.0)}
 	var lost: Dictionary = {}
+	var reef: Array[float] = []
 	for role: CreatureData.Role in [CreatureData.Role.DAMAGE, CreatureData.Role.TANK, CreatureData.Role.HEALER]:
 		var times: Array[float] = []
 		var hp_lost: float = 0.0
@@ -2986,6 +2987,8 @@ func _report_party_sim() -> void:
 				var r := CombatSim.report([CreatureInstance.create(data, level)] as Array[CreatureInstance], _same_tier(data.tier), level, 1, 50)
 				print("  SOLO %-12s Lv%-2d win %3.0f%%  median %5.1f s  p90 %5.1f s  HP lost %3.0f%%" % [data.display_name, level, r["wins"] * 100.0, r["seconds"], r["p90"], (1.0 - r["hp_left"]) * 100.0])
 				times.append(r["seconds"])
+				if data.id == &"reefclaw":
+					reef.append(r["seconds"])
 				hp_lost += 1.0 - r["hp_left"]
 				wins += r["wins"]
 				n += 1
@@ -2999,6 +3002,7 @@ func _report_party_sim() -> void:
 	_check(lost[CreatureData.Role.TANK] <= 0.75 * lost[CreatureData.Role.DAMAGE] and lost[CreatureData.Role.HEALER] <= 0.75 * lost[CreatureData.Role.DAMAGE],
 		"alone, tanks and healers lose clearly less HP than damage creatures (%.0f%% and %.0f%% against %.0f%%)" % [
 			lost[CreatureData.Role.TANK] * 100.0, lost[CreatureData.Role.HEALER] * 100.0, lost[CreatureData.Role.DAMAGE] * 100.0])
+	_check(reef.size() == 3 and reef.all(func(t: float) -> bool: return t >= 18.0 and t <= 26.0), "Reefclaw alone stays in the tank band at Lv 5, 10, 15 %s" % str(reef))
 	line.call("tank healer damage", [&"pebblepup", &"leafkit", &"emberpup"] as Array[StringName], 5, 6, 40)
 
 
