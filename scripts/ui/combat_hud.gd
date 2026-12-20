@@ -5,7 +5,7 @@ extends CanvasLayer
 ## - party frames (left): the active trio with role letter, name, HP, Focus and key; the controlled one has a gold
 ##   border; clicking one takes control of it
 ## - creature frame (bottom left of the hotbar): name, level, HP and Focus bars
-## - hotbar (bottom centre): 6 slots with key, move name, focus cost, cooldown sweep and a thin GCD sweep;
+## - hotbar (bottom centre): 6 slots with key, move name, focus cost, cooldown sweep over the GCD sweep;
 ##   tinted when out of range or short of focus; locked abilities are grey with their unlock level
 ## - cast bar (lower middle): the creature's ability cast or the orb throw
 ## - notice line ("Out of range", "Not enough focus", ...)
@@ -14,10 +14,15 @@ extends CanvasLayer
 const SLOTS: int = 6
 const SLOT_SIZE: Vector2 = Vector2(78.0, 64.0)
 const NOTICE_SECONDS: float = 1.6
+const PRESSED_SECONDS: float = 0.12
+const LOG_LINES: int = 8
 const LOCKED_TINT: Color = Color(0.5, 0.5, 0.5, 0.75)
 const TRIO_KEYS: String = "ZXC"
 ## Top of the party frames: below the stats and the goal tracker.
 const PARTY_TOP: float = 330.0
+
+## F1 "Log ability presses": the last presses and what each did, on screen and in the console.
+static var log_presses: bool = false
 
 var combat: WorldCombat = null
 var root: Control
@@ -45,6 +50,10 @@ var _creature_hp_text: Label
 var _focus: ProgressBar
 var _cast_label: Label
 var _slots: Array[PanelContainer] = []
+var _slot_styles: Array[StyleBoxFlat] = []
+var _pressed_left: PackedFloat32Array = PackedFloat32Array()
+var _log_label: Label
+var _log_lines: PackedStringArray = PackedStringArray()
 var _slot_names: Array[Label] = []
 var _slot_costs: Array[Label] = []
 var _slot_cd: Array[ColorRect] = []
@@ -79,6 +88,15 @@ func _ready() -> void:
 	notice_label.offset_bottom = -140.0
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(notice_label)
+	_pressed_left.resize(SLOTS)
+	_log_label = UIKit.make_label("", 13, Color(0.8, 1.0, 0.8))
+	_log_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_log_label.add_theme_constant_override("outline_size", 4)
+	_log_label.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_log_label.offset_left = -330.0
+	_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_log_label.visible = false
+	root.add_child(_log_label)
 	_slot_shown_secs.resize(SLOTS)
 	_slot_shown_secs.fill(-1)
 	root.visible = false
@@ -93,6 +111,8 @@ func _connect() -> void:
 	combat.unit_changed.connect(_on_unit_changed)
 	combat.target_changed.connect(_on_target_changed)
 	combat.notice.connect(show_notice)
+	combat.ability_pressed.connect(_on_ability_pressed)
+	combat.key_lost.connect(_on_key_lost)
 	combat.orb_cast_changed.connect(_on_orb_cast_changed)
 	_on_unit_changed(combat.unit)
 	_on_target_changed(combat.target)
@@ -182,17 +202,16 @@ func _build_hotbar() -> void:
 		nm.position = Vector2(2.0, 22.0)
 		nm.size = Vector2(SLOT_SIZE.x - 4.0, 36.0)
 		box.add_child(nm)
+		var gcd := ColorRect.new()  # under the cooldown sweep
+		gcd.color = Color(0.0, 0.0, 0.0, 0.45)
+		gcd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gcd.size = Vector2(SLOT_SIZE.x - 4.0, 0.0)
+		box.add_child(gcd)
 		var cd := ColorRect.new()
 		cd.color = Color(0.0, 0.0, 0.0, 0.6)
 		cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cd.size = Vector2(SLOT_SIZE.x - 4.0, 0.0)
 		box.add_child(cd)
-		var gcd := ColorRect.new()
-		gcd.color = Color(0.0, 0.0, 0.0, 0.35)
-		gcd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		gcd.size = Vector2(0.0, 4.0)
-		gcd.position = Vector2(0.0, SLOT_SIZE.y - 8.0)
-		box.add_child(gcd)
 		var secs := UIKit.make_label("", 20, Color.WHITE, true)
 		secs.add_theme_color_override("font_outline_color", Color.BLACK)
 		secs.add_theme_constant_override("outline_size", 5)
@@ -200,6 +219,7 @@ func _build_hotbar() -> void:
 		secs.size = Vector2(SLOT_SIZE.x - 4.0, 28.0)
 		box.add_child(secs)
 		_slots.append(slot)
+		_slot_styles.append(style)
 		_slot_names.append(nm)
 		_slot_costs.append(cost)
 		_slot_cd.append(cd)
@@ -314,7 +334,7 @@ func _on_unit_changed(unit: CombatUnit) -> void:
 			_slot_costs[i].text = "Lv %d" % CreatureData.KIT_UNLOCK_LEVELS[i]
 			_slot_secs[i].text = ""
 			_slot_cd[i].size.y = 0.0
-			_slot_gcd[i].size.x = 0.0
+			_slot_gcd[i].size.y = 0.0
 			_slots[i].modulate = LOCKED_TINT
 		elif has:
 			var move: MoveData = unit.moves[i]
@@ -369,12 +389,19 @@ func show_notice(text: String) -> void:
 func _process(delta: float) -> void:
 	if combat == null:
 		return
+	for i: int in SLOTS:
+		if _pressed_left[i] > 0.0:
+			_pressed_left[i] -= delta
+			if _pressed_left[i] <= 0.0:
+				_slot_styles[i].border_color = UIKit.COLOR_BORDER
+	if _log_label.visible != log_presses:
+		_log_label.visible = log_presses
 	if _notice_left > 0.0:
 		_notice_left -= delta
 		notice_label.modulate.a = clampf(_notice_left / 0.4, 0.0, 1.0)
 	var unit: CombatUnit = combat.unit
 	var show: bool = unit != null and (combat.state == WorldCombat.State.POSSESSED or combat.target != null)
-	root.visible = show or _notice_left > 0.0
+	root.visible = show or _notice_left > 0.0 or log_presses
 	hotbar.visible = show
 	creature_frame.visible = show
 	party_box.visible = show
@@ -441,9 +468,8 @@ func _update_hotbar(unit: CombatUnit) -> void:
 		var left: float = unit.cooldowns[i]
 		var ratio: float = clampf(left / total, 0.0, 1.0) if total > 0.0 else 0.0
 		var cd: ColorRect = _slot_cd[i]
-		cd.size.y = (SLOT_SIZE.y - 4.0) * ratio
-		cd.position.y = (SLOT_SIZE.y - 4.0) - cd.size.y
-		_slot_gcd[i].size.x = (SLOT_SIZE.x - 4.0) * gcd_ratio
+		_sweep(cd, ratio)
+		_sweep(_slot_gcd[i], gcd_ratio)
 		var secs: int = ceili(left) if left > 0.0 else 0
 		if secs != _slot_shown_secs[i]:
 			_slot_shown_secs[i] = secs
@@ -455,6 +481,36 @@ func _update_hotbar(unit: CombatUnit) -> void:
 		var tint: Color = Color.WHITE if usable else Color(1.0, 0.55, 0.55, 0.8)
 		if _slots[i].modulate != tint:
 			_slots[i].modulate = tint
+
+
+## Covers the lower `ratio` of a slot; it drains downwards.
+func _sweep(rect: ColorRect, ratio: float) -> void:
+	rect.size.y = (SLOT_SIZE.y - 4.0) * ratio
+	rect.position.y = (SLOT_SIZE.y - 4.0) - rect.size.y
+
+
+## Every press brightens its slot's border for a moment, also a refused one: the key arrived.
+func _on_ability_pressed(index: int, result: WorldCombat.Press) -> void:
+	if index >= 0 and index < SLOTS:
+		_pressed_left[index] = PRESSED_SECONDS
+		_slot_styles[index].border_color = Color.WHITE
+	if log_presses:
+		var move: MoveData = combat.unit.moves[index] if combat.unit != null and index >= 0 and index < combat.unit.moves.size() else null
+		_log_line("%d %s: %s" % [index + 1, move.display_name if move != null else "-", WorldCombat.Press.find_key(result)])
+
+
+func _on_key_lost(index: int, focus: String) -> void:
+	if log_presses:
+		_log_line("%d: KEY SWALLOWED, focus on %s" % [index + 1, focus])
+
+
+func _log_line(text: String) -> void:
+	var line: String = "%.2fs  %s" % [Time.get_ticks_msec() / 1000.0, text]
+	print("PRESS ", line)
+	_log_lines.append(line)
+	if _log_lines.size() > LOG_LINES:
+		_log_lines.remove_at(0)
+	_log_label.text = "\n".join(_log_lines)
 
 
 func _update_cast(unit: CombatUnit) -> void:

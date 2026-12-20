@@ -222,8 +222,10 @@ func begin(index: int) -> bool:
 	return false
 
 
-## Stops the current cast (moving, target lost). No Focus or cooldown is spent.
+## Stops the current cast (moving, target lost). No Focus or cooldown is spent, and the GCD it started is given back.
 func cancel_cast() -> void:
+	if cast_index >= 0:
+		gcd_left = 0.0
 	cast_index = -1
 	cast_left = 0.0
 

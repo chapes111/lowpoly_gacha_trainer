@@ -3715,9 +3715,9 @@ func _test_world_combat() -> void:
 		and wc.orb_item == null and GameManager.get_item_count(&"basic_orb") + GameManager.get_item_count(&"great_orb") == orb_count0,
 		"not facing: abilities and the orb spend no GCD, cooldown, focus or orb")
 	_check(notices.count("You must face your target") == 1, "the facing message shows once for three quick tries")
-	wc._process(CombatConfig.FACING_NOTICE_COOLDOWN + 0.1)
+	wc._process(CombatConfig.NOTICE_REPEAT + 0.05)
 	wc.use_ability(0)
-	_check(notices.count("You must face your target") == 2, "and again after 1.5 s")
+	_check(notices.count("You must face your target") == 2, "and again after 0.4 s")
 
 	# Auto-attack waits while turned away (timer not reset), then swings as soon as the target is faced.
 	await _frames(2)
@@ -3774,6 +3774,8 @@ func _test_world_combat() -> void:
 	await _frames(1)
 	_check(started_cast and still_casting and not u.is_casting() and notices.has("Interrupted"),
 		"turning in place keeps a cast going; moving interrupts it")
+	await _check_presses(wc, hud, fmob, cast_i)
+	wc.set_target(null)
 
 	# Target ring: red disc + rim, only under a living, non-evading target.
 	var ring: TargetRing = wc.ring
@@ -3926,6 +3928,108 @@ func _test_world_combat() -> void:
 
 
 # --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+## Every hotbar press does something at once or says why not; nothing is queued.
+func _check_presses(wc: WorldCombat, hud: CombatHUD, mob: WildMob, cast_i: int) -> void:
+	var u: CombatUnit = wc.unit
+	var results: Array = []
+	var said: Array[String] = []
+	var on_press := func(_i: int, r: WorldCombat.Press) -> void: results.append(r)
+	var on_say := func(t: String) -> void: said.append(t)
+	wc.ability_pressed.connect(on_press)
+	wc.notice.connect(on_say)
+	wc.set_physics_process(false)
+	mob.set_physics_process(false)
+	var ready := func() -> void:
+		u.cancel_cast()
+		u.gcd_left = 0.0
+		u.cooldowns.fill(0.0)
+		u.focus = CombatConfig.FOCUS_MAX
+		mob.unit.hp = mob.unit.max_hp
+		wc.avatar.input_dir = Vector2.ZERO
+		wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 2.0)
+		wc.avatar.face_towards(mob.global_position)
+		wc.set_target(mob)
+		wc._clock += 1.0
+	# An instant fires on the press; during its GCD a second press only says so, and nothing fires later.
+	ready.call()
+	var fired: bool = wc.use_ability(0)
+	var again: bool = wc.use_ability(0)
+	_check(fired and not again and results == [WorldCombat.Press.FIRED, WorldCombat.Press.GCD] and said.has("Can't cast that yet"),
+		"an instant fires on the press; a press during the GCD says it can't")
+	hud._process(0.0)
+	var swept: int = 0
+	for i: int in u.moves.size():
+		swept += 1 if hud._slot_gcd[i].size.y > 20.0 else 0
+	_check(swept == u.moves.size(), "the GCD sweeps over every ability slot (%d)" % swept)
+	_check(hud._slot_styles[0].border_color == Color.WHITE, "a press brightens its slot")
+	hud._process(CombatHUD.PRESSED_SECONDS + 0.01)
+	_check(hud._slot_styles[0].border_color == UIKit.COLOR_BORDER, "for a moment only")
+	var focus: float = u.focus
+	results.clear()
+	for i: int in 20:
+		u.tick(0.1, true)
+	_check(is_zero_approx(u.gcd_left) and u.focus >= focus and results.is_empty() and not u.is_casting(), "the refused press doesn't fire when the GCD ends")
+	# Every reason is told, also in quick succession.
+	var reason := func(want: WorldCombat.Press, index: int) -> bool:
+		results.clear()
+		said.clear()
+		var ok: bool = not wc.use_ability(index) and results == [want] and said == [WorldCombat.PRESS_TEXT[want]]
+		ready.call()
+		return ok
+	var told: Dictionary = {}
+	ready.call()
+	u.cooldowns[0] = 3.0
+	told["cooldown"] = reason.call(WorldCombat.Press.COOLDOWN, 0)
+	u.focus = 0.0
+	told["focus"] = reason.call(WorldCombat.Press.FOCUS, 0)
+	wc.avatar.global_position = mob.global_position + Vector3(0.0, 0.0, 30.0)
+	told["range"] = reason.call(WorldCombat.Press.RANGE, 0)
+	wc.avatar.face_towards(wc.avatar.global_position + Vector3(0.0, 0.0, 5.0))
+	told["facing"] = reason.call(WorldCombat.Press.FACING, 0)
+	wc.set_target(null)
+	told["no target"] = reason.call(WorldCombat.Press.NO_TARGET, 0)
+	wc.avatar.input_dir = Vector2.RIGHT
+	told["moving"] = reason.call(WorldCombat.Press.MOVING, cast_i)
+	_check(told.values().all(func(ok: bool) -> bool: return ok), "each refused press says why: %s" % str(told))
+	u.begin(cast_i)
+	u.gcd_left = 0.0
+	results.clear()
+	wc.use_ability(0)
+	_check(results == [WorldCombat.Press.CASTING] and u.is_casting(), "a press during a cast is refused and the cast goes on")
+	ready.call()
+	wc.avatar.input_dir = Vector2.RIGHT
+	wc.use_ability(cast_i)
+	_check(not u.is_casting() and is_zero_approx(u.gcd_left), "a cast pressed while moving costs no GCD")
+	wc.avatar.input_dir = Vector2.ZERO
+	wc.use_ability(cast_i)
+	wc.avatar.input_dir = Vector2.RIGHT
+	wc._tick_unit(u, 0.01)
+	_check(not u.is_casting() and is_zero_approx(u.gcd_left) and u.focus >= CombatConfig.FOCUS_MAX - 0.1, "moving during a cast gives the GCD back")
+	# The F1 log, and a key that something else swallowed.
+	var lost: Array[int] = []
+	wc.key_lost.connect(func(i: int, _f: String) -> void: lost.append(i))
+	CombatHUD.log_presses = true
+	ready.call()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_1
+	key.pressed = true
+	wc._input(key)
+	wc._unhandled_input(key)
+	wc._process(0.0)
+	var none_lost: bool = lost.is_empty()
+	wc._input(key)
+	wc._process(0.0)
+	_check(none_lost and lost == [0] and hud._log_label.text.contains("FIRED") and hud._log_label.text.contains("SWALLOWED"),
+		"the press log shows results and swallowed keys")
+	CombatHUD.log_presses = false
+	ready.call()
+	wc.ability_pressed.disconnect(on_press)
+	wc.notice.disconnect(on_say)
+	wc.set_physics_process(true)
+	mob.set_physics_process(true)
+	await _frames(1)
+
 
 ## The active trio in the world: bodies, control, threat, social aggro, rewards, defeat.
 func _test_party_combat() -> void:

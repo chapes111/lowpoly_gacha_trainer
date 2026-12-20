@@ -195,7 +195,15 @@ func _build_ui() -> void:
 	_skip_cine_check.text = "Skip summon cinematics"
 	_skip_cine_check.button_pressed = FxSettings.skips_summon_cinematics()
 	_skip_cine_check.toggled.connect(FxSettings.set_skip_summon_cinematics)
-	right.add_child(_skip_cine_check)
+	var press_check := CheckBox.new()
+	press_check.text = "Log ability presses"
+	press_check.button_pressed = CombatHUD.log_presses
+	press_check.toggled.connect(func(on: bool) -> void: CombatHUD.log_presses = on)
+	var check_row := HBoxContainer.new()
+	check_row.add_theme_constant_override("separation", 12)
+	check_row.add_child(_skip_cine_check)
+	check_row.add_child(press_check)
+	right.add_child(check_row)
 
 	_add_button(root, "Save now", _on_save)
 	_add_button(root, "WIPE SAVE and restart progress", _on_wipe)

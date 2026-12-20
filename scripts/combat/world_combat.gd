@@ -24,6 +24,10 @@ signal unit_changed(unit: CombatUnit)
 signal floating_text(pos: Vector3, text: String, kind: int, crit: bool)
 ## A short error or info line for the HUD ("Out of range", "Not enough focus", ...).
 signal notice(text: String)
+## A hotbar ability was pressed: what it did.
+signal ability_pressed(index: int, result: Press)
+## A hotbar key reached the game but something swallowed it before the hotbar (`focus` = the focused control).
+signal key_lost(index: int, focus: String)
 signal possession_changed(possessed: bool)
 ## Orb throw cast started (item) or ended (null; `thrown` = it completed, whether or not it caught).
 signal orb_cast_changed(orb: ItemData)
@@ -36,6 +40,19 @@ enum State { EXPLORING, POSSESSED }
 
 ## Tests turn this off so scene tests that walk through Goldmeadow are not attacked by mobs.
 static var enabled: bool = true
+const HOTBAR_ACTIONS: Array[StringName] = [&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6"]
+## What pressing a hotbar ability did.
+enum Press { FIRED, CAST, GCD, CASTING, COOLDOWN, FOCUS, RANGE, FACING, MOVING, LOCKED, NO_TARGET, UNSAFE, NO_CREATURE, EMPTY }
+const PRESS_TEXT: Dictionary = {
+	Press.GCD: "Can't cast that yet",
+	Press.CASTING: "Can't cast that yet",
+	Press.COOLDOWN: "Still on cooldown",
+	Press.FOCUS: "Not enough focus",
+	Press.RANGE: "Out of range",
+	Press.FACING: "You must face your target",
+	Press.MOVING: "Can't cast while moving",
+	Press.NO_TARGET: "No target",
+}
 enum Kind { DAMAGE_OUT, DAMAGE_IN, MISS, INFO, REWARD, HEAL }
 
 var state: State = State.EXPLORING
@@ -69,7 +86,11 @@ var orb_item: ItemData = null
 var orb_left: float = 0.0
 var _orb_target: WildMob = null
 var _idle_time: float = 0.0
-var _facing_notice_cd: float = 0.0
+## Seconds of play, and when each message was last shown.
+var _clock: float = 0.0
+var _said: Dictionary = {}
+## A hotbar key that reached the game but not (yet) the hotbar; -1 = none.
+var _key_waiting: int = -1
 ## Seconds until control may be swapped again.
 var _swap_cd: float = 0.0
 ## By slot: what each creature's running ability is aimed at.
@@ -234,7 +255,11 @@ func _process(delta: float) -> void:
 	if trainer == null:
 		return
 	WildMob.damage_mult = CombatConfig.TUTORIAL_MOB_DAMAGE if GameManager.is_tutorial_active() else 1.0
-	_facing_notice_cd = maxf(0.0, _facing_notice_cd - delta)
+	_clock += delta
+	if _key_waiting >= 0:
+		var holder: Control = get_viewport().gui_get_focus_owner()
+		key_lost.emit(_key_waiting, String(holder.name) if holder != null else "nothing")
+		_key_waiting = -1
 	_swap_cd = maxf(0.0, _swap_cd - delta)
 	if target != null and not target.is_hostile_target():
 		set_target(null)
@@ -401,13 +426,6 @@ func is_facing_target() -> bool:
 	return CombatMath.is_facing(avatar.global_position, avatar.forward(), target.global_position, CombatConfig.FACING_HALF_ANGLE)
 
 
-func _facing_notice() -> void:
-	if _facing_notice_cd > 0.0:
-		return
-	_facing_notice_cd = CombatConfig.FACING_NOTICE_COOLDOWN
-	notice.emit("You must face your target")
-
-
 func _body() -> Node3D:
 	return avatar if state == State.POSSESSED else trainer
 
@@ -421,41 +439,68 @@ func _in_range(mob: WildMob, reach: float) -> bool:
 # --- Abilities ------------------------------------------------------------------------------
 
 ## Hotbar slot `index` (0-based). Possesses the creature if needed; returns true if the ability started.
+## Presses hotbar ability `index`. True when it fired or its cast started; otherwise the reason is shown.
 func use_ability(index: int) -> bool:
+	var result: Press = _press(index)
+	if PRESS_TEXT.has(result):
+		say(String(PRESS_TEXT[result]))
+	elif result == Press.LOCKED:
+		say("Unlocks at level %d" % CreatureData.KIT_UNLOCK_LEVELS[index])
+	ability_pressed.emit(index, result)
+	return result == Press.FIRED or result == Press.CAST
+
+
+## An instant fires right away and a cast-time ability starts its cast. Nothing is remembered for later: a press
+## during the global cooldown or a cast does nothing but say so.
+func _press(index: int) -> Press:
 	if unit == null:
 		GameManager.toast("Your team is exhausted! Rest at the shrine.")
-		return false
+		return Press.NO_CREATURE
 	if index < 0 or index >= unit.moves.size():
-		if index >= 0 and unit.inst.get_locked_ability(index) != null:
-			notice.emit("Unlocks at level %d" % CreatureData.KIT_UNLOCK_LEVELS[index])
-		return false
+		return Press.LOCKED if index >= 0 and unit.inst.get_locked_ability(index) != null else Press.EMPTY
 	var move: MoveData = unit.moves[index]
 	if move.needs_enemy() and (target == null or not target.is_hostile_target()):
-		notice.emit("No target")
-		return false
+		return Press.NO_TARGET
+	var moving: bool = _is_moving()
 	if not begin_possession():
-		return false
+		return Press.UNSAFE
+	match unit.can_use(index):
+		CombatUnit.Use.GCD:
+			return Press.GCD
+		CombatUnit.Use.CASTING:
+			return Press.CASTING
+		CombatUnit.Use.COOLDOWN:
+			return Press.COOLDOWN
+		CombatUnit.Use.DEAD:
+			return Press.NO_CREATURE
 	if move.needs_enemy():
 		if not _in_range(target, CombatMath.ability_range(move, unit.inst)):
-			notice.emit("Out of range")
-			return false
+			return Press.RANGE
 		if not is_facing_target():
-			_facing_notice()
-			return false
-	match unit.can_use(index):
-		CombatUnit.Use.GCD, CombatUnit.Use.CASTING:
-			return false
-		CombatUnit.Use.COOLDOWN:
-			notice.emit("Not ready yet")
-			return false
-		CombatUnit.Use.FOCUS:
-			notice.emit("Not enough focus")
-			return false
-		CombatUnit.Use.DEAD:
-			return false
+			return Press.FACING
+	if unit.can_use(index) == CombatUnit.Use.FOCUS:
+		return Press.FOCUS
+	var cast: bool = CombatMath.cast_time(move) > 0.0
+	if cast and moving:
+		return Press.MOVING
 	cancel_orb()  # using an ability cancels a throw
 	start_ability(unit, index, target, smart_ally(unit, move))
-	return true
+	return Press.CAST if cast else Press.FIRED
+
+
+## You are steering the creature (or, before the fight, the trainer).
+func _is_moving() -> bool:
+	if state == State.POSSESSED:
+		return avatar.input_dir != Vector2.ZERO
+	return Vector2(trainer.velocity.x, trainer.velocity.z).length() > 0.5
+
+
+## Shows a message on the HUD. The same message again within NOTICE_REPEAT seconds is skipped; another one never is.
+func say(text: String) -> void:
+	if _clock < float(_said.get(text, -INF)) + CombatConfig.NOTICE_REPEAT:
+		return
+	_said[text] = _clock
+	notice.emit(text)
 
 
 ## Starts ability `index` of `u` (the caller checked can_use and range) at `mob` or `ally`; it lands now or when its
@@ -525,7 +570,7 @@ func throw_orb() -> bool:
 		notice.emit("Out of range")
 		return false
 	if not is_facing_target():
-		_facing_notice()
+		say(String(PRESS_TEXT[Press.FACING]))
 		return false
 	unit.cancel_cast()
 	orb_item = orb
@@ -819,6 +864,10 @@ func _defeat() -> void:
 func _input(event: InputEvent) -> void:
 	if GameManager.is_input_locked or trainer == null:
 		return
+	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+		for i: int in 6:
+			if event.is_action_pressed(HOTBAR_ACTIONS[i]):
+				_key_waiting = i  # _unhandled_input clears it; if something swallowed the key, the press log says what
 	if event.is_action_pressed(&"target_next") and not event.is_echo():
 		var key := event as InputEventKey
 		cycle_target(key != null and key.shift_pressed)
@@ -844,7 +893,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 	for i: int in 6:
-		if event.is_action_pressed(StringName("hotbar_%d" % (i + 1))):
+		if event.is_action_pressed(HOTBAR_ACTIONS[i]):
+			_key_waiting = -1
 			use_ability(i)
 			get_viewport().set_input_as_handled()
 			return
