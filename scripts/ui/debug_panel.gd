@@ -436,7 +436,8 @@ func _on_print_spawn_table() -> String:
 
 func _on_add_items() -> void:
 	for item: ItemData in CreatureDB.get_items():
-		GameManager.add_item(item.id, 10)
+		if item.kind != ItemData.Kind.QUEST:
+			GameManager.add_item(item.id, 10)
 	GameManager.save_game()
 	GameManager.toast("+10 of every item.")
 

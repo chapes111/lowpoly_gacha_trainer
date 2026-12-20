@@ -106,6 +106,55 @@ func abandon(id: StringName) -> bool:
 	return true
 
 
+## Turns in a finished quest at its turn-in NPC: quest items go, then XP to the active creature, tokens and items.
+## Paid once: the quest moves to completed_quests in the same step. Returns the reward lines ([] if nothing happened).
+func turn_in(id: StringName) -> Array[String]:
+	var lines: Array[String] = []
+	var quest := get_quest(id)
+	if quest == null or state(id) != QuestRules.State.COMPLETE:
+		return lines
+	_remove_quest_items(quest)
+	_drop(id)
+	GameManager.save_data.completed_quests.append(String(id))
+	var active := GameManager.get_active()
+	if active != null and quest.reward_xp > 0 and active.level < Leveling.MAX_LEVEL:
+		var old_level: int = active.level
+		active.add_xp(quest.reward_xp)
+		lines.append("%s gained %d XP" % [active.get_display_name(), quest.reward_xp])
+		if active.level > old_level:
+			lines.append("%s grew to Lv %d!" % [active.get_display_name(), active.level])
+			GameManager.emit_event(&"level_up", {"name": active.get_display_name(), "old_level": old_level, "new_level": active.level})
+			var combat := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+			if combat != null:
+				combat.refresh_after_level_up()
+	if quest.reward_tokens > 0:
+		GameManager.add_tokens(quest.reward_tokens)
+		lines.append("+%d tokens" % quest.reward_tokens)
+	for item_id: String in quest.reward_items:
+		var item := CreatureDB.get_item(StringName(item_id))
+		if item != null:
+			GameManager.add_item(item.id, int(quest.reward_items[item_id]))
+			lines.append("+%d %s" % [int(quest.reward_items[item_id]), item.display_name])
+	GameManager.roster_changed.emit()
+	GameManager.save_game()
+	GameManager.toast("Quest complete: %s" % quest.title)
+	GameManager.emit_event(&"quest_turned_in", {"quest_id": id})
+	quest_changed.emit(id)
+	return lines
+
+
+## Quest items a world kill drops (battle_won `data`); they are added to the inventory here. WorldCombat shows them.
+func roll_drops(data: Dictionary) -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for quest: QuestData in active_quests():
+		for item_id: StringName in QuestRules.drops(quest, progress(quest.id), data):
+			var item := CreatureDB.get_item(item_id)
+			if item != null:
+				GameManager.add_item(item_id)
+				out.append(item)
+	return out
+
+
 func _drop(id: StringName) -> void:
 	GameManager.save_data.quests.erase(String(id))
 	if GameManager.save_data.focused_quest == String(id):

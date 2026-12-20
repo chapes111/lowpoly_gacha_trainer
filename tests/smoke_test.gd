@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -1298,7 +1298,7 @@ const ITEM_TABLE: Dictionary = {  # id: [price, kind, power]
 func _test_shop() -> void:
 	seed(4242)
 	# Item data.
-	var items := CreatureDB.get_items()
+	var items := CreatureDB.get_items().filter(func(i: ItemData) -> bool: return i.kind != ItemData.Kind.QUEST)
 	var table_ok: bool = items.size() == ITEM_TABLE.size()
 	for item: ItemData in items:
 		var row: Array = ITEM_TABLE.get(String(item.id), [])
@@ -1540,7 +1540,8 @@ func _test_shop() -> void:
 	# Debug buttons.
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	dbg._on_add_items()
-	_check(CreatureDB.get_items().all(func(it: ItemData) -> bool: return GameManager.get_item_count(it.id) >= 10), "debug: +10 of every item")
+	_check(CreatureDB.get_items().all(func(it: ItemData) -> bool: return GameManager.get_item_count(it.id) >= 10 or it.kind == ItemData.Kind.QUEST),
+		"debug: +10 of every item (no quest items)")
 	dbg._on_clear_items()
 	_check(GameManager.save_data.inventory.is_empty(), "debug: clear inventory")
 	_check(dbg._on_print_economy().begins_with("ECONOMY REPORT"), "debug: print economy report")
@@ -4161,6 +4162,94 @@ func _test_quests() -> void:
 	main.queue_free()
 	await _frames(2)
 	await _check_quest_events()
+
+
+## Quest items, drops, turn-in rewards and the economy numbers.
+func _test_quest_rewards() -> void:
+	_fresh_game(100)
+	var save := GameManager.save_data
+	var clover := CreatureDB.get_item(&"route1.sweet_clover")
+	_check(clover != null and clover.kind == ItemData.Kind.QUEST and clover.price == 0, "quest items load as kind QUEST")
+	GameManager.add_item(clover.id, 2)
+	_check(not GameManager.sell_item(clover.id) and not GameManager.buy_item(clover.id) and GameManager.get_item_count(clover.id) == 2
+		and not GameManager.can_apply_item(clover.id, GameManager.get_party()[0]) and GameManager.get_tokens() == 100,
+		"quest items can't be sold, bought or used")
+	var shop := ShopUI.new()
+	add_child(shop)
+	shop.open()
+	shop.show_tab(ShopUI.Tab.SELL)
+	var listed: bool = shop.find_child(String(clover.id), true, false) != null
+	shop.show_tab(ShopUI.Tab.BUY)
+	listed = listed or shop.find_child(String(clover.id), true, false) != null
+	shop.close()
+	shop.queue_free()
+	_check(not listed, "the shop lists no quest items")
+	GameManager.clear_inventory()
+
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var collect := _make_quest("collect", &"test.wren", [_objective(ObjectiveData.Type.COLLECT,
+		{"species": &"leafkit", "area_id": &"goldmeadow_grass", "item_id": clover.id, "count": 3, "drop_chance": 1.0})] as Array[ObjectiveData])
+	collect.recommended_level = 5
+	collect.reward_tokens = 30
+	collect.reward_xp = 400
+	collect.reward_items = {"potion": 2}
+	qm.register(collect)
+	var leafkit := _kill_event(&"leafkit", &"goldmeadow_grass")
+	_check(qm.roll_drops(leafkit).is_empty() and GameManager.get_item_count(clover.id) == 0, "nothing drops before the quest is taken")
+	qm.accept(collect.id)
+	var got: int = 0
+	for i: int in 5:
+		got += qm.roll_drops(_kill_event(&"leafkit", &"whisperwood")).size() + qm.roll_drops(_kill_event(&"pebblepup", &"goldmeadow_grass")).size()
+	_check(got == 0, "no drops from the wrong species or area")
+	for i: int in 5:
+		got += qm.roll_drops(leafkit).size()
+	_check(got == 3 and GameManager.get_item_count(clover.id) == 3 and qm.state(collect.id) == QuestRules.State.COMPLETE,
+		"matching kills drop the item until the objective is full; the quest completes")
+	GameManager.use_item(clover.id)
+	_check(qm.state(collect.id) == QuestRules.State.ACTIVE and qm.progress(collect.id) == [2], "COLLECT follows the items held")
+	qm.roll_drops(leafkit)
+	# Abandon removes the items; re-accept counts again from zero.
+	_check(qm.abandon(collect.id) and GameManager.get_item_count(clover.id) == 0, "abandoning takes the quest items away")
+	qm.accept(collect.id)
+	for i: int in 3:
+		qm.roll_drops(leafkit)
+	# Turn in: rewards once.
+	var active := GameManager.get_active()
+	var lvl: int = active.level
+	var tokens: int = GameManager.get_tokens()
+	var potions: int = GameManager.get_item_count(&"potion")
+	var ups: Array[int] = [0]
+	var count_up := func(id: StringName, _d: Dictionary) -> void:
+		if id == &"level_up":
+			ups[0] += 1
+	GameManager.game_event.connect(count_up)
+	var lines := qm.turn_in(collect.id)
+	var again := qm.turn_in(collect.id)
+	GameManager.game_event.disconnect(count_up)
+	_check(not lines.is_empty() and again.is_empty() and GameManager.get_tokens() == tokens + 30 and GameManager.get_item_count(&"potion") == potions + 2
+		and GameManager.get_item_count(clover.id) == 0 and save.completed_quests.has("test.collect") and not save.quests.has("test.collect")
+		and qm.state(collect.id) == QuestRules.State.DONE, "turn-in pays tokens and items once and takes the quest items")
+	_check(active.level > lvl and ups[0] == 1 and (main.get_node("WorldCombat") as WorldCombat).units[0].max_hp == CombatUnit.create_owned(active).max_hp,
+		"turn-in XP goes to the active creature; the level-up reaches the fighter (Lv %d -> %d)" % [lvl, active.level])
+	main.queue_free()
+	await _frames(2)
+
+	# Economy numbers.
+	var kill := _make_quest("eco_kill", &"test.a", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "count": 6})] as Array[ObjectiveData])
+	kill.recommended_level = 4
+	var errand := _make_quest("eco_errand", &"test.a", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.b"})] as Array[ObjectiveData])
+	errand.turn_in_npc_id = &"test.b"
+	var report := _make_quest("eco_report", &"test.a", [_objective(ObjectiveData.Type.COLLECT, {"species": &"thornstag", "count": 4, "drop_chance": 0.5}),
+		_objective(ObjectiveData.Type.CATCH, {"species": &"thornstag", "count": 1})] as Array[ObjectiveData])
+	report.turn_in_npc_id = &"test.b"
+	report.recommended_level = 14
+	_check(is_equal_approx(Economy.quest_kill_equivalents(kill), 6.0) and is_equal_approx(Economy.quest_kill_equivalents(errand), 2.0)
+		and is_equal_approx(Economy.quest_kill_equivalents(report), 12.0), "kill equivalents: kills, travel, drops at their chance, catches")
+	_check(Economy.quest_tokens(kill) == 23 and Leveling.quest_xp(kill) == 70 and Leveling.quest_xp(report) == roundi(5.0 * 3.5 * 14.0 * float(Leveling.TIER_MULT[CreatureData.Tier.RARE])),
+		"quest tokens are 25%% of the same time's kill tokens; XP is 5 same-level kills (%d tokens, %d XP)" % [Economy.quest_tokens(kill), Leveling.quest_xp(kill)])
+	var text := Economy.report()
+	_check(text.contains("QUESTS") and text.contains("kill equivalents"), "the F1 economy report has the quest table")
 
 
 ## A real kill and catch in Goldmeadow send species, level, area and camp.

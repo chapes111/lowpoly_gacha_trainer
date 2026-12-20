@@ -161,7 +161,7 @@ func owned_items(kind: ItemData.Kind) -> Array[ItemData]:
 ## Buys `count` of an item. False (and nothing changes) if it is unknown or unaffordable. Saves.
 func buy_item(id: StringName, count: int = 1) -> bool:
 	var item := CreatureDB.get_item(id)
-	if item == null or count <= 0 or not spend_tokens(item.price * count):
+	if item == null or item.kind == ItemData.Kind.QUEST or count <= 0 or not spend_tokens(item.price * count):
 		return false
 	add_item(id, count)
 	save_game()
@@ -171,7 +171,7 @@ func buy_item(id: StringName, count: int = 1) -> bool:
 ## Sells one owned item for Economy.SELL_RATE of its price. False at 0 owned. Saves.
 func sell_item(id: StringName) -> bool:
 	var item := CreatureDB.get_item(id)
-	if item == null or not use_item(id):
+	if item == null or item.kind == ItemData.Kind.QUEST or not use_item(id):
 		return false
 	add_tokens(Economy.sell_price(item))
 	save_game()

@@ -778,7 +778,13 @@ func _on_mob_killed(mob: WildMob) -> void:
 	var at: Vector3 = mob.global_position + Vector3.UP * 2.0
 	floating_text.emit(at, "+%d tokens" % result.tokens, Kind.REWARD, false)
 	_show_xp(result.xp)
-	GameManager.emit_event(&"battle_won", _mob_event(mob))
+	var event := _mob_event(mob)
+	var quests := get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
+	if quests != null:
+		for item: ItemData in quests.roll_drops(event):
+			at += Vector3.UP * 0.5
+			floating_text.emit(at, "+1 %s" % item.display_name, Kind.REWARD, false)
+	GameManager.emit_event(&"battle_won", event)
 	_report_level_ups(result)
 	GameManager.save_game()
 
@@ -804,6 +810,11 @@ func _report_level_ups(result: BattleRewards.Result) -> void:
 	for up: Dictionary in result.level_ups:
 		GameManager.emit_event(&"level_up", up)
 		notice.emit("%s grew to Lv %d!" % [up["name"], up["new_level"]])
+	refresh_after_level_up()
+
+
+## Max HP, abilities and mob level colours after a level-up (a fight, or a quest turned in).
+func refresh_after_level_up() -> void:
 	for u: CombatUnit in units:
 		if not is_up(u):
 			continue

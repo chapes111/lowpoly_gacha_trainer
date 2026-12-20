@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"route1.shed_antler"
+display_name = "Shed Antler"
+description = "A mossy antler shed by a Thornstag in the Old Greenwood."
+price = 0
+kind = 3
+power = 0.0
+tier_color = Color(0.7, 0.58, 0.4, 1)

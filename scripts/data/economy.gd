@@ -33,6 +33,14 @@ const FIRST_VISIT_BONUS: Dictionary = {
 	&"thornreach": 100,
 }
 
+## Quest tokens = round(QUEST_TOKEN_SHARE * kill equivalents * tokens for one same-level kill): doing a quest adds this
+## share to what the kills in the same time pay. Kill equivalents (quest_kill_equivalents): KILL n = n,
+## COLLECT n = n / drop chance, CATCH n = QUEST_CATCH_KILLS * n, VISIT and TALK = QUEST_TRAVEL_KILLS each, and
+## QUEST_TRAVEL_KILLS more when it is turned in to another NPC without a TALK objective.
+const QUEST_TOKEN_SHARE: float = 0.25
+const QUEST_CATCH_KILLS: float = 2.0
+const QUEST_TRAVEL_KILLS: float = 2.0
+
 ## Report assumptions: battles per minute, and what a casual player uses up per battle in each zone.
 const REPORT_BATTLES_PER_MINUTE: float = 1.0
 const CASUAL_SPEND_PER_BATTLE: Dictionary = {
@@ -87,6 +95,68 @@ static func battles_per_pull(zone: WildZoneData) -> float:
 	return float(PULL_COST) / net if net > 0.0 else INF
 
 
+## The creature tier a quest is sized for: its first objective's species (Common for errands).
+static func quest_tier(quest: QuestData) -> CreatureData.Tier:
+	for obj: ObjectiveData in quest.objectives:
+		var data := CreatureDB.get_creature(obj.species) if obj.species != &"" else null
+		if data != null:
+			return data.tier
+	return CreatureData.Tier.COMMON
+
+
+## How many same-level kills a quest takes about as long as (see QUEST_TOKEN_SHARE).
+static func quest_kill_equivalents(quest: QuestData) -> float:
+	var total: float = 0.0
+	var talks: bool = false
+	for obj: ObjectiveData in quest.objectives:
+		match obj.type:
+			ObjectiveData.Type.KILL:
+				total += float(obj.count)
+			ObjectiveData.Type.COLLECT:
+				total += float(obj.count) / maxf(obj.drop_chance, 0.05)
+			ObjectiveData.Type.CATCH:
+				total += QUEST_CATCH_KILLS * float(obj.count)
+			ObjectiveData.Type.VISIT:
+				total += QUEST_TRAVEL_KILLS
+			ObjectiveData.Type.TALK:
+				total += QUEST_TRAVEL_KILLS
+				talks = true
+	if quest.turn_in_npc_id != quest.giver_npc_id and not talks:
+		total += QUEST_TRAVEL_KILLS
+	return total
+
+
+## Average tokens for one same-level kill (variance included).
+static func quest_kill_tokens(quest: QuestData) -> float:
+	return float(roundi(base_win_reward(quest_tier(quest), quest.recommended_level))) + float(WIN_VARIANCE) / 2.0
+
+
+## The token reward the formula gives `quest` (tools/generate_quests.py writes the same number).
+static func quest_tokens(quest: QuestData) -> int:
+	return roundi(QUEST_TOKEN_SHARE * quest_kill_equivalents(quest) * quest_kill_tokens(quest))
+
+
+## Quest tokens against the kill tokens earned in the same time: per quest, then in total.
+static func quest_report() -> String:
+	var lines: Array[String] = [
+		"QUESTS  (tokens = %.2f x kill equivalents x tokens per same-level kill; XP = %d same-level kills)" % [QUEST_TOKEN_SHARE, Leveling.QUEST_XP_KILLS],
+		"Quest                          Lv  kills  kill tok  quest tok  share   quest XP",
+	]
+	var kill_total: float = 0.0
+	var quest_total: int = 0
+	for quest: QuestData in CreatureDB.get_quests():
+		var kills: float = quest_kill_equivalents(quest)
+		var kill_tokens: float = kills * quest_kill_tokens(quest)
+		kill_total += kill_tokens
+		quest_total += quest.reward_tokens
+		lines.append("%-30s %2d %6.1f %9.0f %10d %5.0f%% %10d" % [String(quest.id).trim_prefix(String(quest.map_id) + ".").left(30),
+			quest.recommended_level, kills, kill_tokens, quest.reward_tokens, 100.0 * quest.reward_tokens / maxf(kill_tokens, 1.0), quest.reward_xp])
+	if kill_total > 0.0:
+		lines.append("All %d quests: %d quest tokens against %.0f kill tokens in the same time = +%.0f%% (%.1f summons)" % [
+			CreatureDB.get_quests().size(), quest_total, kill_total, 100.0 * quest_total / kill_total, float(quest_total) / PULL_COST])
+	return "\n".join(lines)
+
+
 ## Tuning report, printed from the F1 panel.
 static func report() -> String:
 	var lines: Array[String] = [
@@ -122,4 +192,6 @@ static func report() -> String:
 				var p: float = BattleState.catch_chance_for(float(target[1]), hp_left, orb.power)
 				parts.append("%s %d%% (%dt)" % [orb.display_name, roundi(p * 100.0), roundi(float(orb.price) / p)])
 			lines.append("  %-6s at %d%% HP: %s" % [target[0], roundi(hp_left * 100.0), "  ".join(parts)])
+	lines.append("")
+	lines.append(quest_report())
 	return "\n".join(lines)

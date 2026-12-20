@@ -13,6 +13,8 @@ const REWARD_PER_LEVEL: float = 3.5
 const REWARD_VARIANCE: float = 0.1
 ## Share of the reward for a capture (fleeing or losing gives nothing).
 const CAPTURE_SHARE: float = 0.5
+## Quest XP = this many same-level kills of the quest's species (Economy.quest_tier), at its recommended level.
+const QUEST_XP_KILLS: int = 5
 const TIER_MULT: Dictionary = {
 	CreatureData.Tier.COMMON: 1.0,
 	CreatureData.Tier.RARE: 1.5,
@@ -37,6 +39,11 @@ static func base_reward(wild: CreatureInstance) -> float:
 static func xp_reward(wild: CreatureInstance) -> int:
 	var variance: float = randf_range(1.0 - REWARD_VARIANCE, 1.0 + REWARD_VARIANCE)
 	return maxi(1, roundi(base_reward(wild) * variance))
+
+
+## The XP reward the formula gives `quest` (tools/generate_quests.py writes the same number).
+static func quest_xp(quest: QuestData) -> int:
+	return roundi(float(QUEST_XP_KILLS) * REWARD_PER_LEVEL * float(quest.recommended_level) * float(TIER_MULT.get(Economy.quest_tier(quest), 1.0)))
 
 
 ## Human-readable tuning report: the curve for levels 1-50 and average wins per level in each wild zone
