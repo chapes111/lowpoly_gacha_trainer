@@ -7,11 +7,15 @@ extends RefCounted
 const CREATURE_DIR: String = "res://resources/creatures/"
 const MOVE_DIR: String = "res://resources/moves/"
 const ZONE_DIR: String = "res://resources/zones/"
+const AREA_DIR: String = "res://resources/areas/"
+const ROLE_DIR: String = "res://resources/roles/"
 const ITEM_DIR: String = "res://resources/items/"
 
 static var _creatures: Dictionary = {}
 static var _moves: Dictionary = {}
+static var _roles: Dictionary = {}
 static var _zones: Array[WildZoneData] = []
+static var _areas: Array[AreaData] = []
 static var _items: Array[ItemData] = []
 static var _loaded: bool = false
 
@@ -24,6 +28,11 @@ static func get_creature(id: StringName) -> CreatureData:
 static func get_move(id: StringName) -> MoveData:
 	_ensure_loaded()
 	return _moves.get(id) as MoveData
+
+
+static func get_role(role: CreatureData.Role) -> RoleData:
+	_ensure_loaded()
+	return _roles.get(role) as RoleData
 
 
 static func get_all_creatures() -> Array[CreatureData]:
@@ -54,6 +63,29 @@ static func get_wild_pool() -> Array[CreatureData]:
 static func get_zones() -> Array[WildZoneData]:
 	_ensure_loaded()
 	return _zones.duplicate()
+
+
+## Every area of the open world, lowest level first.
+static func get_areas() -> Array[AreaData]:
+	_ensure_loaded()
+	return _areas.duplicate()
+
+
+static func get_area(id: StringName) -> AreaData:
+	_ensure_loaded()
+	for area: AreaData in _areas:
+		if area.id == id:
+			return area
+	return null
+
+
+## The area at this point of the world, or null in the wilds between them.
+static func area_at(pos: Vector3) -> AreaData:
+	_ensure_loaded()
+	for area: AreaData in _areas:
+		if area.contains(pos):
+			return area
+	return null
 
 
 ## Every shop item, in shop order (orbs, then heals, then revives; cheapest first).
@@ -128,7 +160,9 @@ static func pick_weighted_wild() -> CreatureData:
 static func unload() -> void:
 	_creatures.clear()
 	_moves.clear()
+	_roles.clear()
 	_zones.clear()
+	_areas.clear()
 	_items.clear()
 	_loaded = false
 
@@ -145,11 +179,21 @@ static func _ensure_loaded() -> void:
 		var move := res as MoveData
 		if move != null:
 			_moves[move.id] = move
+	for res: Resource in _load_dir(ROLE_DIR):
+		var role := res as RoleData
+		if role != null:
+			_roles[role.role] = role
 	for res: Resource in _load_dir(ZONE_DIR):
 		var zone := res as WildZoneData
 		if zone != null:
 			_zones.append(zone)
 	_zones.sort_custom(func(a: WildZoneData, b: WildZoneData) -> bool: return String(a.id) < String(b.id))
+	for res: Resource in _load_dir(AREA_DIR):
+		var area := res as AreaData
+		if area != null:
+			_areas.append(area)
+	_areas.sort_custom(func(a: AreaData, b: AreaData) -> bool:
+		return a.min_level < b.min_level if a.min_level != b.min_level else String(a.id) < String(b.id))
 	for res: Resource in _load_dir(ITEM_DIR):
 		var item := res as ItemData
 		if item != null:

@@ -34,6 +34,7 @@ func close() -> void:
 		return
 	is_open = false
 	visible = false
+	get_viewport().gui_release_focus()  # a menu field must not keep eating the number keys
 	GameManager.pop_ui_lock()
 	if menu_sounds:
 		AudioManager.play_sfx(&"ui_close", -6.0)

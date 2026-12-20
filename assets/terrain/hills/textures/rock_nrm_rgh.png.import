@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6ivqxqx436u7"
 path.s3tc="res://.godot/imported/rock_nrm_rgh.png-e75d35b6748c6571dc56df0b3a5f947b.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_nrm_rgh.png-e75d35b6748c6571dc56df0b3a5f947b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/hills/textures/rock_nrm_rgh.png"
-dest_files=["res://.godot/imported/rock_nrm_rgh.png-e75d35b6748c6571dc56df0b3a5f947b.s3tc.ctex"]
+dest_files=["res://.godot/imported/rock_nrm_rgh.png-e75d35b6748c6571dc56df0b3a5f947b.s3tc.ctex", "res://.godot/imported/rock_nrm_rgh.png-e75d35b6748c6571dc56df0b3a5f947b.etc2.ctex"]
 
 [params]
 

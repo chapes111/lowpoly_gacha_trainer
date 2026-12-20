@@ -1,0 +1,245 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/thornstag.tres" id="c_thornstag"]
+
+[sub_resource type="Resource" id="old_greenwood_01"]
+script = ExtResource("2")
+id = &"old_greenwood_01"
+position = Vector3(-326.6, 10.919, -9.9)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_02"]
+script = ExtResource("2")
+id = &"old_greenwood_02"
+position = Vector3(-333.4, 18.26, -39)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_03"]
+script = ExtResource("2")
+id = &"old_greenwood_03"
+position = Vector3(-348.3, 3.829, 11.9)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_04"]
+script = ExtResource("2")
+id = &"old_greenwood_04"
+position = Vector3(-355.9, 19.893, -74.2)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_05"]
+script = ExtResource("2")
+id = &"old_greenwood_05"
+position = Vector3(-364.3, 6.357, -11.6)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 8.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_06"]
+script = ExtResource("2")
+id = &"old_greenwood_06"
+position = Vector3(-362.9, 13.707, -36.5)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 8.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_07"]
+script = ExtResource("2")
+id = &"old_greenwood_07"
+position = Vector3(-374.7, -1.909, 28.5)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_08"]
+script = ExtResource("2")
+id = &"old_greenwood_08"
+position = Vector3(-395, 6.83, -17.6)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_09"]
+script = ExtResource("2")
+id = &"old_greenwood_09"
+position = Vector3(-388.7, 15.912, -94.1)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_10"]
+script = ExtResource("2")
+id = &"old_greenwood_10"
+position = Vector3(-399.2, 14.779, -50)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_11"]
+script = ExtResource("2")
+id = &"old_greenwood_11"
+position = Vector3(-411.6, 0.671, 12.1)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_12"]
+script = ExtResource("2")
+id = &"old_greenwood_12"
+position = Vector3(-426.6, -1.788, 41.6)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 8.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_13"]
+script = ExtResource("2")
+id = &"old_greenwood_13"
+position = Vector3(-416.2, 14.876, -106.9)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_14"]
+script = ExtResource("2")
+id = &"old_greenwood_14"
+position = Vector3(-428.4, 11.329, -42.3)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_15"]
+script = ExtResource("2")
+id = &"old_greenwood_15"
+position = Vector3(-434.3, 4.961, -16.7)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_16"]
+script = ExtResource("2")
+id = &"old_greenwood_16"
+position = Vector3(-448.6, 2.547, 29.3)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 8.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_17"]
+script = ExtResource("2")
+id = &"old_greenwood_17"
+position = Vector3(-446.7, 18.135, -72.9)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_18"]
+script = ExtResource("2")
+id = &"old_greenwood_18"
+position = Vector3(-465.7, 4.351, -2.8)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="old_greenwood_19"]
+script = ExtResource("2")
+id = &"old_greenwood_19"
+position = Vector3(-476.3, 9.172, -35.3)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag")])
+weights = PackedFloat32Array(100)
+min_level = 14
+max_level = 15
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"old_greenwood"
+display_name = "Old Greenwood"
+center = Vector2(-400, -30)
+radius = 85
+min_level = 13
+max_level = 15
+theme = "Grass"
+camps = Array[ExtResource("2")]([SubResource("old_greenwood_01"), SubResource("old_greenwood_02"), SubResource("old_greenwood_03"), SubResource("old_greenwood_04"), SubResource("old_greenwood_05"), SubResource("old_greenwood_06"), SubResource("old_greenwood_07"), SubResource("old_greenwood_08"), SubResource("old_greenwood_09"), SubResource("old_greenwood_10"), SubResource("old_greenwood_11"), SubResource("old_greenwood_12"), SubResource("old_greenwood_13"), SubResource("old_greenwood_14"), SubResource("old_greenwood_15"), SubResource("old_greenwood_16"), SubResource("old_greenwood_17"), SubResource("old_greenwood_18"), SubResource("old_greenwood_19")])

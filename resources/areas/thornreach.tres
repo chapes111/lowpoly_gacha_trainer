@@ -1,0 +1,330 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/cinderfox.tres" id="c_cinderfox"]
+[ext_resource type="Resource" path="res://resources/creatures/magmadrake.tres" id="c_magmadrake"]
+
+[sub_resource type="Resource" id="thornreach_01"]
+script = ExtResource("2")
+id = &"thornreach_01"
+position = Vector3(320.8, -5.433, 294.4)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_02"]
+script = ExtResource("2")
+id = &"thornreach_02"
+position = Vector3(358.9, -3.56, 272.4)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_03"]
+script = ExtResource("2")
+id = &"thornreach_03"
+position = Vector3(319.2, -3.024, 327.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 2
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_04"]
+script = ExtResource("2")
+id = &"thornreach_04"
+position = Vector3(388.1, 4.157, 250.4)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_05"]
+script = ExtResource("2")
+id = &"thornreach_05"
+position = Vector3(353.8, -5.619, 301.7)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 2
+wander_radius = 9.2
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_06"]
+script = ExtResource("2")
+id = &"thornreach_06"
+position = Vector3(377.4, -3.322, 290)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_07"]
+script = ExtResource("2")
+id = &"thornreach_07"
+position = Vector3(316.3, 0.772, 355.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_08"]
+script = ExtResource("2")
+id = &"thornreach_08"
+position = Vector3(345.3, -0.29, 334.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_09"]
+script = ExtResource("2")
+id = &"thornreach_09"
+position = Vector3(419.1, 2.401, 244.8)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_10"]
+script = ExtResource("2")
+id = &"thornreach_10"
+position = Vector3(376.5, 0.982, 335.4)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_11"]
+script = ExtResource("2")
+id = &"thornreach_11"
+position = Vector3(336.2, 5.635, 376.7)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_12"]
+script = ExtResource("2")
+id = &"thornreach_12"
+position = Vector3(425.1, -4.319, 296.2)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 16
+max_level = 17
+count = 1
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_13"]
+script = ExtResource("2")
+id = &"thornreach_13"
+position = Vector3(415.9, -3.215, 319)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 2
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_14"]
+script = ExtResource("2")
+id = &"thornreach_14"
+position = Vector3(458.5, -5.271, 267)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_15"]
+script = ExtResource("2")
+id = &"thornreach_15"
+position = Vector3(376, 5.722, 370.2)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_16"]
+script = ExtResource("2")
+id = &"thornreach_16"
+position = Vector3(405.4, 0.451, 350.2)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_17"]
+script = ExtResource("2")
+id = &"thornreach_17"
+position = Vector3(354.8, 10.152, 398.6)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_18"]
+script = ExtResource("2")
+id = &"thornreach_18"
+position = Vector3(450.2, -7.937, 299.1)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 8.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_19"]
+script = ExtResource("2")
+id = &"thornreach_19"
+position = Vector3(476.8, -8.57, 294.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_20"]
+script = ExtResource("2")
+id = &"thornreach_20"
+position = Vector3(450.8, -5.247, 330.9)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_21"]
+script = ExtResource("2")
+id = &"thornreach_21"
+position = Vector3(434.8, -0.854, 358.9)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_22"]
+script = ExtResource("2")
+id = &"thornreach_22"
+position = Vector3(402.2, 3.519, 393.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_23"]
+script = ExtResource("2")
+id = &"thornreach_23"
+position = Vector3(381.9, 8.819, 412.1)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_24"]
+script = ExtResource("2")
+id = &"thornreach_24"
+position = Vector3(479.3, -6.708, 338.2)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_25"]
+script = ExtResource("2")
+id = &"thornreach_25"
+position = Vector3(427.2, 2.043, 408.1)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="thornreach_26"]
+script = ExtResource("2")
+id = &"thornreach_26"
+position = Vector3(467.9, -4.257, 382.7)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(98, 2)
+min_level = 17
+max_level = 18
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"thornreach"
+display_name = "Thornreach"
+center = Vector2(400, 330)
+radius = 95
+min_level = 16
+max_level = 18
+theme = "Fire"
+camps = Array[ExtResource("2")]([SubResource("thornreach_01"), SubResource("thornreach_02"), SubResource("thornreach_03"), SubResource("thornreach_04"), SubResource("thornreach_05"), SubResource("thornreach_06"), SubResource("thornreach_07"), SubResource("thornreach_08"), SubResource("thornreach_09"), SubResource("thornreach_10"), SubResource("thornreach_11"), SubResource("thornreach_12"), SubResource("thornreach_13"), SubResource("thornreach_14"), SubResource("thornreach_15"), SubResource("thornreach_16"), SubResource("thornreach_17"), SubResource("thornreach_18"), SubResource("thornreach_19"), SubResource("thornreach_20"), SubResource("thornreach_21"), SubResource("thornreach_22"), SubResource("thornreach_23"), SubResource("thornreach_24"), SubResource("thornreach_25"), SubResource("thornreach_26")])

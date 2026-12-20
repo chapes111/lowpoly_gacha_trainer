@@ -1,0 +1,198 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/reefclaw.tres" id="c_reefclaw"]
+[ext_resource type="Resource" path="res://resources/creatures/tideserpent.tres" id="c_tideserpent"]
+
+[sub_resource type="Resource" id="mirefen_01"]
+script = ExtResource("2")
+id = &"mirefen_01"
+position = Vector3(372.3, -9.448, -61.5)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_02"]
+script = ExtResource("2")
+id = &"mirefen_02"
+position = Vector3(366.6, -8.606, -94)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_03"]
+script = ExtResource("2")
+id = &"mirefen_03"
+position = Vector3(381.5, -8.983, -34.5)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_04"]
+script = ExtResource("2")
+id = &"mirefen_04"
+position = Vector3(404.2, -5.53, -61.6)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_05"]
+script = ExtResource("2")
+id = &"mirefen_05"
+position = Vector3(410.3, -4.636, -28.8)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_06"]
+script = ExtResource("2")
+id = &"mirefen_06"
+position = Vector3(403.5, -3.252, -114.7)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_07"]
+script = ExtResource("2")
+id = &"mirefen_07"
+position = Vector3(400.3, 5.029, -143.1)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 9.9
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_08"]
+script = ExtResource("2")
+id = &"mirefen_08"
+position = Vector3(431.5, -1.858, -53.4)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_09"]
+script = ExtResource("2")
+id = &"mirefen_09"
+position = Vector3(429.7, -1.561, -80.5)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_10"]
+script = ExtResource("2")
+id = &"mirefen_10"
+position = Vector3(449.8, -3.498, -26.4)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_11"]
+script = ExtResource("2")
+id = &"mirefen_11"
+position = Vector3(428, 7.454, -144.6)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_12"]
+script = ExtResource("2")
+id = &"mirefen_12"
+position = Vector3(446, 4.986, -124.7)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_13"]
+script = ExtResource("2")
+id = &"mirefen_13"
+position = Vector3(460.1, 2.882, -76.2)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_14"]
+script = ExtResource("2")
+id = &"mirefen_14"
+position = Vector3(473.1, 0.497, -45.6)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="mirefen_15"]
+script = ExtResource("2")
+id = &"mirefen_15"
+position = Vector3(476.4, 4.596, -108.8)
+species = Array[ExtResource("3")]([ExtResource("c_reefclaw"), ExtResource("c_tideserpent")])
+weights = PackedFloat32Array(98, 2)
+min_level = 13
+max_level = 14
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"mirefen"
+display_name = "Mirefen"
+center = Vector2(425, -80)
+radius = 75
+min_level = 12
+max_level = 14
+theme = "Water"
+camps = Array[ExtResource("2")]([SubResource("mirefen_01"), SubResource("mirefen_02"), SubResource("mirefen_03"), SubResource("mirefen_04"), SubResource("mirefen_05"), SubResource("mirefen_06"), SubResource("mirefen_07"), SubResource("mirefen_08"), SubResource("mirefen_09"), SubResource("mirefen_10"), SubResource("mirefen_11"), SubResource("mirefen_12"), SubResource("mirefen_13"), SubResource("mirefen_14"), SubResource("mirefen_15")])

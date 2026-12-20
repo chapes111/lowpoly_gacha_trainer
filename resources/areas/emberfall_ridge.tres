@@ -1,0 +1,222 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/emberpup.tres" id="c_emberpup"]
+[ext_resource type="Resource" path="res://resources/creatures/cinderfox.tres" id="c_cinderfox"]
+
+[sub_resource type="Resource" id="emberfall_ridge_01"]
+script = ExtResource("2")
+id = &"emberfall_ridge_01"
+position = Vector3(360.5, 7.306, 84.9)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_02"]
+script = ExtResource("2")
+id = &"emberfall_ridge_02"
+position = Vector3(359.6, 14.628, 122.2)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_03"]
+script = ExtResource("2")
+id = &"emberfall_ridge_03"
+position = Vector3(386.2, 2.379, 51)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_04"]
+script = ExtResource("2")
+id = &"emberfall_ridge_04"
+position = Vector3(394.9, 13.328, 80.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_05"]
+script = ExtResource("2")
+id = &"emberfall_ridge_05"
+position = Vector3(378, 19.413, 151.1)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_06"]
+script = ExtResource("2")
+id = &"emberfall_ridge_06"
+position = Vector3(394.2, 16.775, 112)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_07"]
+script = ExtResource("2")
+id = &"emberfall_ridge_07"
+position = Vector3(414.3, 8.656, 48.2)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_08"]
+script = ExtResource("2")
+id = &"emberfall_ridge_08"
+position = Vector3(404.1, 20.426, 137.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_09"]
+script = ExtResource("2")
+id = &"emberfall_ridge_09"
+position = Vector3(424.3, 18.598, 75.2)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_10"]
+script = ExtResource("2")
+id = &"emberfall_ridge_10"
+position = Vector3(408.1, 16.045, 176.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_11"]
+script = ExtResource("2")
+id = &"emberfall_ridge_11"
+position = Vector3(447.1, 18.43, 55.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_12"]
+script = ExtResource("2")
+id = &"emberfall_ridge_12"
+position = Vector3(435.3, 20.794, 115.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_13"]
+script = ExtResource("2")
+id = &"emberfall_ridge_13"
+position = Vector3(449, 20.3, 92.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_14"]
+script = ExtResource("2")
+id = &"emberfall_ridge_14"
+position = Vector3(443.5, 19.597, 164.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_15"]
+script = ExtResource("2")
+id = &"emberfall_ridge_15"
+position = Vector3(476.5, 20.651, 74.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_16"]
+script = ExtResource("2")
+id = &"emberfall_ridge_16"
+position = Vector3(476.2, 20.553, 105.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="emberfall_ridge_17"]
+script = ExtResource("2")
+id = &"emberfall_ridge_17"
+position = Vector3(470.8, 18.472, 135.1)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup"), ExtResource("c_cinderfox")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"emberfall_ridge"
+display_name = "Emberfall Ridge"
+center = Vector2(420, 115)
+radius = 80
+min_level = 11
+max_level = 13
+theme = "Fire"
+camps = Array[ExtResource("2")]([SubResource("emberfall_ridge_01"), SubResource("emberfall_ridge_02"), SubResource("emberfall_ridge_03"), SubResource("emberfall_ridge_04"), SubResource("emberfall_ridge_05"), SubResource("emberfall_ridge_06"), SubResource("emberfall_ridge_07"), SubResource("emberfall_ridge_08"), SubResource("emberfall_ridge_09"), SubResource("emberfall_ridge_10"), SubResource("emberfall_ridge_11"), SubResource("emberfall_ridge_12"), SubResource("emberfall_ridge_13"), SubResource("emberfall_ridge_14"), SubResource("emberfall_ridge_15"), SubResource("emberfall_ridge_16"), SubResource("emberfall_ridge_17")])

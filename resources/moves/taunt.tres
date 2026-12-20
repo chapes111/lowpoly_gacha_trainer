@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/move_data.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+id = &"taunt"
+display_name = "Taunt"
+power = 0
+kind = 3
+target = 0
+magnitude = 0
+duration = 4
+threat_bonus = 50
+cooldown = 8
+focus_cost = 10
+cast_time = 0
+ability_range = 15

@@ -1,0 +1,209 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/pebblepup.tres" id="c_pebblepup"]
+
+[sub_resource type="Resource" id="pebble_rise_01"]
+script = ExtResource("2")
+id = &"pebble_rise_01"
+position = Vector3(80.3, -0.947, 41.6)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_02"]
+script = ExtResource("2")
+id = &"pebble_rise_02"
+position = Vector3(66.1, -11.225, 86.8)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 2
+wander_radius = 8.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_03"]
+script = ExtResource("2")
+id = &"pebble_rise_03"
+position = Vector3(88.7, -6.493, 75.9)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 8.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_04"]
+script = ExtResource("2")
+id = &"pebble_rise_04"
+position = Vector3(120.8, 5.518, 49.4)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_05"]
+script = ExtResource("2")
+id = &"pebble_rise_05"
+position = Vector3(49.2, -15.604, 118.8)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_06"]
+script = ExtResource("2")
+id = &"pebble_rise_06"
+position = Vector3(78.8, -8.501, 113.1)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_07"]
+script = ExtResource("2")
+id = &"pebble_rise_07"
+position = Vector3(147.3, 9.845, 39.4)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_08"]
+script = ExtResource("2")
+id = &"pebble_rise_08"
+position = Vector3(115.5, 2.137, 93.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_09"]
+script = ExtResource("2")
+id = &"pebble_rise_09"
+position = Vector3(158.3, 16.272, 65.1)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_10"]
+script = ExtResource("2")
+id = &"pebble_rise_10"
+position = Vector3(109.9, 1.163, 122.1)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_11"]
+script = ExtResource("2")
+id = &"pebble_rise_11"
+position = Vector3(88.5, -7.749, 148.8)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_12"]
+script = ExtResource("2")
+id = &"pebble_rise_12"
+position = Vector3(157.6, 15.556, 113.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_13"]
+script = ExtResource("2")
+id = &"pebble_rise_13"
+position = Vector3(138.2, 6.952, 139.2)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_14"]
+script = ExtResource("2")
+id = &"pebble_rise_14"
+position = Vector3(183.1, 21.466, 94.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_15"]
+script = ExtResource("2")
+id = &"pebble_rise_15"
+position = Vector3(117.5, -2.075, 164.4)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="pebble_rise_16"]
+script = ExtResource("2")
+id = &"pebble_rise_16"
+position = Vector3(171.2, 15.537, 138.8)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"pebble_rise"
+display_name = "Pebble Rise"
+center = Vector2(115, 100)
+radius = 75
+min_level = 4
+max_level = 6
+theme = "Normal"
+camps = Array[ExtResource("2")]([SubResource("pebble_rise_01"), SubResource("pebble_rise_02"), SubResource("pebble_rise_03"), SubResource("pebble_rise_04"), SubResource("pebble_rise_05"), SubResource("pebble_rise_06"), SubResource("pebble_rise_07"), SubResource("pebble_rise_08"), SubResource("pebble_rise_09"), SubResource("pebble_rise_10"), SubResource("pebble_rise_11"), SubResource("pebble_rise_12"), SubResource("pebble_rise_13"), SubResource("pebble_rise_14"), SubResource("pebble_rise_15"), SubResource("pebble_rise_16")])

@@ -44,6 +44,25 @@ func get_speed() -> int:
 	return _stat(data.base_speed)
 
 
+## World-combat abilities unlocked at the current level, in hotbar order (tackle if the species has no kit).
+func get_abilities() -> Array[MoveData]:
+	var out: Array[MoveData] = []
+	for i: int in data.unlocked_count(level):
+		var move := CreatureDB.get_move(StringName(data.kit_ids[i]))
+		if move != null:
+			out.append(move)
+	if out.is_empty():
+		out.append(CreatureDB.get_move(&"tackle"))
+	return out
+
+
+## Kit entry `i` while it is still locked (null when it is unlocked, or past the species' cap).
+func get_locked_ability(i: int) -> MoveData:
+	if i < data.unlocked_count(level) or i >= data.kit_ids.size():
+		return null
+	return CreatureDB.get_move(StringName(data.kit_ids[i]))
+
+
 func is_fainted() -> bool:
 	return current_hp <= 0
 

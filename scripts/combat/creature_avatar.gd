@@ -1,14 +1,22 @@
 class_name CreatureAvatar
 extends CharacterBody3D
-## The lead creature's body in the world. Follows the trainer while exploring; while world combat has
-## handed it control it moves with WASD relative to the camera (Locomotion, like the trainer). In group
+## The body of one creature of the active trio (`slot` 0-2). Follows the trainer while exploring; in a fight the
+## one you control moves with WASD relative to the camera (Locomotion, like the trainer) and the others are
+## COMPANIONs, sent to `goal` and turned to `face_at` by their AI. A fainted one lies DOWN. Living ones are in group
 ## "mob_target" (the only thing wild mobs aggro on: the trainer can't be attacked). Mirrors the trainer's
 ## visibility (hidden during the summon cinematic) and snaps back to the trainer on respawn and teleport.
 ## Placeholder: a capsule tinted with the species colour; the species model replaces it when present.
 
-enum Mode { FOLLOW, CONTROLLED }
+enum Mode { FOLLOW, CONTROLLED, COMPANION, DOWN }
 
+## Where each slot stands when it snaps to the trainer.
+const SNAP_OFFSETS: Array[Vector3] = [Vector3(1.2, 0.0, 1.5), Vector3(-1.2, 0.0, 1.5), Vector3(0.0, 0.0, 2.8)]
+
+var slot: int = 0
 var mode: Mode = Mode.FOLLOW
+## COMPANION: where to walk (stands still within 0.3 m) and what to look at while standing.
+var goal: Vector3 = Vector3.ZERO
+var face_at: Node3D = null
 var creature: CreatureInstance = null
 var trainer: PlayerController = null
 var rig: CameraRig = null
@@ -22,6 +30,8 @@ var _placeholder_mat: StandardMaterial3D
 var _model: Node3D = null
 var _anim: AnimationPlayer = null
 var _anim_clip: StringName = &""
+## An attack, cast or death clip is playing: walk and idle wait for it.
+var _one_shot: bool = false
 var _species: CreatureData = null
 
 
@@ -63,6 +73,10 @@ func setup(p_trainer: PlayerController, p_rig: CameraRig) -> void:
 ## Shows `inst` (null hides the avatar and takes it out of "mob_target").
 func set_creature(inst: CreatureInstance) -> void:
 	creature = inst
+	_one_shot = false
+	_pivot.rotation.z = 0.0
+	if mode == Mode.DOWN:
+		mode = Mode.FOLLOW
 	if inst == null:
 		remove_from_group(&"mob_target")
 		visible = false
@@ -85,7 +99,16 @@ func set_creature(inst: CreatureInstance) -> void:
 					var clip: StringName = CreatureModel.first_clip(_anim, list)
 					if clip != &"":
 						_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		_anim_clip = &""
+	_anim_clip = &""
+
+
+## The creature fainted: it lies where it fell and mobs ignore it until the fight is over.
+func fall() -> void:
+	mode = Mode.DOWN
+	velocity = Vector3.ZERO
+	remove_from_group(&"mob_target")
+	if not _play_one_shot(CreatureModel.DEATH_CLIPS):
+		_pivot.rotation.z = PI * 0.5
 
 
 ## Next to the trainer (behind and to the side), standing still.
@@ -93,7 +116,7 @@ func snap_to_trainer() -> void:
 	if trainer == null:
 		return
 	var from: Vector3 = trainer.global_position
-	var at: Vector3 = from + Vector3(1.2, 0.0, CombatConfig.FOLLOW_DISTANCE * 0.6)
+	var at: Vector3 = from + SNAP_OFFSETS[slot]
 	at.y += WorldTerrain.height_at(at.x, at.z) - WorldTerrain.height_at(from.x, from.z)  # 0 on flat ground
 	global_position = at
 	velocity = Vector3.ZERO
@@ -112,10 +135,22 @@ func forward() -> Vector3:
 
 
 func play_attack() -> void:
-	var clip: StringName = CreatureModel.first_clip(_anim, CreatureModel.ATTACK_CLIPS)
-	if clip != &"":
-		_anim_clip = clip
-		_anim.play(clip, 0.1)
+	_play_one_shot(CreatureModel.ATTACK_CLIPS)
+
+
+## A friendly ability (heal, guard, burst).
+func play_cast() -> void:
+	_play_one_shot(CreatureModel.CHEER_CLIPS)
+
+
+func _play_one_shot(clips: Array[StringName]) -> bool:
+	var clip: StringName = CreatureModel.first_clip(_anim, clips)
+	if clip == &"":
+		return false
+	_anim_clip = clip
+	_one_shot = true
+	_anim.play(clip, 0.1)
+	return true
 
 
 func _process(_delta: float) -> void:
@@ -129,36 +164,63 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir := Vector3.ZERO
 	var speed: float = CombatConfig.AVATAR_SPEED
+	if mode == Mode.DOWN:
+		Locomotion.accelerate(self, Vector3.ZERO, 0.0, 40.0, _gravity, delta)
+		move_and_slide()
+		return
 	if mode == Mode.CONTROLLED:
 		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		dir = Locomotion.move_dir(input_dir, rig.yaw)
+	elif mode == Mode.COMPANION:
+		var way := Vector3(goal.x - global_position.x, 0.0, goal.z - global_position.z)
+		if way.length() > 0.3:
+			dir = way.normalized()
+			speed = minf(speed, way.length() * 4.0)
 	else:
 		var to := Vector3(trainer.global_position.x - global_position.x, 0.0, trainer.global_position.z - global_position.z)
 		var dist: float = to.length()
 		if dist > 25.0:
 			snap_to_trainer()
 			return
-		if dist > CombatConfig.FOLLOW_DISTANCE:
+		if dist > CombatConfig.FOLLOW_DISTANCE + 0.6 * float(slot):
 			dir = to / dist
 			speed = minf(CombatConfig.AVATAR_SPEED * 1.2, dist * 2.5)
-	Locomotion.accelerate(self, dir, speed, 40.0, _gravity, delta)
+	var walk: Vector3 = dir * speed
+	if mode != Mode.CONTROLLED:
+		var push := _separation()
+		if push.length() > CombatConfig.MOB_SEPARATION_DEADZONE:
+			walk += push * CombatConfig.MOB_SEPARATION_SPEED
+	Locomotion.accelerate(self, walk, 1.0, 40.0, _gravity, delta)
 	# Creature models face +Z (the trainer's face -Z), so turn towards the walk direction directly.
 	var facing: float = _pivot.rotation.y
 	if mode == Mode.CONTROLLED and rig.is_steering:
 		facing = rig.yaw + PI
 	elif dir != Vector3.ZERO:
 		facing = atan2(dir.x, dir.z)
+	elif mode == Mode.COMPANION and face_at != null and is_instance_valid(face_at):
+		facing = atan2(face_at.global_position.x - global_position.x, face_at.global_position.z - global_position.z)
 	_pivot.rotation.y = lerp_angle(_pivot.rotation.y, facing, clampf(12.0 * delta, 0.0, 1.0))
 	move_and_slide()
 	_update_animation()
+
+
+## Keeps the trio from standing inside each other.
+func _separation() -> Vector3:
+	var push := Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group(&"mob_target"):
+		var other := node as CreatureAvatar
+		if other != null and other != self:
+			push += Locomotion.push_away(global_position, other.global_position, CombatConfig.MOB_SEPARATION, slot)
+	return push.limit_length(1.0)
 
 
 func _update_animation() -> void:
 	if _anim == null:
 		return
 	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
-	if _anim.is_playing() and CreatureModel.ATTACK_CLIPS.has(_anim_clip) and _anim.current_animation == _anim_clip:
+	if _one_shot and _anim.is_playing() and _anim.current_animation == _anim_clip:
 		return
+	_one_shot = false
 	var clip: StringName = CreatureModel.first_clip(_anim, CreatureModel.MOVE_CLIPS if moving else CreatureModel.IDLE_CLIPS)
 	if clip != &"" and clip != _anim_clip:
 		_anim_clip = clip

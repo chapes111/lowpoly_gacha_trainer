@@ -3,10 +3,13 @@ extends CharacterBody3D
 ## A wild creature roaming a world-combat zone. Built from CreatureInstance.create at a level; pooled and
 ## reused by MobSpawner. AI decides at CombatConfig.AI_TICK (10 Hz, staggered per mob); it only moves
 ## every physics frame while walking or running. No navmesh: straight lines over the ground.
-## States: IDLE / WANDER (around home inside its grass patch) -> CHASE (something in group "mob_target"
+## Far from the player idle mobs sleep (CombatConfig.MOB_SLEEP_DISTANCE).
+## States: IDLE / WANDER (around the middle of its spawn camp) -> CHASE (something in group "mob_target"
 ## within the aggro radius, outside the village) -> ATTACK (in range: auto swing + one of its first two
 ## moves every MOB_ABILITY_INTERVAL) -> EVADE (beyond the leash, target in the village, target gone or
 ## stuck: invulnerable, runs home, full heal) and DEAD (corpse, then back to the pool).
+## Among the player's creatures it attacks whoever tops its ThreatTable (10% margin, Taunt); it evades when none is
+## left to fight.
 ## Damage is applied by whoever listens: `strike` asks the listener to resolve a hit on `target`, and
 ## take_hit() is how the mob is damaged. Placeholder: a capsule tinted with the species colour; the
 ## species model_scene (CreatureModel) replaces it when present.
@@ -30,8 +33,13 @@ static var damage_mult: float = 1.0
 var state: State = State.POOLED
 var unit: CombatUnit = null
 var home: Vector3 = Vector3.ZERO
-## Wander bounds (world-space box of its grass patch).
-var region: AABB = AABB()
+## It wanders within `wander_radius` of here (the middle of its camp).
+var wander_center: Vector3 = Vector3.ZERO
+var wander_radius: float = 0.0
+var asleep: bool = false
+## Physics ticks to stand still after spawning. For one step after a long jump a body's collision box spans the whole
+## jump, and moving it then tests hundreds of metres of terrain (25-65 ms).
+var _settle: int = 0
 var target: Node3D = null
 ## Seconds left in the current state's timer (idle pause, corpse).
 var state_time: float = 0.0
@@ -58,6 +66,10 @@ var _push: Vector3 = Vector3.ZERO
 ## The overhead HP bar (under the nameplate) and the HP it last showed.
 var bar: OverheadBar
 var targeted: bool = false
+## The other mob of its pair, if any: it joins the fight when this one does.
+var partner: WildMob = null
+## Threat of each creature of the active trio, by slot.
+var threat := ThreatTable.new()
 ## Several living mobs are close by: most plates are hidden (CombatConfig.CROWD_*).
 var crowded: bool = false
 var _bar_hp: float = -1.0
@@ -110,14 +122,18 @@ static func make_nameplate() -> Label3D:
 
 
 ## Brings a pooled mob to life at `pos` as `inst`. `tick_offset` (0..AI_TICK) staggers AI ticks.
-func spawn(inst: CreatureInstance, pos: Vector3, p_region: AABB, tick_offset: float) -> void:
+func spawn(inst: CreatureInstance, pos: Vector3, tick_offset: float, center: Vector3, p_wander_radius: float) -> void:
 	unit = CombatUnit.create(inst, CombatConfig.MOB_DAMAGE_SCALE, 2)
 	unit.heal_full()
 	home = pos
-	region = p_region
+	wander_center = center
+	wander_radius = p_wander_radius
+	asleep = false
+	_settle = 2
 	global_position = pos
 	velocity = Vector3.ZERO
 	target = null
+	threat.reset()
 	_tick_acc = tick_offset
 	ability_timer = CombatConfig.MOB_ABILITY_INTERVAL * 0.4
 	_set_species(inst.data)
@@ -185,7 +201,7 @@ func _update_crowded() -> void:
 ## fighting, hurt nor targeted lose their bar too).
 func update_bar_visibility() -> void:
 	var hurt: bool = unit != null and unit.hp < unit.max_hp
-	_nameplate.visible = not crowded or targeted or hurt
+	_nameplate.visible = targeted or hurt or is_engaged() and not crowded or (not crowded and _near_player(CombatConfig.NAME_SHOW_DISTANCE))
 	var show: bool = false
 	if state != State.DEAD and state != State.EVADE and state != State.POOLED and unit != null:
 		show = targeted or is_engaged() or hurt or (not crowded and _near_player(CombatConfig.BAR_SHOW_DISTANCE))
@@ -200,16 +216,12 @@ func _near_player(dist: float) -> bool:
 	return false
 
 
-## Nameplate "Leafkit Lv4", coloured by the level difference to the lead creature.
+## Nameplate "Leafkit Lv4", coloured by the level difference to the active creature.
 func refresh_nameplate() -> void:
 	if unit == null:
 		return
-	var lead := GameManager.get_party()
-	var ref_level: int = unit.inst.level
-	for c: CreatureInstance in lead:
-		if not c.is_fainted():
-			ref_level = c.level
-			break
+	var active := GameManager.get_active()
+	var ref_level: int = active.level if active != null else unit.inst.level
 	_nameplate.text = "%s Lv%d" % [unit.inst.get_display_name(), unit.inst.level]
 	_nameplate.modulate = CombatMath.level_color(unit.inst.level - ref_level)
 
@@ -226,9 +238,7 @@ func take_hit(amount: float, attacker: Node3D) -> bool:
 		died.emit(self)
 		return true
 	if not is_engaged() and attacker != null:
-		target = attacker
-		_enter(State.CHASE)
-		aggroed.emit(self)
+		_turn_on(attacker)
 	_play_once(CreatureModel.HIT_CLIPS)
 	update_bar_visibility()
 	return true
@@ -237,9 +247,50 @@ func take_hit(amount: float, attacker: Node3D) -> bool:
 ## Starts chasing `who` (pulled by the player's first hit or a debug spawn).
 func pull(who: Node3D) -> void:
 	if state == State.IDLE or state == State.WANDER:
-		target = who
-		_enter(State.CHASE)
-		aggroed.emit(self)
+		_turn_on(who)
+
+
+func _turn_on(who: Node3D) -> void:
+	target = who
+	var creature := who as CreatureAvatar
+	if creature != null:
+		threat.add(creature.slot, CombatConfig.AGGRO_THREAT)
+	_enter(State.CHASE)
+	aggroed.emit(self)
+
+
+## The trio slot it is attacking, or -1.
+func target_slot() -> int:
+	var creature: CreatureAvatar = target as CreatureAvatar if is_instance_valid(target) else null
+	return creature.slot if creature != null else -1
+
+
+## Picks the creature to attack from the threat table (10 Hz, and at once when one faints). When the current one can't
+## be fought any more and nobody has threat, the nearest takes its place.
+func retarget() -> void:
+	if not is_engaged() or (is_instance_valid(target) and target != null and not target is CreatureAvatar):
+		return  # tests chase plain nodes
+	var alive: int = 0
+	var nearest: CreatureAvatar = null
+	for node: Node in get_tree().get_nodes_in_group(&"mob_target"):
+		var creature := node as CreatureAvatar
+		if creature == null or not creature.is_visible_in_tree() or CombatConfig.is_safe(creature.global_position):
+			continue
+		alive |= 1 << creature.slot
+		if nearest == null or _flat_dist(global_position, creature.global_position) < _flat_dist(global_position, nearest.global_position):
+			nearest = creature
+	var current: int = target_slot()
+	var slot: int = threat.pick(current, alive)
+	if slot < 0 and nearest != null:
+		slot = nearest.slot
+	if slot < 0 or slot == current:
+		return
+	for node: Node in get_tree().get_nodes_in_group(&"mob_target"):
+		var creature := node as CreatureAvatar
+		if creature != null and creature.slot == slot:
+			target = creature
+			_best_dist = INF
+			_stuck = 0.0
 
 
 ## Forces an evade (defeat, possession lost).
@@ -259,6 +310,9 @@ func remove() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _settle > 0:
+		_settle -= 1
+		return
 	if state == State.POOLED:
 		return
 	if state == State.DEAD:
@@ -271,6 +325,10 @@ func _physics_process(delta: float) -> void:
 	if cast_done >= 0 and state == State.ATTACK:
 		strike.emit(self, unit.moves[cast_done])
 	_tick_acc += delta
+	if asleep:
+		if _tick_acc < 1.0:
+			return
+		_set_asleep(not _near_player(CombatConfig.MOB_SLEEP_DISTANCE))
 	if _tick_acc >= CombatConfig.AI_TICK:
 		_think(_tick_acc)
 		_tick_acc = 0.0
@@ -284,8 +342,12 @@ func _physics_process(delta: float) -> void:
 
 ## 10 Hz decisions.
 func _think(dt: float) -> void:
+	threat.tick(dt)
+	retarget()
 	_think_state(dt)
 	_push = _separation() if is_engaged() else Vector3.ZERO
+	if state == State.IDLE or state == State.WANDER:
+		_set_asleep(not _near_player(CombatConfig.MOB_SLEEP_DISTANCE))
 	if state != State.POOLED:
 		_sync_bar()
 		_update_crowded()
@@ -306,7 +368,7 @@ func _think_state(dt: float) -> void:
 			if _should_evade(dt):
 				_enter(State.EVADE)
 				return
-			var reach: float = unit.inst.data.attack_range
+			var reach: float = CombatConfig.MOB_ATTACK_RANGE
 			var d: float = _flat_dist(global_position, target.global_position)
 			if state == State.CHASE and d <= reach:
 				_enter(State.ATTACK)
@@ -358,9 +420,7 @@ func _look_for_target() -> bool:
 			best = t
 	if best == null:
 		return false
-	target = best
-	_enter(State.CHASE)
-	aggroed.emit(self)
+	_turn_on(best)
 	return true
 
 
@@ -384,6 +444,7 @@ func _should_evade(dt: float) -> bool:
 
 
 func _enter(new_state: State) -> void:
+	_set_asleep(false)
 	state = new_state
 	_best_dist = INF
 	_stuck = 0.0
@@ -411,14 +472,30 @@ func _enter(new_state: State) -> void:
 			_move_to = home
 			unit.cancel_cast()
 			target = null
+			threat.reset()
 			_loop(CreatureModel.MOVE_CLIPS)
 			evade_started.emit(self)
 		State.DEAD:
 			_moving = false
 			velocity = Vector3.ZERO
 			unit.cancel_cast()
+			threat.reset()
 			state_time = CombatConfig.MOB_CORPSE_SECONDS
 			_play_once(CreatureModel.DEATH_CLIPS)
+
+
+## A sleeping mob stands still with its animation paused.
+func _set_asleep(on: bool) -> void:
+	if on == asleep:
+		return
+	asleep = on
+	if _anim != null:
+		_anim.active = not on
+
+
+## It already has this species' model.
+func wears(data: CreatureData) -> bool:
+	return data == _species
 
 
 ## A light push away from mobs closer than MOB_SEPARATION, so a pack spreads around its target instead of
@@ -429,20 +506,13 @@ func _separation() -> Vector3:
 		var other := node as WildMob
 		if other == null or other == self or not other.is_engaged():
 			continue
-		var away := Vector3(global_position.x - other.global_position.x, 0.0, global_position.z - other.global_position.z)
-		var d: float = away.length()
-		if d >= CombatConfig.MOB_SEPARATION:
-			continue
-		if d < 0.05:  # on the same point: each mob picks its own way out
-			away = Vector3.RIGHT.rotated(Vector3.UP, float(get_index()) * 2.4)
-			d = 0.05
-		push += away.normalized() * (1.0 - d / CombatConfig.MOB_SEPARATION)
+		push += Locomotion.push_away(global_position, other.global_position, CombatConfig.MOB_SEPARATION, get_index())
 	if push == Vector3.ZERO or target == null or not is_instance_valid(target):
 		return push.limit_length(1.0)
 	if state == State.ATTACK:
 		var out := Vector3(global_position.x - target.global_position.x, 0.0, global_position.z - target.global_position.z)
 		var outward: float = push.dot(out.normalized())
-		if outward > 0.0 and out.length() > unit.inst.data.attack_range * 0.9:
+		if outward > 0.0 and out.length() > CombatConfig.MOB_ATTACK_RANGE * 0.9:
 			push -= out.normalized() * outward  # at the edge of its reach: only sideways
 	return push.limit_length(1.0)
 
@@ -471,11 +541,8 @@ func _face(point: Vector3, delta: float) -> void:
 
 
 func _wander_point() -> Vector3:
-	var p := home + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * CombatConfig.MOB_WANDER_RADIUS
-	if region.size != Vector3.ZERO:
-		p.x = clampf(p.x, region.position.x, region.end.x)
-		p.z = clampf(p.z, region.position.z, region.end.z)
-	return p
+	var off := Vector2.from_angle(randf() * TAU) * wander_radius * sqrt(randf())
+	return wander_center + Vector3(off.x, 0.0, off.y)
 
 
 static func _flat_dist(a: Vector3, b: Vector3) -> float:

@@ -39,22 +39,58 @@ const HP_REGEN_DELAY: float = 5.0
 
 ## Wild mobs.
 const MOB_ABILITY_INTERVAL: float = 5.0
-const AGGRO_RADIUS: float = 9.0
+## Every wild mob fights in melee, whatever its species' reach is when owned.
+const MOB_ATTACK_RANGE: float = 3.5
+const AGGRO_RADIUS: float = 8.0
 const LEASH_RADIUS: float = 30.0
 const AI_TICK: float = 0.1
-const MOB_WANDER_RADIUS: float = 6.0
 const MOB_WALK_SPEED: float = 2.0
 const MOB_RUN_SPEED: float = 5.5
 const MOB_EVADE_SPEED: float = 8.0
+## Idle mobs farther from the player than this stand still and think once a second.
 const MOB_SLEEP_DISTANCE: float = 60.0
 const MOB_STUCK_SECONDS: float = 3.0
 const MOB_CORPSE_SECONDS: float = 3.0
-const MAX_MOBS: int = 8
+## Bodies in the mob pool: a safety stop, the densest area has about 45 mobs in reach.
+const MAX_MOBS: int = 60
+## Spawn camps fill within the first distance of the player and empty beyond the second.
+const CAMP_WAKE_RADIUS: float = 110.0
+const CAMP_SLEEP_RADIUS: float = 150.0
 ## Fighting mobs drift apart when closer than this (metres between centres), at most this fast (m/s).
 const MOB_SEPARATION: float = 1.2
 const MOB_SEPARATION_SPEED: float = 1.6
 ## Pushes weaker than this share are ignored, so a settled pack stands still.
 const MOB_SEPARATION_DEADZONE: float = 0.12
+
+## The active trio and threat. A mob changes target only when another creature's threat passes
+## THREAT_SWITCH x its current target's. Healing makes HEAL_THREAT per HP, split over the engaged mobs.
+## Creatures fighting at once in the open world: one, like WoW Classic. A dungeon would set
+## WorldCombat.party_size to MAX_ACTIVE_CREATURES (companions, party frames, swapping mid-fight).
+const ACTIVE_PARTY_SIZE: int = 1
+const MAX_ACTIVE_CREATURES: int = 3
+const THREAT_SWITCH: float = 1.1
+const HEAL_THREAT: float = 0.3
+## Threat a mob starts with on whoever it turns on, so the first small heal doesn't steal it.
+const AGGRO_THREAT: float = 30.0
+## When a mob joins a fight, its pair partner joins too if this close, up to party size + 1 engaged mobs.
+## Off during the tutorial.
+const SOCIAL_AGGRO_RADIUS: float = 8.0
+## Changing which creature you control: cooldown and camera blend.
+const SWAP_COOLDOWN: float = 1.0
+const SWAP_BLEND: float = 0.3
+## Seconds between the ticks of a heal over time.
+const HOT_TICK: float = 3.0
+
+## Companion decisions (CompanionAI).
+const TANK_GUARD_BELOW: float = 0.6
+const HEAL_BELOW: float = 0.7
+const RENEW_BELOW: float = 0.9
+## A tank attacks only while this much Focus is left over, so Taunt or Guard is always affordable.
+const TANK_FOCUS_RESERVE: float = 15.0
+## A healer attacks only above this much Focus, so heals are never starved.
+const HEALER_ATTACK_FOCUS: float = 50.0
+## Alone it only keeps enough for one Heal.
+const HEALER_SOLO_FOCUS: float = 20.0
 
 ## Possession and targeting.
 const AVATAR_SPEED: float = 6.5
@@ -69,8 +105,9 @@ const TARGET_HALF_ANGLE_DEG: float = 60.0
 const ORB_CAST: float = 2.5
 const ORB_RANGE: float = 25.0
 
-## The village (x < SAFE_EDGE_X) is a safe zone: no aggro, no engaging; chasing mobs evade at its edge.
+## The village (west of the gate at SAFE_EDGE_X and within SAFE_RADIUS of the fountain) is a safe zone: no aggro, no engaging; chasing mobs evade at its edge.
 const SAFE_EDGE_X: float = 24.0
+const SAFE_RADIUS: float = 70.0
 
 ## Floating combat text pool.
 const TEXT_POOL: int = 20
@@ -79,15 +116,17 @@ const TEXT_SECONDS: float = 1.0
 
 
 static func is_safe(pos: Vector3) -> bool:
-	return pos.x < SAFE_EDGE_X
+	return pos.x < SAFE_EDGE_X and Vector2(pos.x, pos.z).length() < SAFE_RADIUS
 
 ## The attacker must face its target within this half-angle (degrees) to swing, start an ability or throw.
 const FACING_HALF_ANGLE: float = 90.0
-## "You must face your target" shows at most once per this many seconds.
-const FACING_NOTICE_COOLDOWN: float = 1.5
+## The same HUD message shows at most once per this many seconds (a different one always shows).
+const NOTICE_REPEAT: float = 0.4
 ## A wild mob's overhead HP bar shows within this distance of the trainer/creature (or when targeted,
 ## fighting or hurt).
 const BAR_SHOW_DISTANCE: float = 25.0
+## Its name shows within this distance.
+const NAME_SHOW_DISTANCE: float = 45.0
 ## A mob is crowded with this many other living mobs within CROWD_RADIUS; it stays so until they are beyond
 ## CROWD_EXIT_RADIUS. In a crowd only the target and hurt mobs keep their names, and idle mobs show nothing.
 const CROWD_OTHERS: int = 2

@@ -36,9 +36,14 @@ const _KEY_BINDINGS: Dictionary = {
 	&"hotbar_5": [KEY_5],
 	&"hotbar_6": [KEY_6],
 	&"throw_orb": [KEY_T],
+	# Control the creature in slot 1-3 of the active trio.
+	&"control_1": [KEY_Z],
+	&"control_2": [KEY_X],
+	&"control_3": [KEY_C],
 }
 
 var save_data: SaveData
+var _active: CreatureInstance = null
 var _input_locks: int = 0
 ## Where save_game()/load_game() read and write. Tests point this somewhere else.
 var save_path: String = SaveData.SAVE_PATH
@@ -261,6 +266,27 @@ func get_party() -> Array[CreatureInstance]:
 	return party
 
 
+## The creature that fights in the open world: the one picked with set_active() this session, else the first living
+## party member. Null when the whole party has fainted.
+func get_active() -> CreatureInstance:
+	var first: CreatureInstance = null
+	for inst: CreatureInstance in get_party():
+		if inst.is_fainted():
+			continue
+		if inst == _active:
+			return inst
+		if first == null:
+			first = inst
+	return first
+
+
+## Picks the active creature without reordering the party (not saved).
+func set_active(inst: CreatureInstance) -> void:
+	if inst != _active:
+		_active = inst
+		roster_changed.emit()
+
+
 func has_living_party_member() -> bool:
 	for inst: CreatureInstance in get_party():
 		if not inst.is_fainted():
@@ -314,6 +340,7 @@ func move_roster_to_front(index: int) -> void:
 	var inst: CreatureInstance = save_data.roster[index]
 	save_data.roster.remove_at(index)
 	save_data.roster.push_front(inst)
+	_active = null  # slot 1 leads again
 	roster_changed.emit()
 	save_game()
 

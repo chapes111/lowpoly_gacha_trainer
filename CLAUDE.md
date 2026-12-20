@@ -1,7 +1,8 @@
 # Lowpoly Gacha Trainer: rules for Claude
 
-Godot 4.7.2 (GDScript, Compatibility renderer), shipped as a web build. README.md has the layout and controls.
-Live build: https://chapes111.github.io/lowpoly_gacha_trainer/. Every push to `main` deploys it, so pushing publishes.
+Godot 4.7.2 (GDScript, Compatibility renderer), made for the desktop, with a web build for sharing. README.md has the layout and controls.
+Live build: https://chapes111.github.io/lowpoly_gacha_trainer/. It is published only by starting the "Deploy Web Build"
+workflow by hand; a push or merge to `main` publishes nothing.
 
 ## Vision and priorities
 Follow these in every plan, and say so when a request or an existing system conflicts with them.
@@ -9,12 +10,11 @@ Follow these in every plan, and say so when a request or an existing system conf
    assets (from WoW or any other game).
 2. **World scale:** grow toward a WoW-sized world; test at about Elwynn Forest scale. Mobs roam the whole area;
    grass is for looks only, so don't tie spawns or encounters to it in new work.
-3. **The web build is for easy sharing and testing only.** It must not limit the final game's fidelity, size or
-   tech. Keep game logic renderer-agnostic and plan desktop builds alongside web. The web checks and size budget
-   below apply to the web build, not to the final game: if one blocks the vision, propose a desktop path or a
-   reduced web version instead of cutting the feature.
-4. **Combat is real-time and WoW-like.** Creatures are the fighters, the trainer is the explorer. Don't extend
-   the old turn-based battle.
+3. **Desktop first.** Design, spacing, mob counts and fps goals are for the desktop build (macOS and Windows
+   presets). The web build is for easy sharing only: it has to export without errors, within the size budget below. Never cut or
+   shrink a feature for it.
+4. **Combat is real-time and WoW-like.** Creatures are the fighters, the trainer is the explorer. One creature
+   fights at a time in the open world; the 3-creature party is for dungeons. Don't extend the old turn-based battle.
 
 ## Before saying a change is done
 1. Import and run the smoke test headless. Fix every `SCRIPT ERROR`, `ERROR`, `WARNING` and `FAIL` it prints:
@@ -48,6 +48,8 @@ Follow these in every plan, and say so when a request or an existing system conf
   `index.side.wasm`, about 46 MB)
   is fixed and not counted. Prefer glTF/GLB with shared atlases, downscale textures to 1024 px or less,
   and copy only the files actually used from `~/asset_packs`.
+- **Spawn camps are generated** by `tools/generate_camps.py` into `resources/areas/`. Hand-edit a camp only together
+  with `locked = true`, or the next run undoes it.
 - **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
   (`python3 tools/generate_world.py`), after `tools/generate_heightmap.py` and `tools/bake_terrain3d.tscn` if the
   ground changed. Don't hand-edit main.tscn, because the next regeneration would undo it.
@@ -57,4 +59,4 @@ Follow these in every plan, and say so when a request or an existing system conf
 - **Big features need a plan first.** For levelling/XP, a shop, the party screen, new zones, or anything that
   touches several systems or the save format: ask the user to switch to Plan mode, and edit nothing until
   they approve the plan. Small fixes and tweaks can go straight ahead.
-- Commit only when the user asks. Pushing deploys the public build, so confirm before pushing.
+- Commit only when the user asks. Confirm before pushing, and before starting the deploy workflow (it publishes).

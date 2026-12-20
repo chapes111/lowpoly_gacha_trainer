@@ -1,7 +1,8 @@
 # Lowpoly Gacha Trainer (Godot 4.7+, GDScript)
 
-Third-person low-poly hub town with a tavern casino, a gacha shrine, and wild creature battles: real-time in
-Goldmeadow Grass, turn-based in the other wild areas.
+Third-person low-poly hub town with a tavern casino, a gacha shrine, and 14 wild areas around it with real-time,
+WoW-like creature combat: one of your creatures fights at a time while the trainer explores. Made for the desktop;
+a web build exists for sharing.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
 ## Setup on a new machine
@@ -33,10 +34,21 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Esc | Clear the combat target, free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
 | H | Controls: the full key list (ignored while another menu is open) |
 | Tab / Shift+Tab | World combat: next / previous wild creature in front of the camera |
-| 1-6 | World combat: your lead creature's abilities (takes control of it). Face your target: hold right mouse to turn |
+| 1-6 | World combat: the abilities of the creature you control (takes control of it). Face your target: hold right mouse to turn |
+| Z / X / C | Make your 1st / 2nd / 3rd party creature the active one (not during combat) |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, print zone spawn table, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+
+## Desktop builds
+Presets `macOS` (universal, signed ad hoc with the system `codesign`) and `Windows` (x86_64):
+Project > Export, or from a terminal (create the folders first):
+```
+godot --headless --export-release "macOS" "build/mac/Lowpoly Gacha Trainer.app"
+godot --headless --export-release "Windows" build/windows/LowpolyGachaTrainer.exe
+```
+They are not signed by a registered developer, so another computer warns on the first start. The desktop save is
+separate from the browser one.
 
 ## Run in the browser
 The project uses the Compatibility (WebGL 2) renderer, which is what Godot web exports require.
@@ -46,8 +58,8 @@ The project uses the Compatibility (WebGL 2) renderer, which is what Godot web e
    Or from a terminal: `python3 tools/serve_web.py --export` (needs `godot` on PATH, or set `GODOT=/path/to/godot`).
 3. Open http://localhost:8060 (served by `tools/serve_web.py`, caching disabled so refresh = latest build).
 
-**Shareable link that updates on every push:** put the project in a GitHub repo, set
-Settings > Pages > Source to "GitHub Actions", and push to `main`. `.github/workflows/deploy-web.yml`
+**Shareable link:** set Settings > Pages > Source to "GitHub Actions" in the GitHub repo, then start
+Actions > Deploy Web Build > Run workflow. Pushing or merging publishes nothing. `.github/workflows/deploy-web.yml`
 exports and publishes it, in the pinned image `barichello/godot-ci:4.7.2`. Its steps are in
 `.github/scripts/web_build.sh`; an error from the addon or a script, or a missing web file, stops the deploy.
 
@@ -69,7 +81,7 @@ the same values the F1 panel shows) and Controls. The first click is also what l
 
 A new game starts a short tutorial: a goal panel under the token count (with Skip tutorial) and a gold beam
 over the next place to go (a flat ring under Reduced effects). The goals are: move, visit the shrine, summon
-once, walk into Goldmeadow Grass, win or catch in a battle, visit the merchant. Finishing pays a one-time
+once, head for Goldmeadow, win or catch a wild creature, visit the merchant. Finishing pays a one-time
 bonus (`Economy.TUTORIAL_REWARD`, once per save even after a replay). One-time hint cards explain the battle
 menu, the pity bar, fainting, level-ups, duplicates and rare summons. Saves from before the tutorial existed
 load with it finished and with no hints.
@@ -78,16 +90,16 @@ load with it finished and with no hints.
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
 - **Merchant** (plaza, west of the fountain): buy orbs and potions, sell items back at half price.
-- **Wild areas** (east gate, follow the dirt path): Goldmeadow Grass (Lv 3-7), then Whisperwood (Lv 8-14),
-  then Thornreach (Lv 12-20). A sign marks each one.
-  - Goldmeadow uses **world combat**: wild creatures roam the grass. Tab picks a target and 1-6 or a creature
+- **Wild areas**: 14 themed areas around the village, from Goldmeadow (Lv 3-5, north-east of the gate) to
+  Thornreach (Lv 16-18, far south-east). A sign with the levels stands where you arrive; the land between is empty.
+  - All of them use **world combat**: wild creatures live in camps of one or two, about 30 m apart. Tab picks a target and 1-6 or a creature
     attacking you hands control and the camera to your lead creature, which auto-attacks in range. Your
     creature must face its target (the front half, `CombatConfig.FACING_HALF_ANGLE`) to swing, start an
     ability or throw; turning in place never interrupts a cast, moving does. The target has a red ring
     under it, and every nearby, hurt or fighting mob shows an HP bar under its name (red border on your
     target). Kills pay tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none
     left you white out. Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
-  - Whisperwood and Thornreach roll turn-based battles while you walk through their tall grass.
+  - The old turn-based battle opens only from F1 ("Turn-based battle").
 
 ## Folder structure
 ```
@@ -105,9 +117,10 @@ res://
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves
 │   ├── items/*.tres               # 6 shop items
-│   └── zones/*.tres               # goldmeadow_grass, whisperwood, thornreach
-├── export_presets.cfg             # Web export preset
-├── .github/workflows/deploy-web.yml  # auto-publish to GitHub Pages
+│   ├── areas/*.tres               # 14 AreaData with their SpawnCamps (tools/generate_camps.py)
+│   └── zones/*.tres               # turn-based tables: goldmeadow_grass, whisperwood, thornreach
+├── export_presets.cfg             # Web, WebBench, macOS and Windows export presets
+├── .github/workflows/deploy-web.yml  # publish to GitHub Pages (started by hand)
 ├── assets/                        # models/ + asset_manifest.json (see assets/README.md)
 ├── scenes/
 │   ├── main.tscn                  # world: town, tavern, wild zone, player, HUD, battle UI
@@ -131,6 +144,8 @@ res://
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
 │   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
 │   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
+│   ├── combat/{combat_rules,threat_table,status_effect,companion_ai}.gd  # party rules (pure, tested)
+│   ├── combat/companion_driver.gd  # plays the creatures you don't control
 │   ├── combat/{world_combat,creature_avatar,wild_mob,mob_spawner,combat_text,target_ring,overhead_bar}.gd
 │   ├── ui/{ui_kit,modal_ui,game_hud,party_ui,debug_panel,fx_settings}.gd
 │   ├── ui/{start_menu,settings_panel,controls_panel,combat_hud}.gd
@@ -156,13 +171,11 @@ Main (Node3D, main.gd)
 │   ├── GachaShrine             # instance of gacha_shrine.tscn
 │   ├── HouseA..C, LampPosts, Gate, Trees
 ├── WildZone
-│   ├── TallGrassNorth/South      # Goldmeadow Grass patches (tall_grass_zone.tscn, zone_data = goldmeadow_grass)
-│   ├── WhisperwoodNorth/South    # Whisperwood patches
-│   ├── TallGrassFar              # Thornreach patch
-│   ├── Sign_<zone id>            # entrance sign: name + level range
-│   ├── MobSpawner_<zone id>      # spawns WildMobs (layer 7 "mob") only when the zone has world_combat
+│   ├── Grass_<area id>_<n>       # grass to look at (tall_grass_zone.tscn, encounters off)
+│   ├── Sign_<area id>            # sign: name + level range
+│   ├── MobSpawner                # fills the spawn camps near the player with WildMobs (layer 7 "mob")
 │   └── WildTree*, Rock*, Decor*, DeadTree*
-├── TeleportPoints              # Marker3Ds Town/Goldmeadow/Whisperwood/Thornreach (F1 teleports)
+├── TeleportPoints              # Marker3Ds: Town and one per area (F1 teleports)
 ├── Player                      # instance of player.tscn
 ├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel)
 ├── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
@@ -205,7 +218,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `get_storage()` (the rest),
   `swap_roster(a, b)` / `move_roster_to_front(i)` (reorder and save), `save_game / load_game`
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
-  `game_event(id, data)` is a decoupled event signal (moved, shrine_opened, pull_done, grass_entered,
+  `game_event(id, data)` is a decoupled event signal (moved, shrine_opened, pull_done, area_entered,
   battle_started, battle_won, creature_caught, creature_fainted, level_up, shop_opened, slots_opened);
   gameplay code only emits it.
 - **Onboarding** (`Onboarding`, `TutorialSteps`): the step lives in `SaveData.tutorial_step` (old saves load as
@@ -228,7 +241,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   highlights, best last. Esc, Space, a click or the Skip button skips straight to the results. It is visual only.
   "Skip cinematics" (shrine menu or F1) turns it off. Reduced effects makes it shorter, with no particles or shake.
   Each cinematic prints a `SummonFX` frame-time line.
-- **Battles**: tall grass rolls an encounter every 2.5 m walked. Speed decides turn order. Type chart, accuracy,
+- **Turn-based battles** (F1 only, kept for a later mini-game): Speed decides turn order. Type chart, accuracy,
   same-element bonus. Orbs come from your inventory (Basic x1.0, Great x1.5, Ultra x2.2 catch chance), and the
   catch chance rises as the wild creature's HP drops. Items (Potion, Super Potion, Revive Herb) cost your turn.
   Winning pays tokens; losing the whole team costs 20 tokens and sends you back to town (team healed).
@@ -250,9 +263,23 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   With casual item use that is a summon every ~4 battles (Goldmeadow 4.5, Whisperwood 3.9, Thornreach 3.7);
   F1 > Print economy report shows the full table and the assumptions. Slots are unchanged (RTP about 93%).
 - **Party** (P, `PartyUI`): the party is the first 6 roster entries, so order is saved with no extra data.
-  Click one creature, then another, to swap them (within the party or with storage). Make Lead moves the
-  selection to slot 1. The first conscious party member leads each battle.
-- **Wild zones** (`WildZoneData`, `resources/zones/*.tres`): each TallGrassZone points at a zone that lists its
+  Click one creature, then another, to swap them (within the party or with storage). Each creature shows its role
+  and its abilities (Focus, cooldown, cast time, range, unlock level). Set as active moves the selection to slot 1
+  and puts it in the world (not during combat).
+- **Roles and solo combat** (`RoleData`, kits in `tools/generate_content.py`): every creature is a tank, healer or
+  damage dealer with its own ability kit (unlocks at Lv 1, 1, 3, 6, 10, 15). In the open world one creature fights
+  (`CombatConfig.ACTIVE_PARTY_SIZE` 1); when it faints the next living party member steps in on the spot. Each role
+  is tuned to fight alone: median fight against one same-level wild creature, damage 18 s, tank 21 s, healer 23 s
+  (the smoke test holds the bands 12-20, 18-26 and 18-28 s). The 3-creature party with threat, companions and party
+  frames is built but off, kept for dungeons (`WorldCombat.party_size = 3`). A mob brings only its camp partner.
+- **Areas and camps** (`AreaData`, `SpawnCamp`, `resources/areas/*.tres`): each area is a circle with a level band
+  and its camps (place, species and weights, levels, one mob or a pair). `python3 tools/generate_camps.py` writes
+  them from its `AREAS` table: at least 24 m apart, under 25 degrees, 20 m off the path, never near the village.
+  To place a camp by hand, edit it and set `locked`; the generator then keeps it. `MobSpawner` wakes camps within
+  110 m and puts them to sleep beyond 150 m; a camp refills 30 s after a kill. Epics are 2% of three far areas,
+  Legendaries are summon-only.
+- **Turn-based zone tables** (`WildZoneData`, `resources/zones/*.tres`), used by the old battle and the economy and
+  XP reports: each TallGrassZone with encounters on points at a zone that lists its
   species (weight, min/max level), encounter chance and step distance. Patches without `zone_data` use the old
   global pool (`CreatureData.wild_weight`, deprecated) and their own exported levels and chance.
 
@@ -262,8 +289,8 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   | Whisperwood | 8-14 | 12% | Emberpup, Splashling, Sparkmouse, Pebblepup; Rares (Cinderfox, Reefclaw, Thornstag, Voltlynx) 18.5% |
   | Thornreach | 12-20 | 14% | Rares 88%, Pebblepup 10%, Epics (Duskwolf, Magmadrake, Tideserpent) 2% at Lv 17-20 |
 
-  Legendaries are gacha-only. The banner shows the zone you are in with its level range ("Wilds" on the path
-  after 1.5 s, "Goldmeadow Village" inside the gate), and the first visit to each zone per session shows a toast.
+  Legendaries are gacha-only. The banner shows the area you are in with its level range ("Wilds" between
+  areas after 1.5 s, "Goldmeadow Village" inside the gate), and the first visit to each zone per session shows a toast.
 - **Levelling** (`Leveling`, `CreatureInstance.add_xp`): max Lv 50. XP to the next level is
   `round(4.7 * level^1.8)` (Lv5 needs 85, Lv20 needs 1,033). A win pays `3.5 * wild level` XP times the tier
   (Common 1 / Rare 1.5 / Epic 2.2 / Legendary 3), +/-10%, to every creature that was active at any point in the
@@ -278,9 +305,9 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 
 ## Adding content
 - New creature: duplicate any file in `resources/creatures/`, edit it in the Inspector. It joins the gacha pool of its
-  tier automatically. To make it appear in the wild, add a WildEntry for it to a zone in `resources/zones/`.
-- New wild zone: duplicate a `resources/zones/*.tres`, give it a new `id`, `display_name` and entries, then add its
-  area (x range, colours, patches) to `ZONES` in `tools/generate_world.py` and rerun the generator.
+  tier automatically. To make it appear in the wild, add it to an area in `tools/generate_camps.py`.
+- New wild area: add a line to `AREAS` in `tools/generate_camps.py` (place, radius, levels, species, grass colour),
+  run it, then run `tools/generate_world.py` (grass, sign, props, teleport point).
 - New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
 - Tune the economy in `Economy` (pull cost, rewards, bonuses), `GachaSystem` (rates, pity), item prices in
   `resources/items/*.tres`, and `SlotMachineLogic` (weights, payouts).
@@ -297,10 +324,12 @@ godot --headless res://tests/smoke_test.tscn
 It checks the creature/move data, slot RTP, gacha rates/pity/duplicates, 200 random battles, save/load,
 and drives every menu (slots, shrine, debug panel, a battle win and a whiteout). For world combat it checks
 the damage formula against the turn-based one, hit/crit rates, timers, time-to-kill bands, mob aggro/leash/
-safe zone/respawn/pooling, Tab targeting (also with a focused button), possession, rewards, party swap,
+safe zone/pooling, camp streaming and the camp rules, solo role bands, the one-creature open world and the
+3-creature mode, every ability press and its reason, Tab targeting (also with a focused button), possession, rewards,
 whiteout, orb throws, the HUD, facing, the target ring, HP bars, stable resource counts during a fight and
 the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 
-Movement, camera, pointer lock and the web build still need a manual play session (see ROADMAP.md).
+For a stricter pass, run it with an `override.cfg` that turns warnings into errors (see CLAUDE.md).
+Movement, camera, pointer lock and how the areas feel still need a manual play session (see ROADMAP.md).

@@ -6,6 +6,7 @@ extends ModalUI
 ## Open with P (when no other menu is open) or the shrine's "Manage Party" button. Esc closes.
 
 const SORT_MODES: Array[String] = ["Tier", "Level", "Name"]
+const ROW_HEIGHT: float = 42.0
 const COLOR_ROW: Color = Color(0.17, 0.13, 0.1, 0.95)
 const COLOR_ROW_HOVER: Color = Color(0.24, 0.18, 0.13, 0.95)
 const COLOR_WARN: Color = Color(1.0, 0.45, 0.35)
@@ -47,7 +48,7 @@ func _build_ui() -> void:
 
 	root.add_child(UIKit.make_label("PARTY & STORAGE", 28, UIKit.COLOR_GOLD, true))
 	root.add_child(UIKit.make_label(
-		"Click a creature, then another to swap them. Slot 1 leads in battle.", 14, Color(0.8, 0.8, 0.85), true
+		"Click a creature, then another to swap them. The active creature fights; the others step in when it faints.", 14, Color(0.8, 0.8, 0.85), true
 	))
 
 	var columns := HBoxContainer.new()
@@ -79,7 +80,7 @@ func _build_ui() -> void:
 	storage_head.add_child(_sort_button)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0.0, 290.0)
+	scroll.custom_minimum_size = Vector2(0.0, 260.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	storage_col.add_child(scroll)
 	_storage_box = VBoxContainer.new()
@@ -101,7 +102,7 @@ func _build_ui() -> void:
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bottom.add_child(_status_label)
-	_lead_button = UIKit.make_button("Make Lead", Vector2(150.0, 42.0))
+	_lead_button = UIKit.make_button("Set as active", Vector2(150.0, 42.0))
 	_lead_button.pressed.connect(_on_make_lead)
 	bottom.add_child(_lead_button)
 	var close_button := UIKit.make_button("Close", Vector2(110.0, 42.0))
@@ -147,7 +148,7 @@ func _queue_refresh() -> void:
 func _on_row_pressed(index: int) -> void:
 	if _selected == -1:
 		_selected = index
-		_set_status("Selected %s. Click another creature to swap, or Make Lead." % _name_at(index), false)
+		_set_status("Selected %s. Click another creature to swap, or Set as active." % _name_at(index), false)
 	elif _selected == index:
 		_selected = -1
 		_set_status("", false)
@@ -160,12 +161,19 @@ func _on_row_pressed(index: int) -> void:
 
 
 func _on_make_lead() -> void:
-	if _selected <= 0:
+	if _selected < 0:
+		return
+	var combat := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if combat != null and combat.is_fighting():
+		_set_status("Not during combat.", true)
 		return
 	var creature_name: String = _name_at(_selected)
-	GameManager.move_roster_to_front(_selected)
+	if _selected == 0:
+		GameManager.set_active(null)  # slot 1 leads again
+	else:
+		GameManager.move_roster_to_front(_selected)
 	_selected = -1
-	_after_change("%s now leads your party." % creature_name)
+	_after_change("%s is now your active creature." % creature_name)
 	_queue_refresh()
 
 
@@ -214,7 +222,7 @@ func _refresh() -> void:
 
 	if _selected >= roster.size():
 		_selected = -1
-	_lead_button.disabled = _selected <= 0
+	_lead_button.disabled = _selected < 0 or roster[_selected] == GameManager.get_active() or roster[_selected].is_fainted()
 	_show_detail(roster[_selected] if _selected >= 0 else null)
 
 
@@ -242,7 +250,7 @@ func _sorted_storage_indices() -> Array[int]:
 
 func _make_row(index: int, inst: CreatureInstance, slot_text: String) -> Button:
 	var row := Button.new()
-	row.custom_minimum_size = Vector2(0.0, 46.0)
+	row.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	row.focus_mode = Control.FOCUS_NONE
 	var selected: bool = index == _selected
 	var normal := UIKit.make_flat_style(COLOR_ROW, 6)
@@ -273,10 +281,13 @@ func _make_row(index: int, inst: CreatureInstance, slot_text: String) -> Button:
 	swatch.custom_minimum_size = Vector2(14.0, 28.0)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_add_to_line(line, swatch, 0.0)
+	_add_to_line(line, UIKit.make_label(CreatureDB.get_role(inst.data.role).letter, 15, UIKit.COLOR_GOLD), 14.0)
 	var name_label := UIKit.make_label(inst.get_display_name(), 17, CreatureData.tier_color(inst.data.tier))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.clip_text = true
 	_add_to_line(line, name_label, 0.0)
+	if inst == GameManager.get_active():
+		_add_to_line(line, UIKit.make_label("ACTIVE", 13, Color(0.5, 1.0, 0.55)), 0.0)
 	_add_to_line(line, UIKit.make_label("Lv%d" % inst.level, 15), 44.0)
 	_add_to_line(line, _make_xp_bar(inst, Vector2(50.0, 6.0)), 0.0)
 	_add_to_line(line, UIKit.make_label(CreatureData.element_name(inst.data.element), 14, Color(0.8, 0.8, 0.85)), 66.0)
@@ -308,7 +319,7 @@ func _add_to_line(line: HBoxContainer, control: Control, min_width: float) -> vo
 
 func _make_empty_slot(slot: int) -> PanelContainer:
 	var empty := PanelContainer.new()
-	empty.custom_minimum_size = Vector2(0.0, 46.0)
+	empty.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	empty.add_theme_stylebox_override("panel", UIKit.make_flat_style(Color(0.12, 0.1, 0.08, 0.6), 6))
 	var label := UIKit.make_label("%d.  - empty slot -" % (slot + 1), 15, Color(0.5, 0.5, 0.5))
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -321,9 +332,10 @@ func _show_detail(inst: CreatureInstance) -> void:
 	if inst == null:
 		_detail_box.add_child(UIKit.make_label("Select a creature to see its stats and moves.", 15, Color(0.7, 0.7, 0.75)))
 		return
-	var head := "%s   Lv%d   %s   %s" % [
+	var head := "%s   Lv%d   %s   %s   %s" % [
 		inst.get_display_name(), inst.level,
 		CreatureData.tier_name(inst.data.tier), CreatureData.element_name(inst.data.element),
+		CreatureDB.get_role(inst.data.role).display_name,
 	]
 	if inst.duplicates > 0:
 		head += "   +%d%% stats (x%d duplicates)" % [roundi(CreatureInstance.DUPLICATE_BONUS * 100.0 * inst.duplicates), inst.duplicates]
@@ -335,19 +347,20 @@ func _show_detail(inst: CreatureInstance) -> void:
 	xp_row.add_child(UIKit.make_label(xp_text, 14, Color(0.7, 0.8, 1.0)))
 	xp_row.add_child(_make_xp_bar(inst, Vector2(220.0, 8.0)))
 	_detail_box.add_child(xp_row)
-	_detail_box.add_child(UIKit.make_label("HP %d / %d     ATK %d     DEF %d     SPD %d" % [
+	xp_row.add_child(UIKit.make_label("     HP %d / %d     ATK %d     DEF %d     SPD %d" % [
 		inst.current_hp, inst.get_max_hp(), inst.get_attack(), inst.get_defense(), inst.get_speed()
 	], 15))
-	var moves: Array[String] = []
-	for id: String in inst.data.move_ids:
-		var move := CreatureDB.get_move(StringName(id))
+	var grid := GridContainer.new()
+	grid.name = "Abilities"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 1)
+	for i: int in inst.data.kit_ids.size():
+		var move := CreatureDB.get_move(StringName(inst.data.kit_ids[i]))
 		if move != null:
-			moves.append("%s [%s] Pow %d, Acc %d%%" % [
-				move.display_name, CreatureData.element_name(move.element), move.power, roundi(move.accuracy * 100.0)
-			])
-	_detail_box.add_child(UIKit.make_label(
-		"Moves:  " + ("   |   ".join(moves) if not moves.is_empty() else "none"), 14, Color(0.85, 0.85, 0.9)
-	))
+			var locked: bool = inst.get_locked_ability(i) != null
+			grid.add_child(UIKit.make_label(ability_text(move, inst, i, locked), 13, Color(0.55, 0.55, 0.55) if locked else Color(0.88, 0.88, 0.92)))
+	_detail_box.add_child(grid)
 	# Use item: owned heal/revive items, each disabled if it can't help this creature.
 	var items := GameManager.owned_items(ItemData.Kind.HEAL) + GameManager.owned_items(ItemData.Kind.REVIVE)
 	var item_row := HBoxContainer.new()
@@ -364,6 +377,20 @@ func _show_detail(inst: CreatureInstance) -> void:
 		btn.pressed.connect(use_item_on.bind(item.id, inst))
 		item_row.add_child(btn)
 	_detail_box.add_child(item_row)
+
+
+## "2. Ember: 11 Focus, instant, 6 s cooldown, 3.5 m", with the unlock level in front while locked.
+static func ability_text(move: MoveData, inst: CreatureInstance, index: int, locked: bool) -> String:
+	var cast: float = CombatMath.cast_time(move)
+	var cooldown: float = CombatMath.cooldown(move)
+	var parts: Array[String] = [
+		"%d Focus" % roundi(CombatMath.focus_cost(move)),
+		"instant" if cast <= 0.0 else "%s s cast" % String.num(cast, 1).trim_suffix(".0"),
+		"no cooldown" if cooldown <= 0.0 else "%s s cooldown" % String.num(cooldown, 1).trim_suffix(".0"),
+		"self" if move.target == MoveData.Target.SELF else "%s m" % String.num(CombatMath.ability_range(move, inst), 1).trim_suffix(".0"),
+	]
+	var text: String = "%d. %s: %s" % [index + 1, move.display_name, ", ".join(parts)]
+	return "Lv %d  " % CreatureData.KIT_UNLOCK_LEVELS[index] + text if locked else text
 
 
 ## Uses a heal/revive item on `inst` outside battle. Saves. False if it had no effect.

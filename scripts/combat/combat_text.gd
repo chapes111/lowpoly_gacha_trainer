@@ -12,6 +12,7 @@ const COLORS: Dictionary = {
 	WorldCombat.Kind.MISS: Color(0.8, 0.8, 0.85),
 	WorldCombat.Kind.INFO: Color(0.75, 0.9, 1.0),
 	WorldCombat.Kind.REWARD: Color(1.0, 0.85, 0.4),
+	WorldCombat.Kind.HEAL: Color(0.45, 1.0, 0.5),
 }
 
 var _labels: Array[Label3D] = []

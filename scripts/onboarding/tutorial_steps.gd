@@ -9,11 +9,12 @@ const DONE: int = SaveData.TUTORIAL_DONE
 ## Marker targets, resolved by Onboarding.
 const TARGET_NONE: StringName = &""
 const TARGET_SHRINE: StringName = &"shrine"
-const TARGET_GRASS: StringName = &"grass"
+const TARGET_AREA: StringName = &"area"
+const TARGET_MOB: StringName = &"mob"
 const TARGET_MERCHANT: StringName = &"merchant"
 
-## The wild zone the tutorial sends the player to.
-const GRASS_ZONE_ID: StringName = &"goldmeadow_grass"
+## The area the tutorial sends the player to.
+const AREA_ID: StringName = &"goldmeadow_grass"
 
 ## Tracker texts may use {pull_cost} and {tokens}.
 const STEPS: Array[Dictionary] = [
@@ -36,16 +37,16 @@ const STEPS: Array[Dictionary] = [
 		"target": TARGET_SHRINE,
 	},
 	{
-		"title": "Find tall grass",
-		"text": "Head east through the town gate to Goldmeadow Grass.",
-		"triggers": [&"grass_entered"],
-		"target": TARGET_GRASS,
+		"title": "Head for Goldmeadow",
+		"text": "Go east through the town gate, then north to the fields of Goldmeadow.",
+		"triggers": [&"area_entered"],
+		"target": TARGET_AREA,
 	},
 	{
 		"title": "Win or catch",
 		"text": "Tab targets a wild creature. Face it (hold right mouse to turn), use 1-6 for abilities and T to throw an orb. Win or catch one.",
 		"triggers": [&"battle_won", &"creature_caught"],
-		"target": TARGET_GRASS,
+		"target": TARGET_MOB,
 	},
 	{
 		"title": "Visit the merchant",

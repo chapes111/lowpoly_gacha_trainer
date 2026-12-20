@@ -28,3 +28,16 @@ static func face(pivot: Node3D, dir: Vector3, steering: bool, yaw: float, turn_s
 	elif dir.length_squared() > 0.001:
 		target_angle = atan2(-dir.x, -dir.z)
 	pivot.rotation.y = lerp_angle(pivot.rotation.y, target_angle, clampf(turn_speed * delta, 0.0, 1.0))
+
+
+## How far `at` should drift away from `other` when closer than `reach`: 1 at the same spot, 0 at `reach`, flat.
+## On the same point `index` picks a direction, so a stacked group fans out. Shared by mobs and companions.
+static func push_away(at: Vector3, other: Vector3, reach: float, index: int) -> Vector3:
+	var away := Vector3(at.x - other.x, 0.0, at.z - other.z)
+	var d: float = away.length()
+	if d >= reach:
+		return Vector3.ZERO
+	if d < 0.05:
+		away = Vector3.RIGHT.rotated(Vector3.UP, float(index) * 2.4)
+		d = 0.05
+	return away.normalized() * (1.0 - d / reach)

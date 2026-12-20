@@ -1,128 +1,236 @@
 class_name MobSpawner
 extends Node3D
-## Keeps a world-combat zone stocked with wild mobs: up to zone.spawn_max_alive at once (and never more than
-## CombatConfig.MAX_MOBS over all spawners), each slot respawning zone.spawn_respawn_delay seconds after its
-## mob died or was caught. Species and levels come from the zone's entries (CreatureDB.pick_from_zone);
-## spawn points are random inside the zone's TallGrassZone boxes. Mob nodes are pooled (created once, reused).
+## Fills the world's spawn camps (AreaData.camps) near the player. A camp wakes within WAKE_RADIUS and sleeps beyond
+## SLEEP_RADIUS unless one of its mobs is fighting; its respawn timers keep running while it sleeps. Mobs come from one
+## shared pool of CombatConfig.MAX_MOBS bodies (created once, reused), nearest camps first, one spawn per physics frame.
 ## Freezes itself and its mobs while any menu holds the input lock.
 
 signal mob_spawned(mob: WildMob)
 
 const MOB_SCENE: PackedScene = preload("res://scenes/world/wild_mob.tscn")
+## Seconds between looks at which camps are near.
+const SCAN: float = 0.25
 
-@export var zone_id: StringName = &""
 
-var zone: WildZoneData = null
+## A camp at runtime. `mobs[i]` is the living or dying mob in place i (null = empty), `ready_at[i]` the spawner clock
+## from which an empty place may be filled.
+class Camp extends RefCounted:
+	var data: SpawnCamp
+	var area: AreaData
+	var awake: bool = false
+	var mobs: Array[WildMob] = []
+	var ready_at: PackedFloat32Array = PackedFloat32Array()
+	var distance: float = INF
+
+
+var camps: Array[Camp] = []
+## The pool.
 var mobs: Array[WildMob] = []
-## Seconds until each slot may spawn again (0 = ready).
-var _respawn: PackedFloat32Array = PackedFloat32Array()
-var _patches: Array[AABB] = []
-var _rng := RandomNumberGenerator.new()
+## Seconds this spawner has been running (menus stop it).
+var clock: float = 0.0
+var _scan_left: float = 0.0
+## Camps with an empty place to fill, nearest first.
+var _due: Array[Camp] = []
+var _shape := SphereShape3D.new()
+var _player: Node3D = null
 
 
 func _ready() -> void:
 	add_to_group(&"mob_spawner")
-	zone = CreatureDB.get_zone(zone_id)
-	if zone == null or not zone.world_combat:
-		set_physics_process(false)
-		return
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
-	_rng.randomize()
-	var count: int = maxi(0, zone.spawn_max_alive)
-	_respawn.resize(count)
-	for i: int in count:
+	_shape.radius = 0.6
+	for area: AreaData in CreatureDB.get_areas():
+		for data: SpawnCamp in area.camps:
+			var camp := Camp.new()
+			camp.data = data
+			camp.area = area
+			camp.mobs.resize(data.count)
+			camp.ready_at.resize(data.count)
+			camps.append(camp)
+	for i: int in CombatConfig.MAX_MOBS:
 		var mob := MOB_SCENE.instantiate() as WildMob
 		mob.name = "Mob%d" % i
 		add_child(mob)
-		mob.died.connect(_on_mob_gone.bind(i))
+		mob.died.connect(_free_place)
 		mobs.append(mob)
-		_respawn[i] = 0.3 * float(i)  # staggered first spawns
-	_find_patches.call_deferred()
-
-
-func _find_patches() -> void:
-	_patches.clear()
-	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
-		var patch := node as TallGrassZone
-		if patch == null or patch.zone_data == null or patch.zone_data.id != zone_id:
-			continue
-		var size: Vector3 = patch.zone_size
-		var centre: Vector3 = patch.global_position
-		_patches.append(AABB(Vector3(centre.x - size.x * 0.5, centre.y, centre.z - size.z * 0.5), Vector3(size.x, size.y, size.z)))
 
 
 func alive_count() -> int:
 	var n: int = 0
 	for mob: WildMob in mobs:
-		if mob.is_alive():
-			n += 1
+		n += 1 if mob.is_alive() else 0
 	return n
 
 
 func _physics_process(delta: float) -> void:
-	if _patches.is_empty():
+	clock += delta
+	_scan_left -= delta
+	if _scan_left <= 0.0:
+		_scan_left = SCAN
+		if _player == null:
+			_player = get_tree().get_first_node_in_group(&"player") as Node3D
+		if _player != null:
+			scan(_player.global_position)
+	while not _due.is_empty():
+		var camp: Camp = _due[0]
+		var place: int = _open_place(camp)
+		if place < 0:
+			_due.remove_at(0)
+			continue
+		if not _fill(camp, place):
+			_due.clear()  # the pool is empty: look again at the next scan
 		return
-	for i: int in mobs.size():
-		var mob: WildMob = mobs[i]
-		if mob.state != WildMob.State.POOLED:
-			continue
-		if _respawn[i] > 0.0:
-			_respawn[i] = maxf(0.0, _respawn[i] - delta)
-			if _respawn[i] > 0.0:
-				continue
-		if live_total(get_tree()) >= CombatConfig.MAX_MOBS:
-			_respawn[i] = 1.0  # global cap reached: try again in a second
-			continue
-		spawn_slot(i)
 
 
-## Live mobs over every spawner in the tree (the CombatConfig.MAX_MOBS cap).
-static func live_total(tree: SceneTree) -> int:
-	var n: int = 0
-	for node: Node in tree.get_nodes_in_group(&"mob_spawner"):
-		n += (node as MobSpawner).alive_count()
-	return n
+## Wakes the camps around `pos`, puts far ones to sleep and lists the places to fill.
+func scan(pos: Vector3) -> void:
+	_due.clear()
+	for camp: Camp in camps:
+		camp.distance = Vector2(camp.data.position.x - pos.x, camp.data.position.z - pos.z).length()
+		if camp.awake and camp.distance > CombatConfig.CAMP_SLEEP_RADIUS and not _is_fighting(camp):
+			_sleep(camp)
+		elif camp.distance <= CombatConfig.CAMP_WAKE_RADIUS:
+			camp.awake = true
+		if camp.awake and _open_place(camp) >= 0:
+			_due.append(camp)
+	_due.sort_custom(func(a: Camp, b: Camp) -> bool: return a.distance < b.distance)
 
 
-## Spawns slot `i` now (returns the mob, or null when the slot is busy or the zone has no patches).
-func spawn_slot(i: int, pos: Variant = null) -> WildMob:
-	var mob: WildMob = mobs[i]
-	if mob.state != WildMob.State.POOLED or _patches.is_empty():
-		return null
-	var inst: CreatureInstance = CreatureDB.roll_zone_encounter(zone)
-	if inst == null:
-		return null
-	var box: AABB = _patches[_rng.randi() % _patches.size()]
-	var at: Vector3 = pos if pos is Vector3 else Vector3(
-		_rng.randf_range(box.position.x + 1.0, box.end.x - 1.0), box.position.y + 0.5,
-		_rng.randf_range(box.position.z + 1.0, box.end.z - 1.0))
-	if pos == null and WorldTerrain.has_terrain():
-		at.y = WorldTerrain.height_at(at.x, at.z) + 0.5
-	mob.spawn(inst, at, box, CombatConfig.AI_TICK * float(i) / float(maxi(mobs.size(), 1)))
+func _is_fighting(camp: Camp) -> bool:
+	for mob: WildMob in camp.mobs:
+		if mob != null and (mob.is_engaged() or mob.state == WildMob.State.EVADE):
+			return true
+	return false
+
+
+func _sleep(camp: Camp) -> void:
+	camp.awake = false
+	for i: int in camp.mobs.size():
+		var mob: WildMob = camp.mobs[i]
+		if mob != null:
+			camp.mobs[i] = null
+			mob.partner = null
+			mob.remove()
+
+
+func _open_place(camp: Camp) -> int:
+	for i: int in camp.mobs.size():
+		if camp.mobs[i] == null and camp.ready_at[i] <= clock:
+			return i
+	return -1
+
+
+## Puts a mob in place `i` of `camp`. False when the pool has none left.
+func _fill(camp: Camp, i: int) -> bool:
+	var other: WildMob = camp.mobs[1 - i] if camp.mobs.size() == 2 else null
+	if other != null and not other.is_alive():
+		other = null
+	var data: SpawnCamp = camp.data
+	var kind: CreatureData = other.get_instance().data if other != null else data.pick_species()
+	var mob := _free_mob(kind)
+	if mob == null or kind == null:
+		return false
+	var at: Vector3 = spawn_point(data.position, data.wander_radius * 0.6)
+	mob.spawn(CreatureInstance.create(kind, randi_range(data.min_level, data.max_level)), at,
+		CombatConfig.AI_TICK * randf(), data.position, data.wander_radius)
+	camp.mobs[i] = mob
+	mob.partner = other
+	if other != null:
+		other.partner = mob
 	mob_spawned.emit(mob)
-	return mob
+	return true
 
 
-## A mob that died (via its corpse timer) or was caught frees its slot: respawn after the delay.
+## A pooled body, one that already wears this species' model if possible (swapping models is the costly part).
+func _free_mob(kind: CreatureData) -> WildMob:
+	var any: WildMob = null
+	for mob: WildMob in mobs:
+		if mob.state == WildMob.State.POOLED:
+			if mob.wears(kind):
+				return mob
+			if any == null:
+				any = mob
+	return any
+
+
+## A point on the ground within `spread` of `center`, clear of trees and rocks.
+func spawn_point(center: Vector3, spread: float) -> Vector3:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape
+	query.collision_mask = 1
+	var at: Vector3 = center
+	for attempt: int in 12:
+		var off := Vector2.from_angle(randf() * TAU) * spread * sqrt(randf())
+		at = center + Vector3(off.x, 0.0, off.y)
+		if WorldTerrain.has_terrain():
+			at.y = WorldTerrain.height_at(at.x, at.z)
+		query.transform.origin = at + Vector3.UP * 1.2
+		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			break
+	return at + Vector3.UP * 0.3
+
+
+## Empties the place of a mob that died or was caught: it fills again after the camp's respawn delay.
+func _free_place(mob: WildMob) -> void:
+	if mob.partner != null:
+		mob.partner.partner = null
+		mob.partner = null
+	for camp: Camp in camps:
+		var i: int = camp.mobs.find(mob)
+		if i >= 0:
+			camp.mobs[i] = null
+			camp.ready_at[i] = clock + camp.data.respawn_delay
+			return
+
+
+## Takes a mob out of the world (caught).
 func release(mob: WildMob) -> void:
-	var i: int = mobs.find(mob)
-	if i < 0:
-		return
+	_free_place(mob)
 	if mob.state != WildMob.State.POOLED:
 		mob.remove()
-	_on_mob_gone(mob, i)
 
 
-func _on_mob_gone(_mob: WildMob, i: int) -> void:
-	_respawn[i] = zone.spawn_respawn_delay
-
-
-## Nearest free slot's mob spawned at `pos` (debug "force encounter"). Null when every slot is busy.
-func spawn_at(pos: Vector3) -> WildMob:
-	for i: int in mobs.size():
-		if mobs[i].state == WildMob.State.POOLED:
-			return spawn_slot(i, pos)
+## The camp a living mob belongs to, or null (a debug spawn).
+func camp_of(mob: WildMob) -> SpawnCamp:
+	for camp: Camp in camps:
+		if camp.mobs.has(mob):
+			return camp.data
 	return null
+
+
+func nearest_camp(pos: Vector3, area_id: StringName = &"") -> SpawnCamp:
+	var best: SpawnCamp = null
+	var best_d: float = INF
+	for camp: Camp in camps:
+		var d: float = camp.data.position.distance_squared_to(pos)
+		if d < best_d and (area_id == &"" or camp.area.id == area_id):
+			best_d = d
+			best = camp.data
+	return best
+
+
+## The nearest camp with a mob you could fight, or null.
+func nearest_live_camp(pos: Vector3) -> SpawnCamp:
+	var best: SpawnCamp = null
+	var best_d: float = INF
+	for camp: Camp in camps:
+		if camp.awake and camp.mobs.any(func(m: WildMob) -> bool: return m != null and m.is_hostile_target()):
+			var d: float = camp.data.position.distance_squared_to(pos)
+			if d < best_d:
+				best_d = d
+				best = camp.data
+	return best
+
+
+## Debug: an extra mob of the nearest camp's kind at `pos`, belonging to no camp. Null when the pool is empty.
+func spawn_at(pos: Vector3) -> WildMob:
+	var data := nearest_camp(pos)
+	var kind: CreatureData = data.pick_species() if data != null else null
+	var mob := _free_mob(kind) if kind != null else null
+	if mob != null:
+		mob.spawn(CreatureInstance.create(kind, randi_range(data.min_level, data.max_level)), pos, 0.0, pos, 2.0)
+		mob_spawned.emit(mob)
+	return mob
 
 
 func _on_input_lock_changed(is_locked: bool) -> void:

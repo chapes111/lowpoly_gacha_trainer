@@ -17,8 +17,10 @@ return s.ms+(s.t?performance.now()-s.t:0)})()"""
 const FAR: float = 70.0
 ## Frames each item stays on screen: one to draw, one for the driver to finish.
 const FRAMES: int = 2
+## Areas whose species are warmed up.
+const NEAR_AREAS: int = 4
 ## Every character the world-combat labels can show.
-const GLYPHS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -+!%()'./"
+const GLYPHS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -+!%()'./:"
 
 ## The benchmark turns this off to measure without it.
 static var enabled: bool = true
@@ -89,14 +91,14 @@ static func _items(tree: SceneTree) -> Array:
 			hud.show_for_warm_up(true)
 			return hud.show_for_warm_up.bind(false)])
 	var seen: Dictionary = {}
-	var lead: Array[CreatureInstance] = GameManager.get_party()
-	if not lead.is_empty():
-		seen[lead[0].data] = true
-	for node: Node in tree.get_nodes_in_group(&"mob_spawner"):
-		var zone: WildZoneData = (node as MobSpawner).zone
-		if zone != null and zone.world_combat:
-			for entry: WildEntry in zone.entries:
-				seen[entry.species] = true
+	for inst: CreatureInstance in GameManager.get_party():  # anyone of them may have to step in
+		seen[inst.data] = true
+	# The species of the areas nearest the village, where a session starts.
+	var areas := CreatureDB.get_areas()
+	areas.sort_custom(func(a: AreaData, b: AreaData) -> bool: return a.center.length() - a.radius < b.center.length() - b.radius)
+	for area: AreaData in areas.slice(0, NEAR_AREAS):
+		for data: CreatureData in area.get_species():
+			seen[data] = true
 	for data: CreatureData in seen:
 		out.append(["creature " + String(data.id), _creature.bind(data)])
 	return out

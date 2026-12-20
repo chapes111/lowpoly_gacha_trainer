@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RoleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/role_data.gd" id="1_role"]
+
+[resource]
+script = ExtResource("1_role")
+role = 0
+display_name = "Damage"
+letter = "D"
+hp_mult = 1
+defense_mult = 1
+damage_mult = 1
+auto_damage_mult = 1
+heal_mult = 1
+threat_mult = 1
+default_range = 3.5

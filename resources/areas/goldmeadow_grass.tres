@@ -1,0 +1,209 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/leafkit.tres" id="c_leafkit"]
+
+[sub_resource type="Resource" id="goldmeadow_grass_01"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_01"
+position = Vector3(63.3, -0.08, -64.2)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_02"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_02"
+position = Vector3(106.4, -0.682, -48.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_03"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_03"
+position = Vector3(50.8, -0.62, -108.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_04"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_04"
+position = Vector3(83.9, -2.843, -96.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_05"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_05"
+position = Vector3(137.9, 0.95, -38.2)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_06"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_06"
+position = Vector3(120.1, -2.555, -78.2)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 3
+max_level = 4
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_07"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_07"
+position = Vector3(82.7, -5.012, -131.1)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_08"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_08"
+position = Vector3(112.4, -5.439, -113.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_09"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_09"
+position = Vector3(161, -1.411, -62.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_10"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_10"
+position = Vector3(150.4, -10.678, -106.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_11"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_11"
+position = Vector3(77.5, -5.84, -157.8)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 2
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_12"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_12"
+position = Vector3(180.4, -6.976, -81.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_13"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_13"
+position = Vector3(132.1, -10.858, -143.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_14"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_14"
+position = Vector3(110, -12.464, -162.1)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_15"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_15"
+position = Vector3(180.4, -12.859, -113.8)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="goldmeadow_grass_16"]
+script = ExtResource("2")
+id = &"goldmeadow_grass_16"
+position = Vector3(166.4, -12.247, -144.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit")])
+weights = PackedFloat32Array(100)
+min_level = 4
+max_level = 5
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"goldmeadow_grass"
+display_name = "Goldmeadow"
+center = Vector2(115, -100)
+radius = 75
+min_level = 3
+max_level = 5
+theme = "Grass"
+camps = Array[ExtResource("2")]([SubResource("goldmeadow_grass_01"), SubResource("goldmeadow_grass_02"), SubResource("goldmeadow_grass_03"), SubResource("goldmeadow_grass_04"), SubResource("goldmeadow_grass_05"), SubResource("goldmeadow_grass_06"), SubResource("goldmeadow_grass_07"), SubResource("goldmeadow_grass_08"), SubResource("goldmeadow_grass_09"), SubResource("goldmeadow_grass_10"), SubResource("goldmeadow_grass_11"), SubResource("goldmeadow_grass_12"), SubResource("goldmeadow_grass_13"), SubResource("goldmeadow_grass_14"), SubResource("goldmeadow_grass_15"), SubResource("goldmeadow_grass_16")])

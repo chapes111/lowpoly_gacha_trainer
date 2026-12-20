@@ -1,0 +1,306 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/leafkit.tres" id="c_leafkit"]
+[ext_resource type="Resource" path="res://resources/creatures/thornstag.tres" id="c_thornstag"]
+
+[sub_resource type="Resource" id="whisperwood_01"]
+script = ExtResource("2")
+id = &"whisperwood_01"
+position = Vector3(201.5, -9.586, -138.7)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_02"]
+script = ExtResource("2")
+id = &"whisperwood_02"
+position = Vector3(232, -3.871, -94.1)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_03"]
+script = ExtResource("2")
+id = &"whisperwood_03"
+position = Vector3(194.1, -8.139, -166.2)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_04"]
+script = ExtResource("2")
+id = &"whisperwood_04"
+position = Vector3(230.8, -5.318, -139.9)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_05"]
+script = ExtResource("2")
+id = &"whisperwood_05"
+position = Vector3(244.6, -5.853, -118.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_06"]
+script = ExtResource("2")
+id = &"whisperwood_06"
+position = Vector3(264, -9.167, -93.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_07"]
+script = ExtResource("2")
+id = &"whisperwood_07"
+position = Vector3(222.9, -5.351, -165.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_08"]
+script = ExtResource("2")
+id = &"whisperwood_08"
+position = Vector3(204.9, -6.993, -202)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_09"]
+script = ExtResource("2")
+id = &"whisperwood_09"
+position = Vector3(265.8, -3.256, -141.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_10"]
+script = ExtResource("2")
+id = &"whisperwood_10"
+position = Vector3(291.8, -13.889, -90.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_11"]
+script = ExtResource("2")
+id = &"whisperwood_11"
+position = Vector3(245.6, -0.429, -178.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_12"]
+script = ExtResource("2")
+id = &"whisperwood_12"
+position = Vector3(302.7, -7.546, -129.8)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_13"]
+script = ExtResource("2")
+id = &"whisperwood_13"
+position = Vector3(282.1, 2.879, -173.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_14"]
+script = ExtResource("2")
+id = &"whisperwood_14"
+position = Vector3(239.2, 2.206, -242.3)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_15"]
+script = ExtResource("2")
+id = &"whisperwood_15"
+position = Vector3(273, 5.53, -207.7)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_16"]
+script = ExtResource("2")
+id = &"whisperwood_16"
+position = Vector3(312.4, 2.655, -164.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_17"]
+script = ExtResource("2")
+id = &"whisperwood_17"
+position = Vector3(346.8, -7.179, -117.9)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_18"]
+script = ExtResource("2")
+id = &"whisperwood_18"
+position = Vector3(285.1, 5.319, -231)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_19"]
+script = ExtResource("2")
+id = &"whisperwood_19"
+position = Vector3(266.1, 6.631, -253.4)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_20"]
+script = ExtResource("2")
+id = &"whisperwood_20"
+position = Vector3(345.1, 1.333, -145.1)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_21"]
+script = ExtResource("2")
+id = &"whisperwood_21"
+position = Vector3(311.7, 6.212, -210.5)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_22"]
+script = ExtResource("2")
+id = &"whisperwood_22"
+position = Vector3(343.1, 8.051, -181.9)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_23"]
+script = ExtResource("2")
+id = &"whisperwood_23"
+position = Vector3(306.5, 9.506, -246.9)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="whisperwood_24"]
+script = ExtResource("2")
+id = &"whisperwood_24"
+position = Vector3(337.7, 5.314, -224.1)
+species = Array[ExtResource("3")]([ExtResource("c_leafkit"), ExtResource("c_thornstag")])
+weights = PackedFloat32Array(65, 35)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"whisperwood"
+display_name = "Whisperwood"
+center = Vector2(275, -165)
+radius = 95
+min_level = 8
+max_level = 10
+theme = "Grass"
+camps = Array[ExtResource("2")]([SubResource("whisperwood_01"), SubResource("whisperwood_02"), SubResource("whisperwood_03"), SubResource("whisperwood_04"), SubResource("whisperwood_05"), SubResource("whisperwood_06"), SubResource("whisperwood_07"), SubResource("whisperwood_08"), SubResource("whisperwood_09"), SubResource("whisperwood_10"), SubResource("whisperwood_11"), SubResource("whisperwood_12"), SubResource("whisperwood_13"), SubResource("whisperwood_14"), SubResource("whisperwood_15"), SubResource("whisperwood_16"), SubResource("whisperwood_17"), SubResource("whisperwood_18"), SubResource("whisperwood_19"), SubResource("whisperwood_20"), SubResource("whisperwood_21"), SubResource("whisperwood_22"), SubResource("whisperwood_23"), SubResource("whisperwood_24")])
