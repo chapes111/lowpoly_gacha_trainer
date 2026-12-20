@@ -333,9 +333,15 @@ func _emit_battle_events() -> void:
 		_level_ups_reported += 1
 	match _state.phase:
 		BattleState.Phase.WON:
-			GameManager.emit_event(&"battle_won")
+			GameManager.emit_event(&"battle_won", _wild_event())
 		BattleState.Phase.CAUGHT:
-			GameManager.emit_event(&"creature_caught")
+			GameManager.emit_event(&"creature_caught", _wild_event())
+
+
+## The same keys as a world fight; a turn-based battle is in no area, so it counts for no quest.
+func _wild_event() -> Dictionary:
+	var wild: CreatureInstance = _state.wild
+	return {"world": false, "species_id": wild.data.id, "species": wild.data.id, "level": wild.level, "area_id": &"", "camp_id": &""}
 
 
 func _finish() -> void:

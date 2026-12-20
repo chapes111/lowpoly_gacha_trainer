@@ -29,3 +29,9 @@ const TUTORIAL_DONE: int = 100
 @export var tutorial_reward_paid: bool = false
 ## The step-2 token top-up (replay safety net) is granted once per save.
 @export var tutorial_grant_paid: bool = false
+## Quests taken and not yet turned in: quest id (String) -> {"progress": Array[int] per objective, "tracked": bool}.
+@export var quests: Dictionary = {}
+## Quest ids turned in (each pays once).
+@export var completed_quests: Array[String] = []
+## The quest the gold beam points at ("" = none).
+@export var focused_quest: String = ""

@@ -1,4 +1,4 @@
-[gd_scene load_steps=589 format=3]
+[gd_scene load_steps=590 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -21,8 +21,9 @@
 [ext_resource type="Texture2D" path="res://assets/terrain/hills/textures/plaza.png" id="ext_19"]
 [ext_resource type="Script" path="res://scripts/combat/mob_spawner.gd" id="ext_20"]
 [ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_21"]
-[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_22"]
-[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_23"]
+[ext_resource type="Script" path="res://scripts/quests/quest_manager.gd" id="ext_22"]
+[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_23"]
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_24"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.21, 0.46, 0.8, 1)
@@ -10418,8 +10419,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 
 [node name="ControlsPanel" parent="." instance=ExtResource("ext_17")]
 
-[node name="WorldCombat" type="Node" parent="."]
+[node name="QuestManager" type="Node" parent="."]
 script = ExtResource("ext_22")
 
-[node name="CombatHUD" type="CanvasLayer" parent="."]
+[node name="WorldCombat" type="Node" parent="."]
 script = ExtResource("ext_23")
+
+[node name="CombatHUD" type="CanvasLayer" parent="."]
+script = ExtResource("ext_24")

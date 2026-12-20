@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -4062,6 +4062,157 @@ func _test_world_combat() -> void:
 
 
 # --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+# --- Quests ------------------------------------------------------------------------
+
+func _objective(type: ObjectiveData.Type, fields: Dictionary) -> ObjectiveData:
+	var obj := ObjectiveData.new()
+	obj.type = type
+	for key: String in fields:
+		obj.set(key, fields[key])
+	return obj
+
+
+## A quest for the rule checks (ids under "test." so they never clash with content).
+func _make_quest(id: String, giver: StringName, objectives: Array[ObjectiveData], level_min: int = 1, pre: Array[StringName] = []) -> QuestData:
+	var q := QuestData.new()
+	q.id = StringName("test." + id)
+	q.title = id.capitalize()
+	q.giver_npc_id = giver
+	q.turn_in_npc_id = giver
+	q.level_min = level_min
+	q.recommended_level = level_min
+	q.prerequisites = pre
+	q.objectives = objectives
+	return q
+
+
+func _kill_event(species: StringName, area: StringName) -> Dictionary:
+	return {"world": true, "species_id": species, "level": 4, "area_id": area, "camp_id": &"x"}
+
+
+func _test_quests() -> void:
+	_fresh_game(100)
+	var save := GameManager.save_data
+	var kill := _make_quest("kill", &"test.tobin", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 3}),
+		_objective(ObjectiveData.Type.VISIT, {"area_id": &"pebble_rise"})] as Array[ObjectiveData])
+	var later := _make_quest("later", &"test.tobin", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.ada"})] as Array[ObjectiveData], 8, [kill.id] as Array[StringName])
+	later.turn_in_npc_id = &"test.ada"
+	# Pure rules.
+	_check(QuestRules.state_of(kill, save, 5) == QuestRules.State.AVAILABLE and QuestRules.state_of(later, save, 9) == QuestRules.State.LOCKED,
+		"a quest without prerequisites is on offer; its follow-up is locked")
+	var p: Array[int] = [0, 0]
+	p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"leafkit", &"whisperwood"))
+	var wrong_area: bool = p == [0, 0]
+	p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"pebblepup", &"goldmeadow_grass"))
+	var wrong_kind: bool = p == [0, 0]
+	for i: int in 5:
+		p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(wrong_area and wrong_kind and p == [3, 0], "kills count for the right species in the right area, and stop at the target")
+	p = QuestRules.apply_event(kill, p, &"area_entered", {"area_id": &"pebble_rise"})
+	_check(p == [3, 1] and QuestRules.is_complete(kill, p), "entering the area meets a VISIT objective")
+	var catch := _make_quest("catch", &"test.wren", [_objective(ObjectiveData.Type.CATCH, {"species": &"pebblepup", "count": 1})] as Array[ObjectiveData])
+	_check(QuestRules.apply_event(catch, [0] as Array[int], &"creature_caught", _kill_event(&"pebblepup", &"pebble_rise")) == [1]
+		and QuestRules.apply_event(catch, [0] as Array[int], &"battle_won", _kill_event(&"pebblepup", &"pebble_rise")) == [0], "a catch counts for CATCH, a kill does not")
+
+	# Through the QuestManager in the world.
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	for q: QuestData in [kill, later, catch]:
+		qm.register(q)
+	GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(not save.quests.has("test.kill") and qm.progress(kill.id) == [0, 0], "kills before accepting don't count")
+	_check(qm.marker_for(&"test.tobin") == QuestRules.Marker.AVAILABLE and qm.accept(kill.id) and not qm.accept(kill.id)
+		and qm.state(kill.id) == QuestRules.State.ACTIVE and qm.is_tracked(kill.id) and qm.focused() == kill, "accepting takes, tracks and focuses the quest, once")
+	for i: int in 4:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(qm.progress(kill.id) == [3, 0] and qm.marker_for(&"test.tobin") == QuestRules.Marker.ACTIVE, "progress counts while active; the giver shows a grey ?")
+	# Save and reload mid-quest.
+	GameManager.save_game()
+	GameManager.load_game()
+	_check(GameManager.save_data.quests.has("test.kill") and qm.progress(kill.id) == [3, 0] and qm.focused() == kill, "progress survives a save and reload")
+	save = GameManager.save_data
+	GameManager.emit_event(&"area_entered", {"area_id": &"pebble_rise"})
+	_check(qm.state(kill.id) == QuestRules.State.COMPLETE and qm.marker_for(&"test.tobin") == QuestRules.Marker.READY, "all objectives done: ready to turn in, yellow ?")
+	_check(qm.abandon(kill.id) and qm.state(kill.id) == QuestRules.State.AVAILABLE and qm.focused() == null and qm.accept(kill.id)
+		and qm.progress(kill.id) == [0, 0], "abandoning clears progress; the quest can be taken again")
+	# Prerequisites and level gating (turned in by hand here; turn-in comes with rewards).
+	save.quests.erase("test.kill")
+	save.completed_quests.append("test.kill")
+	_check(qm.state(kill.id) == QuestRules.State.DONE and qm.state(later.id) == QuestRules.State.TOO_LOW and qm.marker_for(&"test.tobin") == QuestRules.Marker.TOO_LOW
+		and not qm.accept(later.id), "the follow-up unlocks after turn-in but needs Lv 8: grey !")
+	GameManager.get_party()[0].level = 8
+	GameManager.roster_changed.emit()
+	_check(qm.state(later.id) == QuestRules.State.AVAILABLE and qm.accept(later.id), "at Lv 8 it is on offer")
+	GameManager.emit_event(&"npc_talked", {"npc_id": &"test.ada"})
+	_check(qm.state(later.id) == QuestRules.State.COMPLETE and qm.marker_for(&"test.ada") == QuestRules.Marker.READY
+		and qm.quests_at(&"test.ada") == [later], "talking to the NPC meets a TALK objective; it turns in there")
+	# Tracking cap.
+	var many: Array[QuestData] = []
+	for i: int in 6:
+		var q := _make_quest("track%d" % i, &"test.nell", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+		qm.register(q)
+		qm.accept(q.id)
+		many.append(q)
+	_check(qm.tracked_quests().size() == QuestManager.MAX_TRACKED and not qm.set_tracked(many[5].id, true) and qm.set_tracked(many[0].id, false)
+		and qm.set_tracked(many[5].id, true), "at most 5 quests are tracked")
+	# Enriched events from a real world kill and catch.
+	WorldCombat.enabled = false
+	main.queue_free()
+	await _frames(2)
+	await _check_quest_events()
+
+
+## A real kill and catch in Goldmeadow send species, level, area and camp.
+func _check_quest_events() -> void:
+	WorldCombat.enabled = true
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var player := main.get_node("Player") as PlayerController
+	var area := CreatureDB.get_area(&"goldmeadow_grass")
+	player.teleport(Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
+	await _seconds(1.0)
+	spawner.set_physics_process(false)
+	WildMob.aggro_enabled = false
+	var events: Array[Dictionary] = []
+	var record := func(id: StringName, data: Dictionary) -> void:
+		if id == &"battle_won" or id == &"creature_caught":
+			events.append(data)
+	GameManager.game_event.connect(record)
+	var mobs: Array[WildMob] = spawner.mobs.filter(func(m: WildMob) -> bool: return m.is_alive())
+	var a: WildMob = mobs[0]
+	var camp: SpawnCamp = spawner.camp_of(a)
+	var kind_a: StringName = a.get_instance().data.id
+	var area_a: StringName = CreatureDB.area_at(a.global_position).id
+	a.unit.hp = 0.0
+	a.state = WildMob.State.DEAD
+	wc._on_mob_killed(a)
+	var b: WildMob = mobs[1]
+	var camp_b: SpawnCamp = spawner.camp_of(b)
+	var kind_b: StringName = b.get_instance().data.id
+	wc.set_target(b)
+	b.unit.hp = 1.0
+	GameManager.add_item(&"ultra_orb", 5)
+	seed(1)
+	for i: int in 20:
+		if wc.target != b:
+			break
+		wc.avatar.global_position = b.global_position + Vector3(0.0, 0.0, 2.0)
+		wc.avatar.face_towards(b.global_position)
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+	GameManager.game_event.disconnect(record)
+	_check(events.size() == 2 and events[0]["species_id"] == kind_a and events[0]["area_id"] == area_a and events[0]["camp_id"] == camp.id
+		and int(events[0]["level"]) >= camp.min_level and events[1]["species_id"] == kind_b and events[1]["camp_id"] == camp_b.id and events[1]["species"] == kind_b,
+		"kills and catches send species, level, area and camp %s" % str(events))
+	WildMob.aggro_enabled = true
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+
 
 ## The open world: one creature fights, the others wait in the party.
 func _test_open_world_party() -> void:

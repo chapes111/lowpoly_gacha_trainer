@@ -669,13 +669,15 @@ func _finish_orb() -> void:
 		return
 	var lines: Array[String] = []
 	var result := BattleRewards.capture(wild, _participants(), lines)
+	var caught := _mob_event(mob)  # before the release: its camp is known only while it lives
+	caught["species"] = wild.data.id  # older listeners
 	engaged.erase(mob)
 	if target == mob:
 		set_target(null)
 	_release_mob(mob)
 	floating_text.emit(at, "Gotcha! %s" % wild.data.display_name, Kind.REWARD, false)
 	_show_xp(result.xp)
-	GameManager.emit_event(&"creature_caught", {"world": true, "species": wild.data.id})
+	GameManager.emit_event(&"creature_caught", caught)
 	_report_level_ups(result)
 	orb_result.emit(mob, true)
 	GameManager.save_game()
@@ -776,9 +778,18 @@ func _on_mob_killed(mob: WildMob) -> void:
 	var at: Vector3 = mob.global_position + Vector3.UP * 2.0
 	floating_text.emit(at, "+%d tokens" % result.tokens, Kind.REWARD, false)
 	_show_xp(result.xp)
-	GameManager.emit_event(&"battle_won", {"world": true})
+	GameManager.emit_event(&"battle_won", _mob_event(mob))
 	_report_level_ups(result)
 	GameManager.save_game()
+
+
+## What quests need to know about a mob that was beaten or caught.
+func _mob_event(mob: WildMob) -> Dictionary:
+	var spawner := mob.get_parent() as MobSpawner
+	var camp: SpawnCamp = spawner.camp_of(mob) if spawner != null else null
+	var area := CreatureDB.area_at(mob.global_position)
+	return {"world": true, "species_id": mob.get_instance().data.id, "level": mob.get_instance().level,
+		"area_id": area.id if area != null else &"", "camp_id": camp.id if camp != null else &""}
 
 
 func _show_xp(xp: int) -> void:

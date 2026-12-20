@@ -118,6 +118,17 @@ func add_item(id: StringName, count: int = 1) -> void:
 		return
 	save_data.inventory[String(id)] = get_item_count(id) + count
 	inventory_changed.emit()
+	emit_event(&"item_gained", {"item_id": id, "count": count})
+
+
+## Takes up to `count` away (quest items on turn-in or abandon).
+func remove_item(id: StringName, count: int) -> void:
+	var left: int = get_item_count(id) - maxi(0, count)
+	if left <= 0:
+		save_data.inventory.erase(String(id))
+	else:
+		save_data.inventory[String(id)] = left
+	inventory_changed.emit()
 
 
 ## Removes one. False (and nothing changes) if none are owned.
