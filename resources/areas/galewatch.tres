@@ -1,0 +1,354 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/sparkmouse.tres" id="c_sparkmouse"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="c_voltlynx"]
+
+[sub_resource type="Resource" id="galewatch_01"]
+script = ExtResource("2")
+id = &"galewatch_01"
+position = Vector3(-171.4, 0.623, -206.3)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_02"]
+script = ExtResource("2")
+id = &"galewatch_02"
+position = Vector3(-148.4, -4.025, -227.9)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_03"]
+script = ExtResource("2")
+id = &"galewatch_03"
+position = Vector3(-196.5, 4.823, -184)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_04"]
+script = ExtResource("2")
+id = &"galewatch_04"
+position = Vector3(-223.5, 6.019, -173.8)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_05"]
+script = ExtResource("2")
+id = &"galewatch_05"
+position = Vector3(-175.4, -5.597, -233.5)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_06"]
+script = ExtResource("2")
+id = &"galewatch_06"
+position = Vector3(-202.5, -1.486, -221.4)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_07"]
+script = ExtResource("2")
+id = &"galewatch_07"
+position = Vector3(-146.3, -10.868, -279.9)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_08"]
+script = ExtResource("2")
+id = &"galewatch_08"
+position = Vector3(-195.9, -5.652, -249.5)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_09"]
+script = ExtResource("2")
+id = &"galewatch_09"
+position = Vector3(-173.4, -9.556, -273)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_10"]
+script = ExtResource("2")
+id = &"galewatch_10"
+position = Vector3(-235.6, 0.351, -216.6)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_11"]
+script = ExtResource("2")
+id = &"galewatch_11"
+position = Vector3(-261.5, 9.534, -182.2)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_12"]
+script = ExtResource("2")
+id = &"galewatch_12"
+position = Vector3(-201.4, -5.378, -275.2)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_13"]
+script = ExtResource("2")
+id = &"galewatch_13"
+position = Vector3(-265.4, 8.842, -212.4)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_14"]
+script = ExtResource("2")
+id = &"galewatch_14"
+position = Vector3(-252.7, 0.997, -237.3)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_15"]
+script = ExtResource("2")
+id = &"galewatch_15"
+position = Vector3(-286.4, 12.399, -192.1)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_16"]
+script = ExtResource("2")
+id = &"galewatch_16"
+position = Vector3(-240.1, -1.815, -258.6)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 8.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_17"]
+script = ExtResource("2")
+id = &"galewatch_17"
+position = Vector3(-195.1, -3.559, -304.2)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_18"]
+script = ExtResource("2")
+id = &"galewatch_18"
+position = Vector3(-175.1, -5.772, -326.7)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_19"]
+script = ExtResource("2")
+id = &"galewatch_19"
+position = Vector3(-279.3, 5.554, -239.1)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_20"]
+script = ExtResource("2")
+id = &"galewatch_20"
+position = Vector3(-226.1, -1.09, -295.2)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_21"]
+script = ExtResource("2")
+id = &"galewatch_21"
+position = Vector3(-217.1, 0.512, -322.9)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_22"]
+script = ExtResource("2")
+id = &"galewatch_22"
+position = Vector3(-276.3, 0.385, -269.9)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_23"]
+script = ExtResource("2")
+id = &"galewatch_23"
+position = Vector3(-314.9, 8.738, -236.3)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_24"]
+script = ExtResource("2")
+id = &"galewatch_24"
+position = Vector3(-256.4, 2.26, -311.3)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_25"]
+script = ExtResource("2")
+id = &"galewatch_25"
+position = Vector3(-310.6, 3.901, -262.1)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_26"]
+script = ExtResource("2")
+id = &"galewatch_26"
+position = Vector3(-244.9, 3.037, -340.6)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_27"]
+script = ExtResource("2")
+id = &"galewatch_27"
+position = Vector3(-301.7, 5.813, -298)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="galewatch_28"]
+script = ExtResource("2")
+id = &"galewatch_28"
+position = Vector3(-288.2, 10, -326)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(60, 40)
+min_level = 12
+max_level = 13
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"galewatch"
+display_name = "Galewatch"
+center = Vector2(-230, -260)
+radius = 95
+min_level = 11
+max_level = 13
+theme = "Electric"
+camps = Array[ExtResource("2")]([SubResource("galewatch_01"), SubResource("galewatch_02"), SubResource("galewatch_03"), SubResource("galewatch_04"), SubResource("galewatch_05"), SubResource("galewatch_06"), SubResource("galewatch_07"), SubResource("galewatch_08"), SubResource("galewatch_09"), SubResource("galewatch_10"), SubResource("galewatch_11"), SubResource("galewatch_12"), SubResource("galewatch_13"), SubResource("galewatch_14"), SubResource("galewatch_15"), SubResource("galewatch_16"), SubResource("galewatch_17"), SubResource("galewatch_18"), SubResource("galewatch_19"), SubResource("galewatch_20"), SubResource("galewatch_21"), SubResource("galewatch_22"), SubResource("galewatch_23"), SubResource("galewatch_24"), SubResource("galewatch_25"), SubResource("galewatch_26"), SubResource("galewatch_27"), SubResource("galewatch_28")])

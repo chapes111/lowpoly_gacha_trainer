@@ -44,7 +44,7 @@ func _run() -> void:
 			only = arg.trim_prefix("--only=").split(",")
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
-			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_mobs, _test_world_combat,
+			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
 			_test_party_combat, _test_open_world_party, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
@@ -1610,23 +1610,20 @@ func _test_zones() -> void:
 	_check(legacy_ok, "TallGrassZone without zone_data keeps the old pool, levels and chance")
 	legacy.queue_free()
 
-	# Generated world: patches wired to zones, signs and teleport points present.
+	# Generated world: cosmetic grass, signs and teleport points for every area.
 	_fresh_game(1000)
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _frames(3)
-	var patch_zone: Dictionary = {}
-	for node: Node in main.get_tree().get_nodes_in_group(&"tall_grass"):
-		var patch := node as TallGrassZone
-		patch_zone[String(patch.name)] = String(patch.zone_data.id) if patch.zone_data else ""
-	_check(patch_zone == {"TallGrassNorth": "goldmeadow_grass", "TallGrassSouth": "goldmeadow_grass",
-		"WhisperwoodNorth": "whisperwood", "WhisperwoodSouth": "whisperwood", "TallGrassFar": "thornreach"},
-		"world has 5 patches wired to their zones")
+	var patches: Array[Node] = get_tree().get_nodes_in_group(&"tall_grass")
+	_check(patches.size() >= 5 * CreatureDB.get_areas().size() and patches.all(func(n: Node) -> bool:
+		var g := n as TallGrassZone
+		return not g.encounters and not g.monitoring and not g.is_physics_processing()), "grass is only for looks: %d patches, no turn-based encounters" % patches.size())
 	var signs_ok: bool = true
-	for id: StringName in ZONE_IDS:
-		var label := main.get_node_or_null("WildZone/Sign_%s/Label" % id) as Label3D
-		signs_ok = signs_ok and label != null and label.text.contains(CreatureDB.get_zone(id).level_text())
-	_check(signs_ok, "each zone has an entrance sign with its level range")
+	for area: AreaData in CreatureDB.get_areas():
+		var label := main.get_node_or_null("WildZone/Sign_%s/Label" % area.id) as Label3D
+		signs_ok = signs_ok and label != null and label.text.contains(area.level_text()) and label.text.contains(area.display_name)
+	_check(signs_ok, "each area has a sign with its name and levels")
 	var hud := main.get_node("HUD") as GameHUD
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	var player := main.get_node("Player") as PlayerController
@@ -1636,51 +1633,50 @@ func _test_zones() -> void:
 	await _seconds(0.3)
 	_check(main.get_current_area() == "Goldmeadow Village" and hud.get_banner_subtitle() == "", "banner says Goldmeadow Village in town")
 
-	# Walk the areas by teleporting into each patch, then back to town.
-	var tour: Array = [
-		["WildZone/TallGrassNorth", "Goldmeadow Grass", "Lv 3-7"],
-		["WildZone/WhisperwoodSouth", "Whisperwood", "Lv 8-14"],
-		["WildZone/TallGrassFar", "Thornreach", "Lv 12-20"],
-		["WildZone/WhisperwoodNorth", "Whisperwood", "Lv 8-14"],
-	]
+	# Walk the areas by teleporting into them, then back to town.
+	var tour: Array = [[&"goldmeadow_grass", "Goldmeadow", "Lv 3-5"], [&"whisperwood", "Whisperwood", "Lv 8-10"],
+		[&"thornreach", "Thornreach", "Lv 16-18"], [&"millbrook", "Millbrook", "Lv 5-7"], [&"whisperwood", "Whisperwood", "Lv 8-10"]]
 	for stop: Array in tour:
-		var patch := main.get_node(String(stop[0])) as Node3D
-		player.global_position = patch.global_position + Vector3(2.0, 0.6, 1.0)
-		player.velocity = Vector3.ZERO
+		var c: Vector2 = CreatureDB.get_area(stop[0]).center
+		player.teleport(Vector3(c.x, WorldTerrain.height_at(c.x, c.y) + 0.5, c.y))
 		await _seconds(0.3)
 		_check(hud.get_banner_text() == stop[1] and hud.get_banner_subtitle() == stop[2],
-			"banner inside %s: '%s' / '%s'" % [stop[0].get_file(), hud.get_banner_text(), hud.get_banner_subtitle()])
+			"banner inside %s: '%s' / '%s'" % [stop[0], hud.get_banner_text(), hud.get_banner_subtitle()])
 	var entered: Array = toasts.filter(func(m: String) -> bool: return m.begins_with("Entered "))
-	_check(entered == ["Entered Goldmeadow Grass: wild creatures Lv 3-7  (+25 tokens, first visit!)",
-		"Entered Whisperwood: wild creatures Lv 8-14  (+50 tokens, first visit!)",
-		"Entered Thornreach: wild creatures Lv 12-20  (+100 tokens, first visit!)"],
-		"first-entry toast (with first-visit bonus) once per zone (%d)" % entered.size())
+	_check(entered == ["Entered Goldmeadow: wild creatures Lv 3-5  (+25 tokens, first visit!)",
+		"Entered Whisperwood: wild creatures Lv 8-10  (+50 tokens, first visit!)",
+		"Entered Thornreach: wild creatures Lv 16-18  (+100 tokens, first visit!)",
+		"Entered Millbrook: wild creatures Lv 5-7"],
+		"first-entry toast once per area, bonus for the three old ones only (%d)" % entered.size())
 	player.global_position = Vector3(60.0, 0.6, 0.0)  # on the path between areas
 	await _seconds(0.5)
-	_check(hud.get_banner_text() == "Whisperwood", "banner holds briefly on the path (no flicker)")
+	_check(hud.get_banner_text() == "Whisperwood", "banner holds briefly outside an area (no flicker)")
 	await _seconds(1.5)
-	_check(hud.get_banner_text() == "Wilds" and hud.get_banner_subtitle() == "", "banner says Wilds outside the grass")
+	_check(hud.get_banner_text() == "Wilds" and hud.get_banner_subtitle() == "", "banner says Wilds between areas")
 	_check(dbg.teleport("Town") and player.global_position.distance_to(Vector3(0, 0.5, 10)) < 0.6, "debug teleport to Town")
 	await _seconds(0.3)
 	_check(hud.get_banner_text() == "Goldmeadow Village", "walking back to town shows the village banner")
 
-	# Debug: teleports and a forced encounter from the nearest zone.
-	var tp_ok: bool = true
-	for point: String in DebugPanel.TELEPORTS:
+	# Debug: teleports, a forced mob, the old turn-based battle.
+	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size()
+	for point: String in DebugPanel.teleport_names():
 		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("TeleportPoints/" + point).global_position) < 0.6
 	_check(tp_ok, "every debug teleport point moves the player")
+	dbg.teleport("Thornreach")
 	await _seconds(0.3)
 	var forced := dbg._on_force_nearest()
 	var battle := main.get_node("BattleUI") as BattleUI
 	await _frames(3)
-	var thorn_ids: Array = thorn.entries.map(func(e: WildEntry) -> StringName: return e.species.id)
-	_check(forced != null and thorn_ids.has(forced.data.id) and battle.visible,
-		"force encounter at Thornreach starts a Thornreach battle (%s)" % (forced.data.display_name if forced else "none"))
+	_check(forced != null and CreatureDB.get_area(&"thornreach").get_species().has(forced.data) and not battle.visible,
+		"force encounter at Thornreach spawns a Thornreach mob (%s)" % (forced.data.display_name if forced else "none"))
+	var old_mode := dbg._on_turn_based()
+	await _frames(3)
+	_check(old_mode != null and battle.visible, "the turn-based battle still opens from F1")
 	if battle.visible:
 		battle._finish()
 	await _frames(2)
 	var table: String = dbg._on_print_spawn_table()
-	_check(table.split("\n").size() == 3, "Print zone spawn table covers all zones")
+	_check(table.split("\n").size() == CreatureDB.get_areas().size(), "Print spawn table covers all areas")
 	_check(Leveling.curve_report().contains("Whisperwood"), "XP curve report uses the zone tables")
 	GameManager.toast_requested.disconnect(record)
 	main.queue_free()
@@ -2177,7 +2173,7 @@ func _read_real_save() -> String:
 # --- Onboarding -------------------------------------------------------------
 
 const ALL_EVENTS: Array[StringName] = [
-	&"moved", &"camera_orbited", &"shrine_opened", &"pull_done", &"grass_entered", &"battle_started",
+	&"moved", &"camera_orbited", &"shrine_opened", &"pull_done", &"area_entered", &"battle_started",
 	&"battle_won", &"creature_caught", &"creature_fainted", &"level_up", &"shop_opened", &"slots_opened",
 ]
 
@@ -2237,7 +2233,7 @@ func _test_onboarding() -> void:
 
 
 func _test_tutorial_logic() -> void:
-	var order: Array[StringName] = [&"moved", &"shrine_opened", &"pull_done", &"grass_entered", &"battle_won", &"shop_opened"]
+	var order: Array[StringName] = [&"moved", &"shrine_opened", &"pull_done", &"area_entered", &"battle_won", &"shop_opened"]
 	var step: int = 0
 	var in_order: bool = true
 	for i: int in order.size():
@@ -2297,12 +2293,12 @@ func _test_onboarding_walkthrough() -> void:
 	var gacha := shrine.get_node("GachaUI") as GachaUI
 	var merchant := main.get_node("Town/Merchant") as Merchant
 	var battle := main.get_node("BattleUI") as BattleUI
-	var patch := main.get_node("WildZone/TallGrassNorth") as TallGrassZone
+	var camp: SpawnCamp = (main.get_node("WildZone/MobSpawner") as MobSpawner).nearest_camp(shrine.global_position, TutorialSteps.AREA_ID)
 
 	# Five-minute budget: the marked route is short.
 	var spawn := (main.get_node("SpawnPoint") as Node3D).global_position
-	var route: float = spawn.distance_to(shrine.global_position) + shrine.global_position.distance_to(patch.global_position) \
-		+ patch.global_position.distance_to(merchant.global_position)
+	var route: float = spawn.distance_to(shrine.global_position) + shrine.global_position.distance_to(camp.position) \
+		+ camp.position.distance_to(merchant.global_position)
 	_check(route / player.walk_speed < 60.0, "walking the tutorial route takes %.0f s (< 60 s)" % (route / player.walk_speed))
 
 	# Step 0: one move completes it.
@@ -2336,29 +2332,32 @@ func _test_onboarding_walkthrough() -> void:
 		"the tutorial pull is a normal paid pull")
 	gacha.close()
 	await _frames(2)
-	var marked := ob.marker.get_target() as TallGrassZone
-	_check(marked != null and marked.zone_data.id == TutorialSteps.GRASS_ZONE_ID, "goal 4 marks the Goldmeadow grass")
+	var marked := ob.marker.get_target()
+	_check(marked == ob._camp_point and CreatureDB.area_at(marked.global_position).id == TutorialSteps.AREA_ID, "goal 4 marks the nearest Goldmeadow camp")
 
 	# Distance label changes only per whole metre (player physics paused so it cannot drift).
+	var out: Vector3 = (marked.global_position - Vector3(115.0, marked.global_position.y, -100.0)).normalized()  # away from the area
+	ob._camp_check = 99.0  # nor the marker hop to a nearer camp
 	player.set_physics_process(false)
-	player.global_position = marked.global_position + Vector3(12.0, 0.6, 0.0)
+	player.global_position = marked.global_position + out * 72.0
 	player.velocity = Vector3.ZERO
 	await _frames(3)
 	var updates: int = ob.marker.updates
-	player.global_position = marked.global_position + Vector3(12.3, 0.6, 0.0)
+	player.global_position = marked.global_position + out * 72.3
 	await _frames(3)
 	var same: bool = ob.marker.updates == updates
-	player.global_position = marked.global_position + Vector3(14.3, 0.6, 0.0)
+	player.global_position = marked.global_position + out * 74.3
 	await _frames(3)
-	_check(same and ob.marker.updates == updates + 1 and ob.marker.label.text.ends_with("14 m") and ob.tracker_distance.text == "14 m",
+	_check(same and ob.marker.updates == updates + 1 and ob.marker.label.text.ends_with("74 m") and ob.tracker_distance.text == "74 m",
 		"distance label: unchanged after 0.3 m, updated once after 2 m")
 	player.set_physics_process(true)
+	ob._camp_check = 0.0
 
-	# Step 3 -> 4: entering the grass.
+	# Step 3 -> 4: entering Goldmeadow.
 	player.global_position = marked.global_position + Vector3(2.0, 0.6, 1.0)
 	player.velocity = Vector3.ZERO
 	await _seconds(0.3)
-	_check(ob.get_step() == 4 and not ob.marker.visible, "entering the grass completes goal 4; marker hides while inside")
+	_check(ob.get_step() == 4 and not ob.marker.visible, "entering Goldmeadow completes goal 4; the marker hides next to a camp with a mob")
 
 	# Step 4 -> 5: a battle (first-battle hint card, placed clear of the battle menu).
 	ob._card_queue.clear()
@@ -2402,7 +2401,7 @@ func _test_onboarding_walkthrough() -> void:
 	Input.action_release(&"move_right")
 	await _frames(1)
 	_check(ob.get_step() == 1, "after a replay, moving alone completes step 0 again")
-	for ev: StringName in [&"shrine_opened", &"pull_done", &"grass_entered", &"creature_caught", &"shop_opened"]:
+	for ev: StringName in [&"shrine_opened", &"pull_done", &"area_entered", &"creature_caught", &"shop_opened"]:
 		GameManager.emit_event(ev)
 	_check(ob.get_step() == SaveData.TUTORIAL_DONE and GameManager.get_tokens() == snap[0], "completing a replay pays no second reward")
 
@@ -2418,28 +2417,27 @@ func _test_onboarding_walkthrough() -> void:
 	dbg.skip_to_step(2)
 	_check(ob.get_step() == 2 and GameManager.get_tokens() == Economy.PULL_COST and GameManager.save_data.tutorial_grant_paid,
 		"short of tokens at goal 3: the shrine lends exactly enough for one pull")
-	player.global_position = shrine.global_position + Vector3(0.0, 0.6, 6.0)  # out of the grass
+	player.global_position = shrine.global_position + Vector3(0.0, 0.6, 6.0)  # out of any area
 	player.velocity = Vector3.ZERO
 	await _seconds(0.3)
 	GameManager.save_data.tokens = 0
 	GameManager.emit_event(&"shrine_opened")
 	_check(ob.get_step() == 3 and GameManager.get_tokens() == 0, "top-up already used: goal 3 is passed, never stuck")
 
-	# Step 3 while already standing in the grass completes at once.
-	player.global_position = patch.global_position + Vector3(-2.0, 0.6, 2.0)
+	# Step 3 while already standing in an area completes at once.
+	player.global_position = camp.position + Vector3(-2.0, 0.8, 2.0)
 	player.velocity = Vector3.ZERO
 	await _seconds(0.3)
 	dbg.skip_to_step(3)
 	await _frames(1)
-	_check(ob.get_step() == 4, "goal 4 completes at once when the player is already in the grass")
+	_check(ob.get_step() == 4, "goal 4 completes at once when the player is already in an area")
 
 	# Step 4 worst case: no orbs and no tokens. Winning alone advances, and wins are reachable.
 	GameManager.clear_inventory()
 	var wins: int = 0
 	for i: int in 6:
-		# Goldmeadow uses world combat: a real-time duel against the zone's own roll.
 		var starter := CreatureInstance.create(CreatureDB.get_creature(GameManager.STARTER_ID), 5)
-		if CombatSim.duel(starter, patch.roll_wild()).player_won:
+		if CombatSim.duel(starter, CreatureInstance.create(camp.pick_species(), randi_range(camp.min_level, camp.max_level))).player_won:
 			wins += 1
 	_check(wins >= 1, "a Lv5 starter wins Goldmeadow real-time fights without orbs (%d/6)" % wins)
 	for c: CreatureInstance in GameManager.get_roster():
@@ -2585,9 +2583,9 @@ func _test_start_menu() -> void:
 	_check(menu.is_open and menu.continue_button.visible and menu.new_game_button.text == "New Game", "with a save: Continue and New Game")
 	menu.continue_button.pressed.emit()
 	await _frames(2)
-	var marked := ob.marker.get_target() as TallGrassZone
-	_check(not menu.is_open and ob.get_step() == 3 and ob.tracker.visible and ob.tracker_title.text.contains("Find tall grass")
-		and marked != null and marked.zone_data.id == TutorialSteps.GRASS_ZONE_ID, "Continue resumes the tracker at step 3")
+	var marked := ob.marker.get_target()
+	_check(not menu.is_open and ob.get_step() == 3 and ob.tracker.visible and ob.tracker_title.text.contains("Head for Goldmeadow")
+		and marked != null and CreatureDB.area_at(marked.global_position).id == TutorialSteps.AREA_ID, "Continue resumes the tracker at step 3")
 
 	# Pause menu: Esc with nothing open; Cancel on New Game changes nothing.
 	settings = main.get_node("SettingsPanel") as SettingsPanel
@@ -3058,20 +3056,22 @@ func _test_world_terrain() -> void:
 	var space := main.get_world_3d().direct_space_state
 	var gap: float = 0.0
 	var props: Array[RID] = []  # rays that land on a tree or rock say nothing about the ground
-	for body: Node in main.get_node("Scatter").find_children("*", "StaticBody3D", true, false):
-		props.append((body as StaticBody3D).get_rid())
+	for holder: String in ["Scatter", "WildZone"]:
+		for body: Node in main.get_node(holder).find_children("*", "CollisionObject3D", true, false):
+			props.append((body as CollisionObject3D).get_rid())
 	for i: int in 100:
 		var x: float = randf_range(130.0, 480.0)
 		var z: float = randf_range(-480.0, 480.0)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80.0, z), Vector3(x, -80.0, z), 1, props))
 		gap = maxf(gap, absf((hit["position"] as Vector3).y - WorldTerrain.height_at(x, z)) if not hit.is_empty() else 99.0)
 	_check(gap < 0.1, "collision matches height_at (worst %.3f m)" % gap)
-	await _seconds(2.2)
-	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
-	var grounded: bool = spawner.alive_count() == 6
+	(main.get_node("Player") as PlayerController).teleport(Vector3(115.0, WorldTerrain.height_at(115.0, -100.0) + 0.5, -100.0))
+	await _seconds(1.5)
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var grounded: bool = spawner.alive_count() >= 20
 	for mob: WildMob in spawner.mobs:
-		grounded = grounded and absf(mob.global_position.y - WorldTerrain.height_at(mob.global_position.x, mob.global_position.z)) < 0.8
-	_check(grounded, "six mobs stand on the terrain")
+		grounded = grounded and not mob.is_alive() or absf(mob.global_position.y - WorldTerrain.height_at(mob.global_position.x, mob.global_position.z)) < 0.8
+	_check(grounded, "%d mobs stand on the terrain" % spawner.alive_count())
 	_check_props_on_ground(main)
 	main.queue_free()
 	await _frames(2)
@@ -3106,7 +3106,7 @@ func _check_props_on_ground(main: Node3D) -> void:
 			var h: float = WorldTerrain.height_at(cx, cz)
 			inside = inside and h >= col.global_position.y - half - 0.05 and h + 2.0 <= col.global_position.y + half
 	_check(blades < 0.02, "grass blades follow the slope (worst %.3f m)" % blades)
-	_check(inside, "grass trigger boxes cover a walker on every corner of the slope")
+	_check(inside, "grass boxes cover a walker on every corner of the slope")
 	var scatter := main.get_node("Scatter") as WorldScatter
 	_check(absi(scatter.instance_total - 2000) < 60 and scatter.collider_total > 1780,
 		"about 2,000 scattered trees, bushes and rocks (%d, %d with a collider)" % [scatter.instance_total, scatter.collider_total])
@@ -3117,7 +3117,7 @@ func _check_props_on_ground(main: Node3D) -> void:
 		for k: int in 16:
 			var edge := Vector2(float(g[0]), float(g[1])) + Vector2.from_angle(k * TAU / 16.0) * float(g[2])
 			astray += 0 if WorldScatter.is_clear(edge.x, edge.y) else 1
-	_check(groves.size() >= 40 and astray == 0, "groves keep clear of the village, the wild zones and the path")
+	_check(groves.size() >= 40 and astray == 0, "groves keep clear of the village, the gate field and the path")
 	var shiny: Array[String] = []
 	for id: String in ["tree", "pine", "rock", "bush", "flower_red", "mushrooms"]:
 		var slot := ModelSlot.new()
@@ -3162,50 +3162,27 @@ func _test_placeholder_ground(raw: PackedByteArray, size: int, span: float, lo: 
 func _test_mobs() -> void:
 	_fresh_game(500)
 	var main: Node3D = await _spawn_main()
-	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
-	var other := main.get_node("WildZone/MobSpawner_whisperwood") as MobSpawner
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
 	WildMob.aggro_enabled = true  # WorldCombat is off in this test; mobs aggro on a dummy target
-	_check(CreatureDB.get_zone(&"goldmeadow_grass").world_combat and not CreatureDB.get_zone(&"whisperwood").world_combat,
-		"Goldmeadow uses world combat; Whisperwood stays turn-based")
-	await _seconds(2.2)
-	_check(spawner.alive_count() == 6 and other.mobs.is_empty() and MobSpawner.live_total(get_tree()) <= CombatConfig.MAX_MOBS,
-		"Goldmeadow keeps 6 mobs alive (cap %d), turn-based zones spawn none" % CombatConfig.MAX_MOBS)
-	var gold_ids: Array = CreatureDB.get_zone(&"goldmeadow_grass").entries.map(func(e: WildEntry) -> StringName: return e.species.id)
-	var in_grass: bool = true
-	for mob: WildMob in spawner.mobs:
-		in_grass = in_grass and gold_ids.has(mob.get_instance().data.id) and mob.region.has_point(Vector3(mob.home.x, mob.region.position.y + 0.1, mob.home.z))
-	_check(in_grass, "mobs are Goldmeadow species spawned inside the grass patches")
-	# Rough desktop cost of the world with 6 live mobs (physics frame time, headless).
-	var phys_ms: float = 0.0
-	for i: int in 60:
-		await get_tree().physics_frame
-		phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-	phys_ms /= 60.0
-	print("  World physics with 6 mobs: %.2f ms per physics frame" % phys_ms)
-	_check(phys_ms < 8.0, "6 live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % phys_ms)
-
+	await _check_streaming(main, spawner)
 	await _check_mob_separation(main, spawner)
 	await _check_crowded_plates(main, spawner)
 
-	# Aggro radius: a target at 10 m is ignored, at 8.9 m it is chased.
+	# Aggro radius: a target at 9 m is ignored, at 7.9 m it is chased.
 	var mob: WildMob = spawner.mobs[0]
-	for m: WildMob in spawner.mobs:
-		if m != mob:
-			spawner.release(m)
-	spawner.set_physics_process(false)  # no respawns during the checks below
 	var home := Vector3(45.0, 0.5, -13.0)
-	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), home, spawner._patches[0], 0.0)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), home, 0.0, home, 0.0)
 	var dummy := Node3D.new()
 	dummy.name = "MobTargetDummy"
 	main.add_child(dummy)
-	dummy.global_position = home + Vector3(0.0, 0.0, 10.0)
+	dummy.global_position = home + Vector3(0.0, 0.0, 9.0)
 	dummy.add_to_group(&"mob_target")
 	await _seconds(0.4)
 	var ignored: bool = mob.state == WildMob.State.IDLE or mob.state == WildMob.State.WANDER
 	mob.global_position = home
-	dummy.global_position = home + Vector3(0.0, 0.0, 8.9)
+	dummy.global_position = home + Vector3(0.0, 0.0, 7.9)
 	await _seconds(0.3)
-	_check(ignored and mob.is_engaged() and mob.target == dummy, "aggro at 8.9 m, not at 10 m")
+	_check(ignored and mob.is_engaged() and mob.target == dummy, "aggro at 7.9 m, not at 9 m")
 
 	# Leash: beyond 30 m from home the mob evades, runs home and heals fully.
 	mob.unit.take_damage(mob.unit.max_hp * 0.5)
@@ -3235,7 +3212,7 @@ func _test_mobs() -> void:
 		await _frames(2)
 	var town_mob: WildMob = spawner.mobs[1]
 	town_mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0),
-		AABB(), 0.0)
+		0.0, Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0), 0.0)
 	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 3.0, 0.5, 0.0)
 	await _seconds(0.3)
 	_check(not town_mob.is_engaged(), "no aggro inside the village")
@@ -3256,18 +3233,13 @@ func _test_mobs() -> void:
 	dummy.remove_from_group(&"mob_target")
 	mob.force_evade()
 
-	# Death, corpse, respawn after the delay (stepped).
+	# Death and corpse.
 	var died: Array[bool] = [false]
 	mob.died.connect(func(_m: WildMob) -> void: died[0] = true)
 	mob.state = WildMob.State.IDLE
 	_check(mob.take_hit(1e9, null) and died[0] and mob.state == WildMob.State.DEAD and not mob.is_hostile_target(), "a killed mob dies")
-	_check(is_equal_approx(spawner._respawn[0], spawner.zone.spawn_respawn_delay) and spawner.zone.spawn_respawn_delay == 20.0, "its slot respawns after 20 s")
 	await _seconds(CombatConfig.MOB_CORPSE_SECONDS + 0.3)
 	_check(mob.state == WildMob.State.POOLED and not mob.visible, "the corpse returns to the pool after 3 s")
-	spawner._physics_process(19.0)
-	var waited: bool = mob.state == WildMob.State.POOLED
-	spawner._physics_process(1.1)
-	_check(waited and mob.is_alive(), "the slot respawns once 20 s have passed")
 
 	# Pool: 20 spawn/kill cycles leave no extra or orphaned nodes.
 	for m: WildMob in spawner.mobs:
@@ -3280,14 +3252,13 @@ func _test_mobs() -> void:
 			m.take_hit(1e9, null)
 			m.remove()
 		spawner.release(m)
-		spawner._respawn.fill(0.0)
 	await _frames(4)
 	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var one_model_each: bool = true
 	for m: WildMob in spawner.mobs:
 		one_model_each = one_model_each and m.get_node("ModelPivot").get_child_count() <= 2  # placeholder + model
-	_check(orphans_after <= orphans_before and spawner.mobs.size() == 6 and spawner.get_child_count() == 6 and one_model_each,
-		"20 spawn/kill cycles reuse the 6 pooled mobs: no orphans (%d -> %d), one model each" % [orphans_before, orphans_after])
+	_check(orphans_after <= orphans_before and spawner.mobs.size() == CombatConfig.MAX_MOBS and spawner.get_child_count() == CombatConfig.MAX_MOBS and one_model_each,
+		"20 spawn/kill cycles reuse the pooled mobs: no orphans (%d -> %d), one model each" % [orphans_before, orphans_after])
 	spawner.set_physics_process(true)
 	dummy.queue_free()
 	main.queue_free()
@@ -3313,8 +3284,141 @@ func _tab(shift: bool = false) -> void:
 func _place_mob(spawner: MobSpawner, slot: int, species: StringName, level: int, pos: Vector3) -> WildMob:
 	var mob: WildMob = spawner.mobs[slot]
 	spawner.release(mob)
-	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, spawner._patches[0], 0.0)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(species), level), pos, 0.0, pos, 0.0)
 	return mob
+
+
+## Camps wake near the player and sleep far away, inside the mob cap; respawn timers run while they sleep.
+func _check_streaming(main: Node3D, spawner: MobSpawner) -> void:
+	var player := main.get_node("Player") as PlayerController
+	var go := func(id: StringName) -> void:
+		var c: Vector2 = CreatureDB.get_area(id).center
+		player.teleport(Vector3(c.x, WorldTerrain.height_at(c.x, c.y) + 0.5, c.y))
+	go.call(&"goldmeadow_grass")
+	await _seconds(1.5)
+	var camp_ok: bool = true
+	var pairs: int = 0
+	var here: int = 0
+	for camp: MobSpawner.Camp in spawner.camps:
+		for mob: WildMob in camp.mobs:
+			if mob == null:
+				continue
+			here += 1
+			var inst: CreatureInstance = mob.get_instance()
+			camp_ok = camp_ok and camp.distance < CombatConfig.CAMP_SLEEP_RADIUS and camp.data.species.has(inst.data) \
+				and inst.level >= camp.data.min_level and inst.level <= camp.data.max_level \
+				and WildMob._flat_dist(mob.home, camp.data.position) <= camp.data.wander_radius
+		if camp.mobs.size() == 2 and camp.mobs[0] != null and camp.mobs[1] != null:
+			pairs += 1
+			camp_ok = camp_ok and camp.mobs[0].partner == camp.mobs[1] and camp.mobs[1].partner == camp.mobs[0] \
+				and camp.mobs[0].get_instance().data == camp.mobs[1].get_instance().data
+	_check(camp_ok and here == spawner.alive_count() and here >= 20 and here <= CombatConfig.MAX_MOBS and pairs > 0,
+		"camps near Goldmeadow are filled: %d mobs, %d pairs, right species, levels and places" % [here, pairs])
+	_check(spawner.mobs.any(func(m: WildMob) -> bool: return m.is_alive() and m.asleep) and spawner.mobs.any(func(m: WildMob) -> bool: return m.is_alive() and not m.asleep),
+		"far mobs stand still, near ones are awake")
+	var phys_ms: float = 0.0
+	for i: int in 60:
+		await get_tree().physics_frame
+		phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / 60.0
+	print("  World physics with %d mobs: %.2f ms per physics frame" % [here, phys_ms])
+	_check(phys_ms < 8.0, "%d live mobs keep the physics frame under 8 ms on the desktop (%.2f ms)" % [here, phys_ms])
+	# A kill starts the camp's timer; it keeps running while the player is away.
+	var home_camp: MobSpawner.Camp = null
+	for camp: MobSpawner.Camp in spawner.camps:
+		if camp.area.id == &"goldmeadow_grass" and camp.mobs.size() == 1 and camp.mobs[0] != null:
+			home_camp = camp
+	home_camp.mobs[0].take_hit(1e9, null)
+	var empty: bool = home_camp.mobs[0] == null and is_equal_approx(home_camp.ready_at[0], spawner.clock + home_camp.data.respawn_delay)
+	go.call(&"thornreach")
+	await _seconds(1.5)
+	var away: bool = not home_camp.awake and spawner.camps.all(func(c: MobSpawner.Camp) -> bool: return c.area.id != &"goldmeadow_grass" or c.mobs.all(func(m: WildMob) -> bool: return m == null))
+	_check(away and spawner.alive_count() >= 20 and spawner.alive_count() <= CombatConfig.MAX_MOBS, "far camps go to sleep; Thornreach wakes (%d mobs)" % spawner.alive_count())
+	go.call(&"goldmeadow_grass")
+	await _seconds(1.0)
+	var waited: bool = home_camp.awake and home_camp.mobs[0] == null
+	spawner.clock += home_camp.data.respawn_delay
+	await _seconds(1.0)
+	_check(empty and waited and home_camp.mobs[0] != null, "a camp refills %d s after a kill, counted while it sleeps too" % home_camp.data.respawn_delay)
+	# A fighting mob keeps its camp awake.
+	var dummy := Node3D.new()
+	main.add_child(dummy)
+	dummy.add_to_group(&"mob_target")
+	dummy.global_position = home_camp.mobs[0].global_position + Vector3(0.0, 0.0, 3.0)
+	home_camp.mobs[0].pull(dummy)
+	spawner.scan(home_camp.data.position + Vector3(400.0, 0.0, 0.0))
+	_check(home_camp.awake and home_camp.mobs[0] != null and home_camp.mobs[0].is_engaged(), "a camp stays awake while its mob fights")
+	dummy.free()
+	for area: AreaData in CreatureDB.get_areas():  # nowhere needs more mobs than the pool has
+		var need: int = 0
+		for camp: MobSpawner.Camp in spawner.camps:
+			if Vector2(camp.data.position.x, camp.data.position.z).distance_to(area.center) <= CombatConfig.CAMP_WAKE_RADIUS:
+				need += camp.data.count
+		camp_ok = camp_ok and need <= CombatConfig.MAX_MOBS
+	_check(camp_ok, "no area centre needs more than %d mobs" % CombatConfig.MAX_MOBS)
+	spawner.set_physics_process(false)  # no spawns during the checks that follow
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+
+
+## The areas and camps written by tools/generate_camps.py keep the rules it promises.
+func _test_areas() -> void:
+	_fresh_game(0)
+	var main: Node3D = await _spawn_main()
+	var all: Array[SpawnCamp] = []
+	var ids: Dictionary = {}
+	var ok: Dictionary = {"levels": true, "slope": true, "clear": true, "themes": true, "inside": true}
+	var theme_element: Dictionary = {"Grass": CreatureData.Element.GRASS, "Fire": CreatureData.Element.FIRE, "Water": CreatureData.Element.WATER,
+		"Electric": CreatureData.Element.ELECTRIC, "Normal": CreatureData.Element.NORMAL}
+	var pairs: int = 0
+	for area: AreaData in CreatureDB.get_areas():
+		for camp: SpawnCamp in area.camps:
+			all.append(camp)
+			ids[camp.id] = true
+			pairs += 1 if camp.count == 2 else 0
+			var p: Vector3 = camp.position
+			ok["levels"] = ok["levels"] and camp.min_level >= area.min_level and camp.max_level <= area.max_level and camp.min_level <= camp.max_level
+			ok["slope"] = ok["slope"] and WorldTerrain.slope_deg_at(p.x, p.z) < 25.0 and absf(p.y - WorldTerrain.height_at(p.x, p.z)) < 0.05
+			ok["clear"] = ok["clear"] and not CombatConfig.is_safe(p) and Vector2(p.x, p.z).length() >= 88.0 and _off_path(p) >= 20.0
+			ok["inside"] = ok["inside"] and area.contains(p) and CreatureDB.area_at(p) == area
+			var rare: float = 0.0
+			for i: int in camp.species.size():
+				if theme_element.has(area.theme):
+					ok["themes"] = ok["themes"] and camp.species[i].element == theme_element[area.theme]
+				ok["themes"] = ok["themes"] and camp.species[i].tier != CreatureData.Tier.LEGENDARY
+				rare += camp.weights[i] if camp.species[i].tier == CreatureData.Tier.EPIC else 0.0
+			ok["themes"] = ok["themes"] and (is_zero_approx(rare) or is_equal_approx(rare, 2.0) and area.min_level >= 12)
+	var nearest_sum: float = 0.0
+	var closest: float = INF
+	for a: SpawnCamp in all:
+		var near: float = INF
+		for b: SpawnCamp in all:
+			if a != b:
+				near = minf(near, WildMob._flat_dist(a.position, b.position))
+		closest = minf(closest, near)
+		nearest_sum += near
+	_check(CreatureDB.get_areas().size() == 14 and ids.size() == all.size() and all.size() > 250, "14 areas, %d camps with unique ids" % all.size())
+	_check(closest >= 23.9 and nearest_sum / all.size() >= 28.0, "camps at least 24 m apart (closest %.1f m, nearest one %.1f m away on average)" % [closest, nearest_sum / all.size()])
+	_check(ok["levels"] and ok["inside"], "every camp lies in its own area, inside its level band")
+	_check(ok["slope"], "every camp stands on the ground, under 25 degrees")
+	_check(ok["clear"], "no camp in or next to the village or within 20 m of the path")
+	_check(ok["themes"], "species fit their area's theme; Epics are 2% of three far areas, no Legendaries")
+	var share: float = float(pairs) / all.size()
+	_check(share > 0.25 and share < 0.35, "%.0f%% of the camps are pairs" % (share * 100.0))
+	main.queue_free()
+	await _frames(2)
+	# Same seed, same files; a locked camp survives. Needs python3 and the project folder, which a test run has.
+	var dir: String = ProjectSettings.globalize_path("res://")
+	var out: Array = []
+	var code: int = OS.execute("python3", ["-B", dir + "tools/generate_camps.py", "--check"], out, true)
+	_check(code == 0, "the camp generator reproduces the files and keeps locked camps %s" % str(out).right(200))
+
+
+func _off_path(p: Vector3) -> float:
+	var best: float = INF
+	for x: int in range(24, 508):
+		best = minf(best, Vector2(p.x - x, p.z - smoothstep(60.0, 150.0, float(x)) * 16.0 * sin((x - 60.0) / 60.0)).length())
+	return best
 
 
 ## In a crowd only the target and hurt mobs keep their names; fighting ones show just a bar, idle ones nothing.
@@ -3363,8 +3467,6 @@ func _check_crowded_plates(main: Node3D, spawner: MobSpawner) -> void:
 	WildMob.aggro_enabled = aggro
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
-	for i: int in spawner.mobs.size():
-		spawner.spawn_slot(i)
 
 
 ## Six mobs pulled from the same side end up around the target, apart from each other and standing still.
@@ -3374,21 +3476,22 @@ func _check_mob_separation(main: Node3D, spawner: MobSpawner) -> void:
 	main.add_child(dummy)
 	dummy.global_position = Vector3(45.0, 0.0, 0.0)
 	dummy.add_to_group(&"mob_target")
+	var pack: Array[WildMob] = spawner.mobs.slice(0, 6)
 	for i: int in 6:
-		var m: WildMob = spawner.mobs[i]
+		var m: WildMob = pack[i]
 		spawner.release(m)
 		m.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4),
-			Vector3(54.0 + 0.2 * i, 0.5, 0.1 * (i % 2)), spawner._patches[0], CombatConfig.AI_TICK * i / 6.0)
+			Vector3(54.0 + 0.2 * i, 0.5, 0.1 * (i % 2)), CombatConfig.AI_TICK * i / 6.0, dummy.global_position, 0.0)
 		m.pull(dummy)
 	await _seconds(5.0)
 	var before: Array[Vector3] = []
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		before.append(m.global_position)
 	var fighting: int = 0
 	var samples: int = 0
 	for i: int in 20:
 		await _seconds(0.1)
-		for m: WildMob in spawner.mobs:
+		for m: WildMob in pack:
 			samples += 1
 			fighting += 1 if m.state == WildMob.State.ATTACK else 0
 	var closest: float = INF
@@ -3401,10 +3504,8 @@ func _check_mob_separation(main: Node3D, spawner: MobSpawner) -> void:
 	_check(fighting == samples and drift < 0.1, "the settled pack keeps attacking and stands still (%d/%d in range, drift %.3f m in 2 s)" % [fighting, samples, drift])
 	dummy.remove_from_group(&"mob_target")
 	dummy.queue_free()
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		spawner.release(m)
-	for i: int in 6:
-		spawner.spawn_slot(i)
 
 
 func _test_world_combat() -> void:
@@ -3417,7 +3518,7 @@ func _test_world_combat() -> void:
 	var rig := player.get_node("CameraRig") as CameraRig
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	var menu := main.get_node("StartMenu") as StartMenu
-	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
 	var avatar := wc.avatar
 	var events: Array[StringName] = []
 	var record := func(id: StringName, _data: Dictionary) -> void: events.append(id)
@@ -3708,7 +3809,7 @@ func _test_world_combat() -> void:
 	_check((owned0 == null and GameManager.save_data.roster.size() == roster0 + 1)
 		or (owned0 != null and owned1.duplicates == dupes0 + 1 and GameManager.save_data.roster.size() == roster0),
 		"the catch adds the creature (or +1 duplicate when already owned)")
-	_check(spawner._respawn[1] > 0.0, "a caught mob's slot starts its respawn timer")
+	_check(b.state == WildMob.State.POOLED or b.partner == null, "a caught mob leaves the world")
 
 	# --- Facing ---
 	var fwd := Vector3(0.0, 0.0, -1.0)
@@ -3909,7 +4010,7 @@ func _test_world_combat() -> void:
 		and is_equal_approx(hud.root.modulate.a, 1.0), "the combat warm-up draws under the camera, then cleans up after itself")
 	_check(warmed.has("target ring") and warmed.has("combat text") and warmed.has("combat hud")
 		and warmed.keys().filter(func(k: String) -> bool: return k.begins_with("creature ")).size() >= 5,
-		"the warm-up covers ring, text, HUD and every Goldmeadow species (%d items)" % warmed.size())
+		"the warm-up covers ring, text, HUD and the species around the village (%d items)" % warmed.size())
 
 	# No per-frame allocations: resources and nodes stay the same over 100 frames of a fight.
 	fmob.unit.hp = fmob.unit.max_hp
@@ -3970,7 +4071,7 @@ func _test_open_world_party() -> void:
 	var hud := main.get_node("CombatHUD") as CombatHUD
 	var player := main.get_node("Player") as PlayerController
 	var party := main.get_node("PartyUI") as PartyUI
-	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
 	var notices: Array[String] = []
 	wc.notice.connect(func(t: String) -> void: notices.append(t))
 	await _frames(3)
@@ -4175,7 +4276,7 @@ func _test_party_combat() -> void:
 	var wc := main.get_node("WorldCombat") as WorldCombat
 	var player := main.get_node("Player") as PlayerController
 	var rig := player.get_node("CameraRig") as CameraRig
-	var spawner := main.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
 	var notices: Array[String] = []
 	wc.notice.connect(func(t: String) -> void: notices.append(t))
 	await _frames(3)
@@ -4459,14 +4560,14 @@ func _test_world_tutorial() -> void:
 	var wc := main.get_node("WorldCombat") as WorldCombat
 	var merchant := main.get_node("Town/Merchant") as Merchant
 	await _frames(2)
-	# Steps 0-2 are covered by the turn-based walkthrough; jump to "Find tall grass".
+	# Steps 0-2 are covered by the turn-based walkthrough; jump to "Head for Goldmeadow".
 	dbg.skip_to_step(3)
 	await _frames(2)
-	var marked := ob.marker.get_target() as TallGrassZone
+	var marked := ob.marker.get_target()
 	WildMob.aggro_enabled = false  # a roaming mob could start the fight (and its one-time tip) before we watch for it
 	player.teleport(marked.global_position + Vector3(2.0, 0.6, 1.0))
 	await _seconds(0.3)
-	_check(ob.get_step() == 4 and ob.tracker_text.text.contains("Tab"), "world tutorial: the grass completes goal 4; goal 5 explains Tab, 1-6 and T")
+	_check(ob.get_step() == 4 and ob.tracker_text.text.contains("Tab"), "world tutorial: reaching Goldmeadow completes goal 4; goal 5 explains Tab, 1-6 and T")
 	_check(is_equal_approx(WildMob.damage_mult, CombatConfig.TUTORIAL_MOB_DAMAGE), "mobs hit at x0.7 during the tutorial")
 
 	# F1 "Force encounter" in Goldmeadow spawns a mob in front of the player (no battle screen).

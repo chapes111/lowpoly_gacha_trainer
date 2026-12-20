@@ -13,6 +13,9 @@ import os
 import random
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate_camps as camps  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # --- palette -------------------------------------------------------------
@@ -99,19 +102,19 @@ def xform_rz(x, y, z, roll_deg):
         f(round(c, 6)), f(round(-n, 6)), f(round(n, 6)), f(round(c, 6)), f(x), f(y), f(z))
 
 
-# --- wild areas (east of the town gate at x = 24) ----------------------------
-# Each area: its WildZoneData, x range, grass tint and grass patches (name, pos, size).
-ZONES = [
-    {"id": "goldmeadow_grass", "name": "Goldmeadow Grass", "levels": "Lv 3-7", "x": (26, 58),
-     "tuft": (0.66, 0.62, 0.22), "patch": (0.44, 0.42, 0.16),
-     "patches": [("TallGrassNorth", (45, 0, -13), (16, 3, 14)), ("TallGrassSouth", (45, 0, 13), (16, 3, 14))]},
-    {"id": "whisperwood", "name": "Whisperwood", "levels": "Lv 8-14", "x": (58, 88),
-     "tuft": (0.24, 0.45, 0.24), "patch": (0.15, 0.30, 0.16),
-     "patches": [("WhisperwoodNorth", (73, 0, -13), (16, 3, 14)), ("WhisperwoodSouth", (73, 0, 13), (16, 3, 14))]},
-    {"id": "thornreach", "name": "Thornreach", "levels": "Lv 12-20", "x": (88, 120),
-     "tuft": (0.6, 0.38, 0.2), "patch": (0.38, 0.26, 0.17),
-     "patches": [("TallGrassFar", (104, 0, 0), (22, 3, 24))]},
-]
+# --- wild areas: places, species and grass tints come from tools/generate_camps.py ------------
+# What stands around in each kind of area: trees, rocks, dead trees, small props (asset id, count).
+DRESSING = {
+    "Grass": (8, 3, 0, [("flower_yellow", 6), ("flower_red", 4), ("flower_purple", 4), ("bush", 4)]),
+    "Normal": (3, 12, 0, [("flower_yellow", 6), ("bush", 3)]),
+    "Water": (4, 4, 0, [("mushrooms", 6), ("bush", 8)]),
+    "Electric": (2, 8, 0, [("flower_yellow", 12)]),
+    "Fire": (0, 14, 12, []),
+    "Fanged beasts": (0, 18, 8, []),
+}
+DRESSING_BY_ID = {"whisperwood": (26, 5, 0, [("mushrooms", 10), ("bush", 6)]),
+                  "old_greenwood": (22, 5, 0, [("mushrooms", 10), ("bush", 6)])}
+GRASS_PATCHES = 5
 DEAD_WOOD = (0.26, 0.22, 0.2)
 SIGN_WOOD = (0.5, 0.34, 0.18)
 
@@ -440,7 +443,7 @@ def zone_sign(s, name, parent, x, z, title, levels):
 
 
 def dead_tree(s, name, parent, x, z, yaw, sc):
-    """Leafless primitive tree for Thornreach: trunk plus two angled branches (no model, no collider)."""
+    """Leafless primitive tree for burnt and stony areas: trunk plus two angled branches (no model, no collider)."""
     s.node(name, "Node3D", parent, {"transform": xform_rys(x, ground(x, z), z, yaw, sc)})
     path = join(parent, name)
     s.cyl("Trunk", path, (0, 1.3, 0), 0.12, 0.24, 2.6, DEAD_WOOD, 6)
@@ -454,76 +457,57 @@ def dead_tree(s, name, parent, x, z, yaw, sc):
         })
 
 
+def area_edge(area, out=0.0):
+    """The point of an area's rim nearest the town gate (plus `out` metres towards it): where travellers arrive."""
+    cx, cz, radius = area[3:6]
+    dx, dz = camps.GATE[0] - cx, camps.GATE[1] - cz
+    d = math.hypot(dx, dz)
+    return round(cx + dx / d * (radius + out), 1), round(cz + dz / d * (radius + out), 1)
+
+
 def wild_areas(s, rng, r_grass, r_tree):
-    """Three wild areas east of the gate, each with its own WildZoneData, grass tint, sign and props."""
+    """The themed areas: grass to look at, a sign where you arrive, and props. The mobs come from MobSpawner."""
     s.group("WildZone")
-    all_patches = [p for zone in ZONES for p in zone["patches"]]
-
-    def blocked(x, z, margin):
-        for _, pos, size in all_patches:
-            if abs(x - pos[0]) < size[0] / 2 + margin and abs(z - pos[2]) < size[2] / 2 + margin:
-                return True
-        return abs(z) < 4
-
-    def spot(zone, margin):
-        lo, hi = zone["x"]
-        for _ in range(400):
-            x, z = rng.uniform(lo + 1, hi - 1), rng.uniform(-32, 32)
-            if not blocked(x, z, margin):
-                return x, z
-        return None
-
     counter = {"tree": 0, "rock": 0, "decor": 0, "dead": 0}
 
-    def tree(x, z, sc):
-        i = counter["tree"]
-        s.node("WildTree%d" % i, None, "WildZone", {"transform": xform_s(x, ground(x, z), z, sc)}, instance=r_tree)
-        tree_variant(s, "WildZone/WildTree%d" % i, i)
-        counter["tree"] += 1
+    def spot(area):
+        _, _, _, cx, cz, radius = area[:6]
+        while True:
+            a, r = rng.uniform(0, math.tau), radius * math.sqrt(rng.random())
+            x, z = round(cx + r * math.cos(a), 2), round(cz + r * math.sin(a), 2)
+            if camps.is_free(ground, x, z):
+                return x, z
 
-    def boulder(x, z, r):
-        rock(s, "Rock%d" % counter["rock"], "WildZone", x, z, r)
-        counter["rock"] += 1
-
-    def prop(x, z, asset_id, scale=1.0):
-        decor(s, "Decor%d" % counter["decor"], "WildZone", x, z, asset_id, (x * 31 + z * 17) % 360, scale)
-        counter["decor"] += 1
-
-    # trees, rocks, (asset_id, count), dead trees per area
-    dressing = {
-        "goldmeadow_grass": (10, 5, [("flower_yellow", 6), ("flower_red", 4), ("flower_purple", 4), ("bush", 5)], 0),
-        "whisperwood": (26, 5, [("mushrooms", 10), ("bush", 6)], 0),
-        "thornreach": (4, 18, [], 12),
-    }
-    for zone in ZONES:
-        zid = zone["id"]
-        r_zone = s.ext_resource("Resource", "res://resources/zones/%s.tres" % zid)
-        lo, hi = zone["x"]
-        for name, pos, size in zone["patches"]:
-            s.node(name, None, "WildZone", {
-                "transform": xform(pos[0], ground(pos[0], pos[2]), pos[2]), "zone_data": 'ExtResource("%s")' % r_zone, "zone_size": vec3(*size),
-                "tuft_color": color(zone["tuft"]), "patch_color": color(zone["patch"]),
+    for area in camps.AREAS:
+        aid, name, theme, _, _, _, (lo, hi), _, tint = area
+        for i in range(GRASS_PATCHES):
+            x, z = spot(area)
+            s.node("Grass_%s_%d" % (aid, i), None, "WildZone", {
+                "transform": xform(x, ground(x, z), z), "encounters": "false", "zone_size": vec3(16, 3, 14),
+                "tuft_color": color(tint), "patch_color": color([round(c * 0.65, 3) for c in tint]),
             }, instance=r_grass)
-        zone_sign(s, "Sign_%s" % zid, "WildZone", lo + 2.5, -3.3, zone["name"], zone["levels"])
-        trees, rocks, props, dead = dressing[zid]
+        x, z = area_edge(area)
+        zone_sign(s, "Sign_%s" % aid, "WildZone", x, z, name, "Lv %d-%d" % (lo, hi))
+        trees, rocks, dead, props = DRESSING_BY_ID.get(aid, DRESSING[theme])
         for _ in range(trees):
-            p = spot(zone, 2)
-            if p:
-                tree(p[0], p[1], rng.uniform(0.85, 1.6))
+            x, z = spot(area)
+            n = counter["tree"]
+            s.node("WildTree%d" % n, None, "WildZone", {"transform": xform_s(x, ground(x, z), z, rng.uniform(0.85, 1.6))}, instance=r_tree)
+            tree_variant(s, "WildZone/WildTree%d" % n, n)
+            counter["tree"] += 1
         for _ in range(rocks):
-            p = spot(zone, 1)
-            if p:
-                boulder(p[0], p[1], rng.uniform(0.6, 1.8))
+            x, z = spot(area)
+            rock(s, "Rock%d" % counter["rock"], "WildZone", x, z, rng.uniform(0.6, 1.8))
+            counter["rock"] += 1
         for asset_id, count in props:
             for _ in range(count):
-                p = spot(zone, 0.5)
-                if p:
-                    prop(p[0], p[1], asset_id)
+                x, z = spot(area)
+                decor(s, "Decor%d" % counter["decor"], "WildZone", x, z, asset_id, (x * 31 + z * 17) % 360, 1.0)
+                counter["decor"] += 1
         for _ in range(dead):
-            p = spot(zone, 1.5)
-            if p:
-                dead_tree(s, "DeadTree%d" % counter["dead"], "WildZone", p[0], p[1], rng.uniform(0, 360), rng.uniform(0.9, 1.5))
-                counter["dead"] += 1
+            x, z = spot(area)
+            dead_tree(s, "DeadTree%d" % counter["dead"], "WildZone", x, z, rng.uniform(0, 360), rng.uniform(0.9, 1.5))
+            counter["dead"] += 1
 
 
 def build():
@@ -702,15 +686,11 @@ def build():
 
     # Wild areas --------------------------------------------------------------
     wild_areas(s, rng, r_grass, r_tree)
-    # One MobSpawner per zone; it only spawns when the zone's WildZoneData has world_combat on.
-    r_spawner = s.ext_resource("Script", "res://scripts/combat/mob_spawner.gd")
-    for zone in ZONES:
-        s.node("MobSpawner_%s" % zone["id"], "Node3D", "WildZone",
-               {"script": 'ExtResource("%s")' % r_spawner, "zone_id": '&"%s"' % zone["id"]})
+    s.node("MobSpawner", "Node3D", "WildZone",
+           {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/combat/mob_spawner.gd")})
     s.group("TeleportPoints")
-    for name, pos in [("Town", (0, 0.5, 10)), ("Goldmeadow", (40, 0.5, 0)),
-                      ("Whisperwood", (68, 0.5, 0)), ("Thornreach", (96, 0.5, 0))]:
-        s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(pos[0], pos[1] + ground(pos[0], pos[2]), pos[2])})
+    for name, (x, z) in [("Town", (0, 10))] + [(a[1], area_edge(a, 4.0)) for a in camps.AREAS]:
+        s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(x, 0.5 + ground(x, z), z)})
 
     s.node("Scatter", "Node3D", ".",
            {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/world_scatter.gd")})

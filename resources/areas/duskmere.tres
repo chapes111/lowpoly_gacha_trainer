@@ -1,0 +1,318 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/splashling.tres" id="c_splashling"]
+[ext_resource type="Resource" path="res://resources/creatures/reefclaw.tres" id="c_reefclaw"]
+
+[sub_resource type="Resource" id="duskmere_01"]
+script = ExtResource("2")
+id = &"duskmere_01"
+position = Vector3(86.4, 3.317, 258.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_02"]
+script = ExtResource("2")
+id = &"duskmere_02"
+position = Vector3(114.3, 3.497, 255.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_03"]
+script = ExtResource("2")
+id = &"duskmere_03"
+position = Vector3(149.2, -0.896, 244.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_04"]
+script = ExtResource("2")
+id = &"duskmere_04"
+position = Vector3(65.9, 2.868, 273.8)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_05"]
+script = ExtResource("2")
+id = &"duskmere_05"
+position = Vector3(114.6, -0.728, 289.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_06"]
+script = ExtResource("2")
+id = &"duskmere_06"
+position = Vector3(51.2, 4.18, 303.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_07"]
+script = ExtResource("2")
+id = &"duskmere_07"
+position = Vector3(170, -3.035, 273.2)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_08"]
+script = ExtResource("2")
+id = &"duskmere_08"
+position = Vector3(90.4, -0.578, 307.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_09"]
+script = ExtResource("2")
+id = &"duskmere_09"
+position = Vector3(156.1, -4.859, 301)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_10"]
+script = ExtResource("2")
+id = &"duskmere_10"
+position = Vector3(191.7, -2.083, 293.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_11"]
+script = ExtResource("2")
+id = &"duskmere_11"
+position = Vector3(43, 8.018, 337.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_12"]
+script = ExtResource("2")
+id = &"duskmere_12"
+position = Vector3(140.3, -2.204, 321.1)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_13"]
+script = ExtResource("2")
+id = &"duskmere_13"
+position = Vector3(76.1, 1.819, 339.6)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_14"]
+script = ExtResource("2")
+id = &"duskmere_14"
+position = Vector3(109.8, 1.192, 337.3)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_15"]
+script = ExtResource("2")
+id = &"duskmere_15"
+position = Vector3(165.6, -3.544, 332.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_16"]
+script = ExtResource("2")
+id = &"duskmere_16"
+position = Vector3(195.3, -2.801, 320.3)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_17"]
+script = ExtResource("2")
+id = &"duskmere_17"
+position = Vector3(59.2, 1.177, 364.8)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_18"]
+script = ExtResource("2")
+id = &"duskmere_18"
+position = Vector3(149.3, -0.33, 351.6)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_19"]
+script = ExtResource("2")
+id = &"duskmere_19"
+position = Vector3(127.5, 2.188, 365.1)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_20"]
+script = ExtResource("2")
+id = &"duskmere_20"
+position = Vector3(87.2, -1.317, 377.4)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_21"]
+script = ExtResource("2")
+id = &"duskmere_21"
+position = Vector3(108.5, -1.008, 389.7)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_22"]
+script = ExtResource("2")
+id = &"duskmere_22"
+position = Vector3(194, 5.573, 365.9)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_23"]
+script = ExtResource("2")
+id = &"duskmere_23"
+position = Vector3(145.3, 4.874, 402.1)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_24"]
+script = ExtResource("2")
+id = &"duskmere_24"
+position = Vector3(116, -1.768, 413.9)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 8.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="duskmere_25"]
+script = ExtResource("2")
+id = &"duskmere_25"
+position = Vector3(180.6, 10.699, 397.1)
+species = Array[ExtResource("3")]([ExtResource("c_splashling"), ExtResource("c_reefclaw")])
+weights = PackedFloat32Array(60, 40)
+min_level = 11
+max_level = 12
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"duskmere"
+display_name = "Duskmere"
+center = Vector2(130, 330)
+radius = 95
+min_level = 10
+max_level = 12
+theme = "Water"
+camps = Array[ExtResource("2")]([SubResource("duskmere_01"), SubResource("duskmere_02"), SubResource("duskmere_03"), SubResource("duskmere_04"), SubResource("duskmere_05"), SubResource("duskmere_06"), SubResource("duskmere_07"), SubResource("duskmere_08"), SubResource("duskmere_09"), SubResource("duskmere_10"), SubResource("duskmere_11"), SubResource("duskmere_12"), SubResource("duskmere_13"), SubResource("duskmere_14"), SubResource("duskmere_15"), SubResource("duskmere_16"), SubResource("duskmere_17"), SubResource("duskmere_18"), SubResource("duskmere_19"), SubResource("duskmere_20"), SubResource("duskmere_21"), SubResource("duskmere_22"), SubResource("duskmere_23"), SubResource("duskmere_24"), SubResource("duskmere_25")])

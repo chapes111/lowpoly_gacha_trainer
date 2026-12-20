@@ -1,0 +1,293 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/emberpup.tres" id="c_emberpup"]
+
+[sub_resource type="Resource" id="ashen_hollow_01"]
+script = ExtResource("2")
+id = &"ashen_hollow_01"
+position = Vector3(46.4, 1.059, -232.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_02"]
+script = ExtResource("2")
+id = &"ashen_hollow_02"
+position = Vector3(73.9, -4.952, -229.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_03"]
+script = ExtResource("2")
+id = &"ashen_hollow_03"
+position = Vector3(3.4, 5.424, -258.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_04"]
+script = ExtResource("2")
+id = &"ashen_hollow_04"
+position = Vector3(96.1, -5.383, -254.8)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_05"]
+script = ExtResource("2")
+id = &"ashen_hollow_05"
+position = Vector3(-27, 6.684, -264.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_06"]
+script = ExtResource("2")
+id = &"ashen_hollow_06"
+position = Vector3(42.7, 6.599, -272.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_07"]
+script = ExtResource("2")
+id = &"ashen_hollow_07"
+position = Vector3(67.4, 5.69, -290.3)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_08"]
+script = ExtResource("2")
+id = &"ashen_hollow_08"
+position = Vector3(1.7, 11.988, -295.1)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_09"]
+script = ExtResource("2")
+id = &"ashen_hollow_09"
+position = Vector3(100.1, 3.082, -288.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_10"]
+script = ExtResource("2")
+id = &"ashen_hollow_10"
+position = Vector3(-41.7, 14.653, -297.1)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_11"]
+script = ExtResource("2")
+id = &"ashen_hollow_11"
+position = Vector3(31, 11.788, -310)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_12"]
+script = ExtResource("2")
+id = &"ashen_hollow_12"
+position = Vector3(-17.3, 11.653, -314.7)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.6
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_13"]
+script = ExtResource("2")
+id = &"ashen_hollow_13"
+position = Vector3(92.5, 5.802, -314.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_14"]
+script = ExtResource("2")
+id = &"ashen_hollow_14"
+position = Vector3(64.8, 7.585, -319.3)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_15"]
+script = ExtResource("2")
+id = &"ashen_hollow_15"
+position = Vector3(11.3, 10.775, -339.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_16"]
+script = ExtResource("2")
+id = &"ashen_hollow_16"
+position = Vector3(114.7, 7.848, -328.2)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_17"]
+script = ExtResource("2")
+id = &"ashen_hollow_17"
+position = Vector3(-21.8, 7.773, -343)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_18"]
+script = ExtResource("2")
+id = &"ashen_hollow_18"
+position = Vector3(60.9, 2.885, -346.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_19"]
+script = ExtResource("2")
+id = &"ashen_hollow_19"
+position = Vector3(94.2, 4.721, -344.9)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.2
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_20"]
+script = ExtResource("2")
+id = &"ashen_hollow_20"
+position = Vector3(23.7, 4.705, -362.5)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.1
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_21"]
+script = ExtResource("2")
+id = &"ashen_hollow_21"
+position = Vector3(4, 1.203, -380.8)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.4
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_22"]
+script = ExtResource("2")
+id = &"ashen_hollow_22"
+position = Vector3(48, -4.325, -382.6)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="ashen_hollow_23"]
+script = ExtResource("2")
+id = &"ashen_hollow_23"
+position = Vector3(92.4, -3.406, -380.4)
+species = Array[ExtResource("3")]([ExtResource("c_emberpup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"ashen_hollow"
+display_name = "Ashen Hollow"
+center = Vector2(40, -310)
+radius = 95
+min_level = 8
+max_level = 10
+theme = "Fire"
+camps = Array[ExtResource("2")]([SubResource("ashen_hollow_01"), SubResource("ashen_hollow_02"), SubResource("ashen_hollow_03"), SubResource("ashen_hollow_04"), SubResource("ashen_hollow_05"), SubResource("ashen_hollow_06"), SubResource("ashen_hollow_07"), SubResource("ashen_hollow_08"), SubResource("ashen_hollow_09"), SubResource("ashen_hollow_10"), SubResource("ashen_hollow_11"), SubResource("ashen_hollow_12"), SubResource("ashen_hollow_13"), SubResource("ashen_hollow_14"), SubResource("ashen_hollow_15"), SubResource("ashen_hollow_16"), SubResource("ashen_hollow_17"), SubResource("ashen_hollow_18"), SubResource("ashen_hollow_19"), SubResource("ashen_hollow_20"), SubResource("ashen_hollow_21"), SubResource("ashen_hollow_22"), SubResource("ashen_hollow_23")])

@@ -4,8 +4,6 @@ extends ModalUI
 ## Lets you skip the grind: tokens, pity, healing, forced battles, grant any creature.
 
 const TOKEN_GRANT: int = 100
-## Marker3Ds under the world's TeleportPoints node (tools/generate_world.py).
-const TELEPORTS: Array[String] = ["Town", "Goldmeadow", "Whisperwood", "Thornreach"]
 const SPAWN_TABLE_ROLLS: int = 50
 
 var _picker: OptionButton
@@ -116,17 +114,20 @@ func _build_ui() -> void:
 	level_row.add_child(set_button)
 	# Wild zones: teleports, forced encounter, spawn table.
 	right.add_child(UIKit.make_label("Teleport", 16))
-	var tp_row := HBoxContainer.new()
-	tp_row.add_theme_constant_override("separation", 6)
+	var tp_row := GridContainer.new()
+	tp_row.columns = 4
+	tp_row.add_theme_constant_override("h_separation", 6)
+	tp_row.add_theme_constant_override("v_separation", 6)
 	right.add_child(tp_row)
-	for point: String in TELEPORTS:
-		var tp := UIKit.make_button(point, Vector2(0.0, 40.0))
+	for point: String in teleport_names():
+		var tp := UIKit.make_button(point, Vector2(0.0, 32.0))
 		tp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tp.add_theme_font_size_override("font_size", 14)
 		tp.pressed.connect(teleport.bind(point))
 		tp_row.add_child(tp)
-	_add_button(right, "Force encounter in nearest zone", _on_force_nearest)
-	_add_button(right, "Print zone spawn table (50 per zone)", _on_print_spawn_table)
+	_add_button(right, "Force encounter (nearest camp's species)", _on_force_nearest)
+	_add_button(right, "Turn-based battle (old mode)", _on_turn_based)
+	_add_button(right, "Print spawn table (50 per area)", _on_print_spawn_table)
 
 	# Shop and economy.
 	var item_row := HBoxContainer.new()
@@ -359,6 +360,14 @@ func _on_print_curve() -> String:
 	return report
 
 
+## "Town" and every area: Marker3Ds under the world's TeleportPoints node (tools/generate_world.py).
+static func teleport_names() -> Array[String]:
+	var out: Array[String] = ["Town"]
+	for area: AreaData in CreatureDB.get_areas():
+		out.append(area.display_name)
+	return out
+
+
 ## Moves the player to a TeleportPoints marker and closes the panel. Returns false if it is missing.
 func teleport(point: String) -> bool:
 	var world := get_parent()
@@ -373,79 +382,52 @@ func teleport(point: String) -> bool:
 	return true
 
 
-## Starts an encounter from the tall-grass patch nearest the player. Returns the wild creature or null.
-## In a world-combat zone it spawns a wild mob 6 m in front of the player instead of a battle screen.
+## Spawns a wild mob of the nearest camp's kind 6 m in front of the player. Returns it or null.
 func _on_force_nearest() -> CreatureInstance:
 	var player := get_parent().get_node_or_null("Player") as Node3D
-	var nearest: TallGrassZone = null
-	var best: float = INF
-	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
-		var zone := node as TallGrassZone
-		var d: float = zone.global_position.distance_squared_to(player.global_position) if player else 0.0
-		if d < best:
-			best = d
-			nearest = zone
-	if nearest == null:
-		GameManager.toast("No tall grass in this scene.")
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	if spawner == null or player == null:
+		GameManager.toast("No wild creatures in this scene.")
 		return null
 	close()
-	if nearest.zone_data != null and nearest.zone_data.world_combat:
-		return _force_mob(nearest.zone_data.id, player)
-	var wild := nearest.trigger_encounter()
-	if wild != null:
-		print("Forced encounter in %s: %s Lv %d" % [
-			nearest.get_display_name() if nearest.zone_data else String(nearest.name), wild.data.display_name, wild.level])
-	return wild
-
-
-func _force_mob(zone_id: StringName, player: Node3D) -> CreatureInstance:
-	var spawner: MobSpawner = null
-	for node: Node in get_tree().get_nodes_in_group(&"mob_spawner"):
-		if (node as MobSpawner).zone_id == zone_id:
-			spawner = node as MobSpawner
-	if spawner == null or player == null:
-		GameManager.toast("No mob spawner for this zone.")
-		return null
 	var rig := player.get_node_or_null(^"CameraRig") as CameraRig
-	var yaw: float = rig.yaw if rig != null else 0.0
+	var yaw: float = rig.rotation.y if rig != null else 0.0
 	var pos: Vector3 = player.global_position + Vector3.FORWARD.rotated(Vector3.UP, yaw) * 6.0
 	if WorldTerrain.has_terrain():
 		pos.y = WorldTerrain.height_at(pos.x, pos.z) + 0.5
 	var mob := spawner.spawn_at(pos)
 	if mob == null:
-		# Every slot is busy: recycle the farthest mob.
-		var far: WildMob = null
-		var best: float = -1.0
-		for m: WildMob in spawner.mobs:
-			var dd: float = m.global_position.distance_squared_to(player.global_position)
-			if dd > best:
-				best = dd
-				far = m
-		spawner.release(far)
-		mob = spawner.spawn_at(pos)
-	if mob == null:
+		GameManager.toast("Too many creatures are out already.")
 		return null
 	print("Forced mob: %s Lv %d" % [mob.get_instance().data.display_name, mob.get_instance().level])
 	return mob.get_instance()
 
 
-## Rolls SPAWN_TABLE_ROLLS encounters per zone and prints species counts and levels seen.
+## The turn-based battle screen, kept for later: a creature of the first zone table.
+func _on_turn_based() -> CreatureInstance:
+	if not GameManager.has_living_party_member():
+		GameManager.toast("Your team is exhausted! Heal at the shrine.")
+		return null
+	var wild := CreatureDB.roll_zone_encounter(CreatureDB.get_zones()[0])
+	close()
+	GameManager.request_wild_battle(wild)
+	return wild
+
+
+## Rolls SPAWN_TABLE_ROLLS spawns per area and prints the species counts.
 func _on_print_spawn_table() -> String:
 	var lines: Array[String] = []
-	for zone: WildZoneData in CreatureDB.get_zones():
+	for area: AreaData in CreatureDB.get_areas():
 		var counts: Dictionary = {}
-		var lo: int = 999
-		var hi: int = 0
 		for i: int in SPAWN_TABLE_ROLLS:
-			var wild := CreatureDB.roll_zone_encounter(zone)
-			counts[wild.data.display_name] = int(counts.get(wild.data.display_name, 0)) + 1
-			lo = mini(lo, wild.level)
-			hi = maxi(hi, wild.level)
+			var camp: SpawnCamp = area.camps.pick_random()
+			var kind: String = camp.pick_species().display_name
+			counts[kind] = int(counts.get(kind, 0)) + 1
 		var parts: Array[String] = []
 		for species: String in counts:
 			parts.append("%s %d" % [species, counts[species]])
 		parts.sort()
-		lines.append("%s (%s, levels seen %d-%d): %s" % [zone.display_name, zone.level_text(), lo, hi, ", ".join(parts)])
+		lines.append("%s (%s, %d camps): %s" % [area.display_name, area.level_text(), area.camps.size(), ", ".join(parts)])
 	var report: String = "\n".join(lines)
 	print(report)
 	GameManager.toast("Spawn table printed to the Output panel / browser console.")

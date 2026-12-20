@@ -1,0 +1,281 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/pebblepup.tres" id="c_pebblepup"]
+
+[sub_resource type="Resource" id="rockfall_downs_01"]
+script = ExtResource("2")
+id = &"rockfall_downs_01"
+position = Vector3(-151.6, 14.623, 168.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_02"]
+script = ExtResource("2")
+id = &"rockfall_downs_02"
+position = Vector3(-191.1, 4.56, 121.9)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.2
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_03"]
+script = ExtResource("2")
+id = &"rockfall_downs_03"
+position = Vector3(-213.9, 6.808, 108.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.2
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_04"]
+script = ExtResource("2")
+id = &"rockfall_downs_04"
+position = Vector3(-191.1, 8.794, 164.2)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_05"]
+script = ExtResource("2")
+id = &"rockfall_downs_05"
+position = Vector3(-154, 19.281, 204.1)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_06"]
+script = ExtResource("2")
+id = &"rockfall_downs_06"
+position = Vector3(-183.1, 13.958, 197.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_07"]
+script = ExtResource("2")
+id = &"rockfall_downs_07"
+position = Vector3(-246.8, 10.867, 110.4)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_08"]
+script = ExtResource("2")
+id = &"rockfall_downs_08"
+position = Vector3(-216.5, 5.372, 191.2)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_09"]
+script = ExtResource("2")
+id = &"rockfall_downs_09"
+position = Vector3(-239, 5.993, 164.6)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 2
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_10"]
+script = ExtResource("2")
+id = &"rockfall_downs_10"
+position = Vector3(-182.3, 10.888, 233.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_11"]
+script = ExtResource("2")
+id = &"rockfall_downs_11"
+position = Vector3(-253.8, 9.148, 142.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 9
+max_level = 10
+count = 1
+wander_radius = 9.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_12"]
+script = ExtResource("2")
+id = &"rockfall_downs_12"
+position = Vector3(-212.8, 4.486, 226.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_13"]
+script = ExtResource("2")
+id = &"rockfall_downs_13"
+position = Vector3(-280.9, 6.174, 134.1)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_14"]
+script = ExtResource("2")
+id = &"rockfall_downs_14"
+position = Vector3(-242.9, 2.857, 205.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 9.2
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_15"]
+script = ExtResource("2")
+id = &"rockfall_downs_15"
+position = Vector3(-270, 2.646, 171.8)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_16"]
+script = ExtResource("2")
+id = &"rockfall_downs_16"
+position = Vector3(-267.3, 1.084, 195.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_17"]
+script = ExtResource("2")
+id = &"rockfall_downs_17"
+position = Vector3(-210.5, 3.78, 267.5)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_18"]
+script = ExtResource("2")
+id = &"rockfall_downs_18"
+position = Vector3(-243.5, 0.426, 242.4)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_19"]
+script = ExtResource("2")
+id = &"rockfall_downs_19"
+position = Vector3(-309.9, -0.678, 170.3)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_20"]
+script = ExtResource("2")
+id = &"rockfall_downs_20"
+position = Vector3(-284.1, -5.51, 221.7)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_21"]
+script = ExtResource("2")
+id = &"rockfall_downs_21"
+position = Vector3(-310.4, -5.361, 201.6)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="rockfall_downs_22"]
+script = ExtResource("2")
+id = &"rockfall_downs_22"
+position = Vector3(-277.4, -6.855, 258)
+species = Array[ExtResource("3")]([ExtResource("c_pebblepup")])
+weights = PackedFloat32Array(100)
+min_level = 10
+max_level = 11
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"rockfall_downs"
+display_name = "Rockfall Downs"
+center = Vector2(-230, 190)
+radius = 90
+min_level = 9
+max_level = 11
+theme = "Normal"
+camps = Array[ExtResource("2")]([SubResource("rockfall_downs_01"), SubResource("rockfall_downs_02"), SubResource("rockfall_downs_03"), SubResource("rockfall_downs_04"), SubResource("rockfall_downs_05"), SubResource("rockfall_downs_06"), SubResource("rockfall_downs_07"), SubResource("rockfall_downs_08"), SubResource("rockfall_downs_09"), SubResource("rockfall_downs_10"), SubResource("rockfall_downs_11"), SubResource("rockfall_downs_12"), SubResource("rockfall_downs_13"), SubResource("rockfall_downs_14"), SubResource("rockfall_downs_15"), SubResource("rockfall_downs_16"), SubResource("rockfall_downs_17"), SubResource("rockfall_downs_18"), SubResource("rockfall_downs_19"), SubResource("rockfall_downs_20"), SubResource("rockfall_downs_21"), SubResource("rockfall_downs_22")])

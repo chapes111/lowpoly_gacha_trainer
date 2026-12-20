@@ -1,10 +1,11 @@
 extends Node
 ## World benchmark: boots through the start menu like a player, then runs one scripted route, the same on
 ## desktop and web; prints and shows JSON.
-##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [shots=<dir>]
+##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [area=<id>] [shots=<dir>]
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
-## Phases: engage, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
-## party = tank, healer and damage (companions playing) against 8 mobs; run it alone, Goldmeadow then keeps 8 mobs.
+## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
+## areas = a run through the area with the most mobs and a fight there, all its camps awake.
+## party = tank, healer and damage (companions playing) against 8 mobs; run it alone.
 ## look = still shots of fixed views (gate, vista, plaza, tavern, shrine, hills) with the HUD hidden; on the desktop
 ## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {..}, "sky": {..}}}.
 ## engage = Goldmeadow's real mobs from first sight to the first kill; firstuse = each effect alone (use nowarm).
@@ -32,6 +33,8 @@ var _begin_usec: int = 0
 var _novsync: bool = false
 var _shots: String = ""
 var _looks: String = ""
+## The areas phase runs here instead of in the area with the most mobs.
+var _area_id: StringName = &""
 ## Phases to run (the default set when empty).
 var _only: PackedStringArray = PackedStringArray()
 var _nan_reported: bool = false
@@ -66,13 +69,14 @@ func _ready() -> void:
 		_nowarm = _nowarm or a == "nowarm"
 		if a.begins_with("only="):
 			_only = a.trim_prefix("only=").split(",")
+		if a.begins_with("area="):
+			_area_id = a.trim_prefix("area=")
 		if a.begins_with("looks="):
 			_looks = a.trim_prefix("looks=")
 		if a.begins_with("shots="):
 			_shots = a.trim_prefix("shots=")
 	if _only.has("party"):
 		WorldCombat.party_size = CombatConfig.MAX_ACTIVE_CREATURES
-		CreatureDB.get_zone(&"goldmeadow_grass").spawn_max_alive = CombatConfig.MAX_MOBS
 		for id: StringName in [&"pebblepup", &"leafkit"]:
 			GameManager.add_creature(CreatureDB.get_creature(id), 5)
 	get_viewport().gui_disable_input = true  # a stray key or click must not open a menu mid-run
@@ -165,6 +169,8 @@ func _run() -> void:
 		await _phase_first_use()
 	if _wants("engage"):
 		await _phase_engage()
+	if _wants("areas"):
+		await _phase_areas()
 	if _wants("village"):
 		_place(Vector3(15.0, 0.5, 0.0), PI * 0.5, -10.0, 7.0)
 		await _wait(1.5)
@@ -288,7 +294,7 @@ func _phase_first_use() -> void:
 	_status("first use of each combat effect")
 	result["first_use_ms"] = {}
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
@@ -319,10 +325,11 @@ func _phase_first_use() -> void:
 		await _first_use("part: ring " + part, func() -> void: ring.visible = true)
 	spot.queue_free()
 	var i: int = 0
-	for entry: WildEntry in spawner.zone.entries:
+	for id: StringName in [&"leafkit", &"pebblepup", &"splashling"]:
 		var m: WildMob = spawner.mobs[i]
-		await _first_use("mob " + String(entry.species.id), func() -> void:
-			m.spawn(CreatureInstance.create(entry.species, 5), _on_ground(41.0 + 2.0 * i, -5.0), spawner._patches[0], 0.0))
+		var at_mob: Vector3 = _on_ground(41.0 + 2.0 * i, -5.0)
+		await _first_use("mob " + String(id), func() -> void:
+			m.spawn(CreatureInstance.create(CreatureDB.get_creature(id), 5), at_mob, 0.0, at_mob, 0.0))
 		i += 1
 	var mob: WildMob = spawner.mobs[0]
 	var at: Vector3 = mob.global_position + Vector3.UP * 1.6
@@ -346,12 +353,19 @@ func _phase_first_use() -> void:
 	await _first_use("toast", func() -> void: GameManager.toast("A toast"))
 
 
-## Goldmeadow as a player meets it: first sight, six mobs at once, the first hits and the first kill.
+## Six mobs in the field outside the gate: first sight, all at once, the first hits and the first kill.
 func _phase_engage() -> void:
 	_status("first fight in Goldmeadow")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
 	_place(Vector3(15.0, 0.5, 0.0), WALK_YAW_EAST, -12.0, 7.0)
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var pack: Array[WildMob] = spawner.mobs.slice(0, 6)
+	for i: int in 6:
+		var spot: Vector3 = _on_ground(42.0 + 3.0 * (i % 3), -12.0 if i < 3 else 12.0, 0.5)
+		pack[i].spawn(CreatureInstance.create(CreatureDB.get_creature([&"leafkit", &"pebblepup", &"splashling"][i % 3]), 5), spot, 0.1 * i / 6.0, spot, 5.0)
 	await _wait(1.5)
 	_begin()
 	_mark = "walk from the gate"
@@ -359,7 +373,7 @@ func _phase_engage() -> void:
 	var seen := _end("first_sight")
 	seen["long_frames"] = _long.duplicate()
 	var mob: WildMob = null
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		if m.is_alive() and (mob == null or m.global_position.distance_to(player.global_position) < mob.global_position.distance_to(player.global_position)):
 			mob = m
 	_begin()
@@ -370,7 +384,7 @@ func _phase_engage() -> void:
 	wc.begin_possession()
 	await _wait(0.6)
 	_mark = "six mobs pulled"
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		m.pull(wc.avatar)
 	var t: float = 0.0
 	var kills: Array[int] = [0]
@@ -401,8 +415,82 @@ func _phase_engage() -> void:
 	out["missed_points"] = missed
 	print("BENCH engage ", JSON.stringify(out))
 	mob.died.disconnect(on_died)
+	for m: WildMob in pack:
+		spawner.release(m)
+	wc.set_target(null)
+	wc.engaged.clear()
+	wc.end_possession()
+	spawner.set_physics_process(true)
+
+
+## The area with the most mobs in reach: a run through the middle, then a fight with a pair while the rest live on.
+func _phase_areas() -> void:
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var best: AreaData = null
+	var most: int = 0
+	for area: AreaData in CreatureDB.get_areas():
+		var n: int = 0
+		for camp: MobSpawner.Camp in spawner.camps:
+			if Vector2(camp.data.position.x, camp.data.position.z).distance_to(area.center) <= CombatConfig.CAMP_WAKE_RADIUS:
+				n += camp.data.count
+		if n > most and _area_id == &"" or area.id == _area_id:
+			most = n
+			best = area
+	_status("areas: %s, %d mobs" % [best.display_name, most])
+	var c: Vector2 = best.center
+	var r: float = best.radius
+	_place(_on_ground(c.x - r, c.y, 0.5), WALK_YAW_EAST, -14.0, 8.0)
+	_begin()  # the spawning of a whole area counts too
+	_mark = "area wakes"
+	var spawns: Array[int] = [0]
+	var on_spawn := func(m: WildMob) -> void:
+		spawns[0] += 1
+		_mark = "spawn %d %s" % [spawns[0], m.get_instance().data.id]
+	spawner.mob_spawned.connect(on_spawn)
+	await _wait(2.0)
+	var woke: int = spawns[0]
+	_mark = "run"
+	var missed: int = await _run_through([c + Vector2(-r * 0.4, r * 0.2), c, c + Vector2(r * 0.4, -r * 0.2), c + Vector2(r * 0.2, r * 0.5), c] as Array[Vector2], 25.0)
+	var live: int = spawner.alive_count()
+	var run := _end("areas_run")
+	run["area"] = best.display_name
+	spawner.mob_spawned.disconnect(on_spawn)
+	run["mobs"] = live
+	run["spawns"] = [woke, spawns[0]]
+	run["missed_points"] = missed
+	run["long_frames"] = _long.duplicate()
+	await _shot("area")
+	var foes: Array[WildMob] = []
 	for m: WildMob in spawner.mobs:
-		m.force_evade()
+		if m.is_alive():
+			foes.append(m)
+	foes.sort_custom(func(a: WildMob, b: WildMob) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
+	foes = foes.slice(0, 2)
+	_begin()
+	wc.set_target(foes[0])
+	wc.begin_possession()
+	for m: WildMob in foes:
+		m.pull(wc.avatar)
+	var t: float = 0.0
+	while t < 20.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if wc.unit != null:
+			wc.unit.heal_full()
+		for m: WildMob in foes:
+			if m.unit != null:
+				m.unit.heal_full()
+		if wc.target != null:
+			wc.avatar.face_towards(wc.target.global_position)
+			if int(t * 60.0) % 90 == 0:
+				wc.use_ability(randi() % wc.unit.moves.size())
+	var out := _end("areas_fight")
+	out["mobs"] = spawner.alive_count()
+	out["long_frames"] = _long.duplicate()
+	print("BENCH areas ", JSON.stringify(run), " ", JSON.stringify(out))
+	for m: WildMob in foes:
+		spawner.release(m)
 	wc.set_target(null)
 	wc.engaged.clear()
 	wc.end_possession()
@@ -614,7 +702,7 @@ func _find_slope() -> Vector2:
 func _phase_fight() -> void:
 	_status("fight: 6 mobs on a hillside")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
@@ -632,11 +720,12 @@ func _phase_fight() -> void:
 		var p: Vector2 = at + dir * 18.0
 		var pos := _on_ground(p.x, p.y, 0.5)
 		spawner.mobs[i].spawn(CreatureInstance.create(CreatureDB.get_creature(species[i]), 5), pos,
-			AABB(Vector3(p.x - 8.0, pos.y, p.y - 8.0), Vector3(16.0, 3.0, 16.0)), 0.1 * i / 6.0)
+			0.1 * i / 6.0, pos, 8.0)
 		start_d.append(18.0)
 	await _wait(0.5)
+	var pack: Array[WildMob] = spawner.mobs.slice(0, 6)
 	_begin()
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		m.pull(wc.avatar)
 	var reached: Array[float] = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
 	var t: float = 0.0
@@ -675,9 +764,9 @@ func _phase_fight() -> void:
 	out["evade_ticks"] = evades
 	out["mob_ground_gap_max_m"] = snappedf(mob_gap, 0.001)
 	out["ring_ground_gap_max_m"] = snappedf(ring_gap, 0.001)
-	out["bars_visible"] = spawner.mobs.filter(func(m: WildMob) -> bool: return m.bar.visible).size()
+	out["bars_visible"] = pack.filter(func(m: WildMob) -> bool: return m.bar.visible).size()
 	print("BENCH fight ", JSON.stringify(out))
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		spawner.release(m)
 	wc.set_target(null)
 	wc.engaged.clear()
@@ -688,17 +777,19 @@ func _phase_fight() -> void:
 func _phase_party() -> void:
 	_status("party fight: 3 creatures, 8 mobs")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner_goldmeadow_grass") as MobSpawner
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
 	_place(_on_ground(45.0, 2.0), 0.0, -18.0, 9.0)
 	await _wait(1.5)
-	for i: int in spawner.mobs.size():
-		spawner.spawn_slot(i, _on_ground(38.0 + 2.0 * i, -12.0, 0.5))
+	var pack: Array[WildMob] = spawner.mobs.slice(0, 8)
+	for i: int in pack.size():
+		var spot: Vector3 = _on_ground(38.0 + 2.0 * i, -12.0, 0.5)
+		pack[i].spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 5), spot, 0.1 * i / 8.0, spot, 4.0)
 	await _wait(0.5)
 	_begin()
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		m.pull(wc.avatar)
 	var t: float = 0.0
 	var engaged_max: int = 0
@@ -710,7 +801,7 @@ func _phase_party() -> void:
 		for u: CombatUnit in wc.units:
 			if u != null:
 				u.hp = maxf(u.hp, u.max_hp * 0.5)  # hurt enough to keep the healer busy, never down
-		for m: WildMob in spawner.mobs:
+		for m: WildMob in pack:
 			if m.unit != null:
 				m.unit.heal_full()
 		engaged_max = maxi(engaged_max, wc.engaged.size())
@@ -724,7 +815,7 @@ func _phase_party() -> void:
 			await _shot("party")
 			_last_usec = 0
 			_recording = true
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		on_tank += 1 if m.target_slot() == 1 else 0
 	var out := _end("party_3_vs_8")
 	out["creatures"] = wc.living_count()
@@ -732,7 +823,7 @@ func _phase_party() -> void:
 	out["mobs_on_tank_at_end"] = on_tank
 	out["long_frames"] = _long.duplicate()
 	print("BENCH party ", JSON.stringify(out))
-	for m: WildMob in spawner.mobs:
+	for m: WildMob in pack:
 		spawner.release(m)
 	wc.set_target(null)
 	wc.engaged.clear()

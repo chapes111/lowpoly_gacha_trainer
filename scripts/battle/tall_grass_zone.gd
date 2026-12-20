@@ -8,6 +8,8 @@ extends Area3D
 const LAYER_ENCOUNTER: int = 16  # bit value of layer 5
 const MASK_PLAYER: int = 2       # bit value of layer 2
 
+## False: only grass to look at (the open world). True: turn-based encounters while walking in it.
+@export var encounters: bool = true
 ## Encounter table for this patch. Null = legacy behaviour (min/max_level, encounter_chance, global pool).
 @export var zone_data: WildZoneData
 @export var zone_size: Vector3 = Vector3(14.0, 3.0, 14.0)
@@ -30,7 +32,9 @@ var blade_points: PackedVector3Array = PackedVector3Array()
 
 func _ready() -> void:
 	add_to_group(&"tall_grass")
-	collision_layer = LAYER_ENCOUNTER
+	set_physics_process(encounters)
+	monitoring = encounters
+	collision_layer = LAYER_ENCOUNTER if encounters else 0
 	collision_mask = MASK_PLAYER
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
@@ -54,8 +58,6 @@ func _physics_process(delta: float) -> void:
 	_last_pos = pos
 	if GameManager.is_input_locked or not _player.is_on_floor():
 		return
-	if zone_data != null and zone_data.world_combat:
-		return  # wild mobs roam this zone instead (MobSpawner); no turn-based encounter rolls
 	_distance_accum += moved
 	if _distance_accum < get_step_distance():
 		return
@@ -112,8 +114,6 @@ func _on_body_entered(body: Node3D) -> void:
 		_player = player
 		_last_pos = player.global_position
 		_distance_accum = 0.0
-		if zone_data != null:
-			GameManager.emit_event(&"grass_entered", {"zone_id": zone_data.id})
 
 
 func _on_body_exited(body: Node3D) -> void:
@@ -182,4 +182,5 @@ func _build_placeholder_visuals() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, randf() * TAU), pos))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	mmi.visibility_range_end = 200.0
 	add_child(mmi)

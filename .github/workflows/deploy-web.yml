@@ -1,11 +1,10 @@
 name: Deploy Web Build
 
-# Every push to main exports the game for the browser and publishes it to GitHub Pages.
+# Exports the game for the browser and publishes it to GitHub Pages. Runs only when started by hand
+# (Actions > Deploy Web Build > Run workflow, or `gh workflow run`), so a merge to main never publishes.
 # One-time setup: repo Settings > Pages > Source = "GitHub Actions".
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

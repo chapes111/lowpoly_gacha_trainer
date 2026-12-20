@@ -1,0 +1,209 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/sparkmouse.tres" id="c_sparkmouse"]
+
+[sub_resource type="Resource" id="sparkwind_hill_01"]
+script = ExtResource("2")
+id = &"sparkwind_hill_01"
+position = Vector3(216.3, 16.069, 53)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_02"]
+script = ExtResource("2")
+id = &"sparkwind_hill_02"
+position = Vector3(213.7, 19.918, 100)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_03"]
+script = ExtResource("2")
+id = &"sparkwind_hill_03"
+position = Vector3(200.8, 19.085, 125.7)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 2
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_04"]
+script = ExtResource("2")
+id = &"sparkwind_hill_04"
+position = Vector3(251.3, 9.856, 63.2)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_05"]
+script = ExtResource("2")
+id = &"sparkwind_hill_05"
+position = Vector3(210.4, 19.36, 151.4)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_06"]
+script = ExtResource("2")
+id = &"sparkwind_hill_06"
+position = Vector3(247.7, 14.015, 90.4)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_07"]
+script = ExtResource("2")
+id = &"sparkwind_hill_07"
+position = Vector3(271.1, 3.588, 48.5)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 1
+wander_radius = 8.3
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_08"]
+script = ExtResource("2")
+id = &"sparkwind_hill_08"
+position = Vector3(235.3, 15.531, 140.8)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 7
+max_level = 8
+count = 2
+wander_radius = 9
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_09"]
+script = ExtResource("2")
+id = &"sparkwind_hill_09"
+position = Vector3(280.3, 13.838, 91.7)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_10"]
+script = ExtResource("2")
+id = &"sparkwind_hill_10"
+position = Vector3(268.1, 14.095, 120.6)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_11"]
+script = ExtResource("2")
+id = &"sparkwind_hill_11"
+position = Vector3(255.2, 12.526, 157.6)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 9
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_12"]
+script = ExtResource("2")
+id = &"sparkwind_hill_12"
+position = Vector3(301, 2.363, 54.8)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_13"]
+script = ExtResource("2")
+id = &"sparkwind_hill_13"
+position = Vector3(309.9, 11.134, 84.1)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_14"]
+script = ExtResource("2")
+id = &"sparkwind_hill_14"
+position = Vector3(294.5, 14.76, 135.9)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_15"]
+script = ExtResource("2")
+id = &"sparkwind_hill_15"
+position = Vector3(285.3, 13.365, 164)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="sparkwind_hill_16"]
+script = ExtResource("2")
+id = &"sparkwind_hill_16"
+position = Vector3(321.7, 15.09, 123.8)
+species = Array[ExtResource("3")]([ExtResource("c_sparkmouse")])
+weights = PackedFloat32Array(100)
+min_level = 8
+max_level = 9
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"sparkwind_hill"
+display_name = "Sparkwind Hill"
+center = Vector2(260, 105)
+radius = 75
+min_level = 7
+max_level = 9
+theme = "Electric"
+camps = Array[ExtResource("2")]([SubResource("sparkwind_hill_01"), SubResource("sparkwind_hill_02"), SubResource("sparkwind_hill_03"), SubResource("sparkwind_hill_04"), SubResource("sparkwind_hill_05"), SubResource("sparkwind_hill_06"), SubResource("sparkwind_hill_07"), SubResource("sparkwind_hill_08"), SubResource("sparkwind_hill_09"), SubResource("sparkwind_hill_10"), SubResource("sparkwind_hill_11"), SubResource("sparkwind_hill_12"), SubResource("sparkwind_hill_13"), SubResource("sparkwind_hill_14"), SubResource("sparkwind_hill_15"), SubResource("sparkwind_hill_16")])

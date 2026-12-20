@@ -86,14 +86,19 @@ Branch `feature/terrain`, slice 1: real terrain (2026-12-18):
   Terrain3D's shader exceeded the 16 KB uniform block of Apple GPUs. Fixed in the bake (region map packed)
 - [x] Ground confirmed visible in Safari (2026-12-19, local web build on the Mac): the packed region map fixed it
 
-Branch `feature/party-combat`: roles and party combat (in progress, waiting for a playtest):
+Branch `feature/party-combat`: one creature in the open world, themed areas (waiting for a playtest):
 - [x] Tank, healer and damage roles, ability kits with unlock levels (no save change), Taunt, Guard, Heal, Renew, Burst
-- [x] The first three living party members fight together; mobs attack by threat and nearby ones join, up to one per
-  living creature. Tokens once per kill, full XP to everyone standing, defeat only when all three are down
-- [x] Companions play the two creatures you don't control; Z/X/C or a click on a party frame swaps
-- [x] Party frames, target's target, locked hotbar slots, team tip; `party` phase in `tests/world_bench.gd`
-- [ ] Playtest, then role and ability details in the party screen, setting the active trio there, role on the summon card
-- [ ] Balance: the trio keeps about 95% HP against 6 mobs (goal 30-60%), three damage creatures win 2-5% (goal 40-70%)
+- [x] 3-creature party with threat, companions and party frames: built, off in the open world
+  (`CombatConfig.ACTIVE_PARTY_SIZE` 1), kept for dungeons
+- [x] Every press of an ability acts or says why not; the GCD sweeps over every slot; F1 "Log ability presses"
+- [x] One active creature: Z/X/C or the party screen out of combat, the next one steps in on a faint
+- [x] Every role fine alone at Lv 5-15 (median fight: damage 18 s, tank 21 s, healer 24 s); party screen shows role
+  and ability details
+- [x] 14 areas with 291 spawn camps about 30 m apart, all with world combat; camps wake near the player
+- [x] macOS and Windows export presets; the web deploy starts only by hand
+- [x] Desktop at 1080p with 37-40 mobs out: 90-100 fps while running, 100+ fighting, no frame over 34 ms except one
+  of 37-39 ms right after a teleport (a body's first move after a long jump was the cause of 25-65 ms hitches)
+- [ ] Playtest, then tune (Reefclaw alone is slow: 36-40 s)
 
 Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Exposure (2a): sunlit plaza 98% -> 73% bright, no near-white; grass hue 58 -> 73 degrees. The target is 80-140:
@@ -130,10 +135,12 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 -
 
 ## Ideas backlog
-- Hide mob names beyond about 60 m (far-away names still overlap on the horizon; not decided)
+- [x] Mob names show within 45 m only
 - Shorter first world load: Chromium takes about 18 s, nearly all shader compiling (each material option
   combination adds a program)
-- Mobs roam the whole area (a later slice; needs its own plan)
+- [x] Mobs roam the whole map: themed areas and spawn camps (resources/areas/)
+- Dungeons: 3-creature party mode (`WorldCombat.party_size` 3; needs its own balance, the trio is too safe)
+- Quests that point at one area (`area_entered`, area and camp ids)
 - Village music loop (the slot exists: `assets/audio/music/village.ogg`; Settings then shows a Music slider)
 - Higher-level zones (wild creatures top out at Lv 20, so levelling past ~30 is still slow)
 - Daily token reward
@@ -141,8 +148,9 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - NPCs and quests in the tavern
 - [x] Onboarding: start menu, tutorial goals, hint cards (scripts/onboarding/)
 - [x] World combat core, slice 1 (scripts/combat/)
-- Next combat slices: creature roles, fighting with the party, threat, the trainer's own action bar
-- Convert Whisperwood and Thornreach to real-time world combat (medium priority)
+- [x] Creature roles, threat and fighting with the party
+- The trainer's own action bar
+- [x] All areas use real-time world combat
 - Keep turn-based battle only as an optional mini-game (low priority)
 - [x] Shrine summon cinematic (scripts/gacha/summon_cinematic.gd)
 - [x] Shop, inventory and economy pass: merchant, orb types, potions, Economy class (pull cost 50)

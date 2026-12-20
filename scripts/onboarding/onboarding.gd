@@ -13,9 +13,12 @@ extends Node
 static var enabled: bool = true
 
 const CARD_SECONDS: float = 15.0
+## The fight goal's marker hides this close to its camp: the creature itself is in view.
+const CAMP_REACHED: float = 20.0
 const TARGET_NAMES: Dictionary = {
 	TutorialSteps.TARGET_SHRINE: "Shrine",
-	TutorialSteps.TARGET_GRASS: "Tall grass",
+	TutorialSteps.TARGET_AREA: "Goldmeadow",
+	TutorialSteps.TARGET_MOB: "Wild creature",
 	TutorialSteps.TARGET_MERCHANT: "Merchant",
 }
 
@@ -25,6 +28,9 @@ var tracker_text: Label
 var tracker_distance: Label
 var skip_button: Button
 var marker: GoalMarker
+## Stands where the marker should point when the goal is a spawn camp.
+var _camp_point: Node3D
+var _camp_check: float = 0.0
 var card_layer: CanvasLayer
 var card: PanelContainer
 var card_title: Label
@@ -48,6 +54,8 @@ var _shown_step: int = SaveData.TUTORIAL_DONE
 func _ready() -> void:
 	_build_tracker()
 	_build_card()
+	_camp_point = Node3D.new()
+	add_child(_camp_point)
 	marker = GoalMarker.new()
 	marker.name = "GoalMarker"
 	add_child(marker)
@@ -218,8 +226,9 @@ func _enter_step(step: int) -> void:
 		2:
 			_step2_safety_net()
 		3:
-			if _player_in_grass():
-				_complete(TutorialSteps.advance(3, &"grass_entered"))
+			var player := _player()
+			if player != null and CreatureDB.area_at(player.global_position) != null:
+				_complete(TutorialSteps.advance(3, &"area_entered"))
 
 
 func _step2_safety_net() -> void:
@@ -237,12 +246,8 @@ func _step2_safety_net() -> void:
 		_complete(3)
 
 
-func _player_in_grass() -> bool:
-	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
-		var zone := node as TallGrassZone
-		if zone != null and zone.zone_data != null and zone.has_player():
-			return true
-	return false
+func _player() -> Node3D:
+	return get_tree().get_first_node_in_group(&"player") as Node3D
 
 
 # --- Presentation -------------------------------------------------------------------
@@ -260,7 +265,11 @@ func _process(delta: float) -> void:
 		_held.clear()
 		for action: Callable in actions:
 			action.call()
-	marker.suppressed = get_step() == 4 and _player_in_grass()
+	_camp_check -= delta
+	if _camp_check <= 0.0 and _is_camp_target(TutorialSteps.target(get_step())):
+		_camp_check = 0.5
+		_place_camp_point(TutorialSteps.target(get_step()))
+	marker.suppressed = get_step() == 4 and marker.get_target() != null and _near_camp_point()
 	if card.visible:
 		_card_time += delta
 		if _card_time >= CARD_SECONDS:
@@ -300,24 +309,34 @@ func _resolve_target(kind: StringName) -> Node3D:
 			return get_tree().get_first_node_in_group(&"gacha_shrine") as Node3D
 		TutorialSteps.TARGET_MERCHANT:
 			return get_tree().get_first_node_in_group(&"merchant") as Node3D
-		TutorialSteps.TARGET_GRASS:
-			return _nearest_grass()
+		TutorialSteps.TARGET_AREA, TutorialSteps.TARGET_MOB:
+			return _camp_point if _place_camp_point(kind) else null
 	return null
 
 
-func _nearest_grass() -> Node3D:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	var best: Node3D = null
-	var best_d: float = INF
-	for node: Node in get_tree().get_nodes_in_group(&"tall_grass"):
-		var zone := node as TallGrassZone
-		if zone == null or zone.zone_data == null or zone.zone_data.id != TutorialSteps.GRASS_ZONE_ID:
-			continue
-		var d: float = 0.0 if player == null else zone.global_position.distance_squared_to(player.global_position)
-		if d < best_d:
-			best_d = d
-			best = zone
-	return best
+func _is_camp_target(kind: StringName) -> bool:
+	return kind == TutorialSteps.TARGET_AREA or kind == TutorialSteps.TARGET_MOB
+
+
+## Puts the marker's stand-in at the camp to go to: the nearest one in Goldmeadow, and once there the nearest with a
+## living mob. False when the scene has no camps.
+func _place_camp_point(kind: StringName) -> bool:
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	var player := _player()
+	if spawner == null or player == null:
+		return false
+	var camp: SpawnCamp = spawner.nearest_live_camp(player.global_position) if kind == TutorialSteps.TARGET_MOB else null
+	if camp == null:
+		camp = spawner.nearest_camp(player.global_position, TutorialSteps.AREA_ID)
+	if camp == null:
+		return false
+	_camp_point.global_position = camp.position
+	return true
+
+
+func _near_camp_point() -> bool:
+	var player := _player()
+	return player != null and WildMob._flat_dist(player.global_position, _camp_point.global_position) < CAMP_REACHED
 
 
 func _on_distance_changed(meters: int) -> void:

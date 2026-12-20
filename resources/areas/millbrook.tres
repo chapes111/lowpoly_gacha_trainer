@@ -1,0 +1,221 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/splashling.tres" id="c_splashling"]
+
+[sub_resource type="Resource" id="millbrook_01"]
+script = ExtResource("2")
+id = &"millbrook_01"
+position = Vector3(-130.6, -0.044, -59.2)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_02"]
+script = ExtResource("2")
+id = &"millbrook_02"
+position = Vector3(-144.8, -3.312, -14.9)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_03"]
+script = ExtResource("2")
+id = &"millbrook_03"
+position = Vector3(-130.9, 3.959, -92.7)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_04"]
+script = ExtResource("2")
+id = &"millbrook_04"
+position = Vector3(-171.7, -5.08, -32.6)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_05"]
+script = ExtResource("2")
+id = &"millbrook_05"
+position = Vector3(-183.8, -3.335, -0.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_06"]
+script = ExtResource("2")
+id = &"millbrook_06"
+position = Vector3(-160.6, 4.016, -96.3)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_07"]
+script = ExtResource("2")
+id = &"millbrook_07"
+position = Vector3(-176.4, -2.991, -67.2)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_08"]
+script = ExtResource("2")
+id = &"millbrook_08"
+position = Vector3(-159.2, 7.356, -121.9)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_09"]
+script = ExtResource("2")
+id = &"millbrook_09"
+position = Vector3(-203.5, -5.189, -27.5)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 5
+max_level = 6
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_10"]
+script = ExtResource("2")
+id = &"millbrook_10"
+position = Vector3(-189.8, 5.245, -90.7)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 1
+wander_radius = 9.5
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_11"]
+script = ExtResource("2")
+id = &"millbrook_11"
+position = Vector3(-213.7, -2.231, 6.6)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_12"]
+script = ExtResource("2")
+id = &"millbrook_12"
+position = Vector3(-214.5, 2.547, -68.6)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_13"]
+script = ExtResource("2")
+id = &"millbrook_13"
+position = Vector3(-199.9, 12.502, -124)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_14"]
+script = ExtResource("2")
+id = &"millbrook_14"
+position = Vector3(-234.5, -0.199, -19.3)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_15"]
+script = ExtResource("2")
+id = &"millbrook_15"
+position = Vector3(-234.5, 12.903, -115.9)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_16"]
+script = ExtResource("2")
+id = &"millbrook_16"
+position = Vector3(-258.8, 12.644, -58.2)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="millbrook_17"]
+script = ExtResource("2")
+id = &"millbrook_17"
+position = Vector3(-255.4, 13.165, -90.8)
+species = Array[ExtResource("3")]([ExtResource("c_splashling")])
+weights = PackedFloat32Array(100)
+min_level = 6
+max_level = 7
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"millbrook"
+display_name = "Millbrook"
+center = Vector2(-190, -60)
+radius = 80
+min_level = 5
+max_level = 7
+theme = "Water"
+camps = Array[ExtResource("2")]([SubResource("millbrook_01"), SubResource("millbrook_02"), SubResource("millbrook_03"), SubResource("millbrook_04"), SubResource("millbrook_05"), SubResource("millbrook_06"), SubResource("millbrook_07"), SubResource("millbrook_08"), SubResource("millbrook_09"), SubResource("millbrook_10"), SubResource("millbrook_11"), SubResource("millbrook_12"), SubResource("millbrook_13"), SubResource("millbrook_14"), SubResource("millbrook_15"), SubResource("millbrook_16"), SubResource("millbrook_17")])

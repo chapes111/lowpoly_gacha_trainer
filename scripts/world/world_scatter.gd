@@ -3,7 +3,7 @@ extends Node3D
 ## About 2,000 trees, bushes and rocks over the hills: groves with clearings between them (their places come from
 ## terrain.json, which also darkens the ground under them), a few lone trees, and rock clusters on steeper ground.
 ## MultiMeshes per CELL with a visibility range, plus one StaticBody3D per cell holding the trunk and rock
-## colliders (bushes have none). Deterministic (SCATTER_SEED). Keeps clear of the village, the wild zones and the
+## colliders (bushes have none). Deterministic (SCATTER_SEED). Keeps clear of the village and the
 ## path. Looks only: nothing here affects spawns.
 
 const SCATTER_SEED: int = 99
@@ -67,10 +67,10 @@ static func load_groves() -> Array:
 	return (meta as Dictionary).get("groves", []) if meta is Dictionary else []
 
 
-## Clear of the village, the wild zones, and the path (which winds within |z| < 18).
+## Clear of the village, the field outside the gate, and the path (which winds within |z| < 18).
 static func is_clear(x: float, z: float) -> bool:
 	return absf(x) < HALF and absf(z) < HALF and Vector2(x, z).length() > 75.0 \
-		and not (x > 20.0 and x < 125.0 and absf(z) < 36.0) and not (x > 20.0 and absf(z) < 22.0)
+		and not (x > 20.0 and x < 60.0 and absf(z) < 36.0) and not (x > 20.0 and absf(z) < 22.0)
 
 
 func _place_groves(groves: Array) -> void:
