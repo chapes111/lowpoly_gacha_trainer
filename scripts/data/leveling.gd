@@ -46,6 +46,84 @@ static func quest_xp(quest: QuestData) -> int:
 	return roundi(float(QUEST_XP_KILLS) * REWARD_PER_LEVEL * float(quest.recommended_level) * float(TIER_MULT.get(Economy.quest_tier(quest), 1.0)))
 
 
+## Same-level kills beyond the quests before a quest's level_min is flagged in the pacing report.
+const PACING_GRIND_LIMIT: int = 15
+## The creature a new player levels: the starter's level.
+const PACING_START_LEVEL: int = 5
+
+
+## The quests in the order a player would do them: each after its prerequisites, lowest level first.
+static func quest_chain_order(quests: Array[QuestData]) -> Array[QuestData]:
+	var left: Array[QuestData] = quests.duplicate()
+	var done: Array[StringName] = []
+	var out: Array[QuestData] = []
+	while not left.is_empty():
+		var ready: Array[QuestData] = left.filter(func(q: QuestData) -> bool:
+			return q.prerequisites.all(func(p: StringName) -> bool: return done.has(p)))
+		if ready.is_empty():
+			break  # a cycle (the smoke test reports it)
+		ready.sort_custom(func(a: QuestData, b: QuestData) -> bool:
+			return a.level_min < b.level_min if a.level_min != b.level_min else a.recommended_level < b.recommended_level)
+		out.append(ready[0])
+		done.append(ready[0].id)
+		left.erase(ready[0])
+	return out
+
+
+## Simulates one creature doing every quest in chain order, earning the average XP of the kills each quest takes (at
+## the area's middle level), its catches (CAPTURE_SHARE) and the quest XP. Before a quest whose level_min it hasn't
+## reached, it fights same-level kills of a Common creature until it has. One entry per quest:
+## {quest, level (at unlock), extra (kills needed), after (level after turn-in), flagged}.
+static func quest_pacing() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var level: int = PACING_START_LEVEL
+	var xp: float = 0.0
+	for quest: QuestData in quest_chain_order(CreatureDB.get_quests()):
+		var at_unlock: int = level
+		var extra: int = 0
+		while level < quest.level_min and level < MAX_LEVEL:
+			xp += REWARD_PER_LEVEL * level
+			extra += 1
+			while level < MAX_LEVEL and xp >= xp_to_next(level):
+				xp -= xp_to_next(level)
+				level += 1
+		var gain: float = float(quest.reward_xp)
+		for obj: ObjectiveData in quest.objectives:
+			var data := CreatureDB.get_creature(obj.species) if obj.species != &"" else null
+			if data == null:
+				continue
+			var area := CreatureDB.get_area(obj.area_id)
+			var mob_level: float = (area.min_level + area.max_level) / 2.0 if area != null else float(quest.recommended_level)
+			var per_kill: float = REWARD_PER_LEVEL * mob_level * float(TIER_MULT.get(data.tier, 1.0))
+			match obj.type:
+				ObjectiveData.Type.KILL:
+					gain += per_kill * obj.count
+				ObjectiveData.Type.COLLECT:
+					gain += per_kill * obj.count / maxf(obj.drop_chance, 0.05)
+				ObjectiveData.Type.CATCH:
+					gain += per_kill * CAPTURE_SHARE * obj.count
+		xp += gain
+		while level < MAX_LEVEL and xp >= xp_to_next(level):
+			xp -= xp_to_next(level)
+			level += 1
+		out.append({"quest": quest, "level": at_unlock, "extra": extra, "after": level, "flagged": extra > PACING_GRIND_LIMIT})
+	return out
+
+
+static func quest_pacing_report() -> String:
+	var lines: Array[String] = [
+		"QUEST PACING  (one creature from Lv %d doing every quest in chain order; extra = same-level kills needed first, flagged over %d)" % [PACING_START_LEVEL, PACING_GRIND_LIMIT],
+		"#   Quest                      min  at unlock  extra  after",
+	]
+	var i: int = 0
+	for row: Dictionary in quest_pacing():
+		i += 1
+		var quest: QuestData = row["quest"]
+		lines.append("%-3d %-26s %3d %10d %6d %6d%s" % [i, String(quest.id).trim_prefix(String(quest.map_id) + ".").left(26),
+			quest.level_min, int(row["level"]), int(row["extra"]), int(row["after"]), "   <-- FLAG" if bool(row["flagged"]) else ""])
+	return "\n".join(lines)
+
+
 ## Human-readable tuning report: the curve for levels 1-50 and average wins per level in each wild zone
 ## (from resources/zones/*.tres). Printed by the F1 debug panel.
 static func curve_report() -> String:

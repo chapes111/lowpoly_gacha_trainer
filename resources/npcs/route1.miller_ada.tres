@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+npc_id = &"route1.miller_ada"
+display_name = "Miller Ada"
+model_id = &"npc_worker_female"
+hub = "Millbrook Mill"
+position = Vector3(-209, -0.3, 43)
+placeholder_color = Color(0.7, 0.62, 0.45, 1)

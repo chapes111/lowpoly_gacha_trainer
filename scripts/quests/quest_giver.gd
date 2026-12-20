@@ -5,6 +5,9 @@ extends Interactable
 
 ## Marker and name only show this close (they never flash).
 const MARKER_RANGE: float = 40.0
+## The idle animation only runs this close (a far one cost about 0.5 ms of CPU a frame each).
+const ANIM_RANGE: float = 60.0
+const ANIM_CHECK_SECONDS: float = 0.5
 const COLOR_YELLOW: Color = Color(1.0, 0.82, 0.1)
 const COLOR_GREY: Color = Color(0.62, 0.62, 0.62)
 
@@ -13,6 +16,8 @@ const COLOR_GREY: Color = Color(0.62, 0.62, 0.62)
 var marker: Label3D
 var name_label: Label3D
 var _quests: QuestManager
+var _anim: AnimationPlayer
+var _anim_check: float = 0.0
 
 
 func _ready() -> void:
@@ -20,6 +25,11 @@ func _ready() -> void:
 	add_to_group(&"quest_giver")
 	prompt_text = "Talk to %s" % npc.display_name if npc != null else "Talk"
 	_build()
+	marker.visible = false
+	_connect.call_deferred()  # in main.tscn the givers come before the QuestManager
+
+
+func _connect() -> void:
 	_quests = get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
 	if _quests != null:
 		_quests.quest_changed.connect(func(_id: StringName) -> void: refresh_marker())
@@ -91,10 +101,27 @@ func _label(text: String, font_size: int, height: float, col: Color) -> Label3D:
 
 
 func _play_idle(slot: Node) -> void:
-	var anim := slot.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if anim != null and anim.has_animation(&"Idle"):
-		anim.get_animation(&"Idle").loop_mode = Animation.LOOP_LINEAR
-		anim.play(&"Idle")
+	_anim = slot.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim != null and _anim.has_animation(&"Idle"):
+		_anim.get_animation(&"Idle").loop_mode = Animation.LOOP_LINEAR
+		_anim.play(&"Idle")
+		_anim.active = false  # _process turns it on near the player
+	else:
+		_anim = null
+		set_process(false)
+
+
+func _process(delta: float) -> void:
+	_anim_check -= delta
+	if _anim_check > 0.0:
+		return
+	_anim_check = ANIM_CHECK_SECONDS
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	_anim.active = player != null and player.global_position.distance_squared_to(global_position) < ANIM_RANGE * ANIM_RANGE
+
+
+func is_animating() -> bool:
+	return _anim != null and _anim.active
 
 
 ## "!" or "?", yellow or grey, from QuestManager.marker_for; nothing when no quest involves this NPC.

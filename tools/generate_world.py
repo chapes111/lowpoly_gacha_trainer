@@ -510,6 +510,56 @@ def wild_areas(s, rng, r_grass, r_tree):
             counter["dead"] += 1
 
 
+# Props per hub kind: (helper, dx, dz) behind the givers (local +Z faces the way they look). Small props only: each
+# sits on the ground at its own spot (a long fence would sink into a slope).
+HUB_PROPS = {
+    "none": [],
+    "farm": [("crate", -3.0, -2.5), ("crate", -2.2, -3.1), ("barrel", 3.2, -2.4), ("log_stack", 0.0, -3.8), ("torch", 2.6, 1.2)],
+    "mill": [("crate", 2.8, -2.2), ("barrel", -2.8, -2.0), ("barrel", -3.4, -1.2), ("log_stack", 0.0, -3.5), ("torch", -2.4, 1.4)],
+    "camp": [("crate", 2.6, -2.4), ("barrel", -2.6, -2.2), ("banner", 0.0, -3.4), ("torch", 2.4, 1.4)],
+    "dock": [("barrel", 2.6, -2.0), ("barrel", 3.2, -2.8), ("crate", -2.8, -2.4), ("torch", -2.4, 1.4)],
+    "post": [("banner", -2.2, -2.8), ("banner", 2.2, -2.8), ("crate", 3.0, -1.0), ("torch", -2.8, 1.2)],
+    "barricade": [("crate", -3.0, -2.2), ("crate", -2.2, -2.8), ("barrel", 3.0, -2.2), ("crate", 3.6, -1.4), ("torch", 2.6, 1.2)],
+}
+
+
+def quest_hubs(s):
+    """Quest givers (QuestGiver + NpcData from tools/generate_quests.py) and a few props at each hub."""
+    import generate_quests as quests  # noqa: E402
+    r_giver = s.ext_resource("Script", "res://scripts/quests/quest_giver.gd")
+    spots = quests.hub_spots()
+    npcs = quests.npc_positions(spots)
+    s.group("Quests")
+    for name, _, on_path, members, kind in quests.HUBS:
+        hx, hy, hz = spots[name]
+        node = "Hub_" + name.replace(" ", "")
+        # Givers face the town gate (the village elder faces the player's start).
+        tx, tz = (0.0, 10.0) if on_path is None else (camps.GATE[0], camps.GATE[1])
+        yaw = math.degrees(math.atan2(tx - hx, tz - hz))
+        s.node(node, "Node3D", "Quests", {"transform": xform_rys(hx, hy, hz, yaw)})
+        hub = join("Quests", node)
+        for npc_id, dx, dz in members:
+            x, y, z, _ = npcs[npc_id]
+            s.node("Giver_" + npc_id, "Area3D", hub, {
+                "transform": xform(dx, y - hy, dz), "script": 'ExtResource("%s")' % r_giver,
+                "npc": 'ExtResource("%s")' % s.ext_resource("Resource", "res://resources/npcs/%s.%s.tres" % (quests.MAP, npc_id))})
+        c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for i, (helper, dx, dz) in enumerate(HUB_PROPS[kind]):
+            wx, wz = hx + dx * c + dz * sn, hz - dx * sn + dz * c  # local -> world, for the ground height
+            s.group("Prop%d" % i, hub, (dx, ground(wx, wz) - hy if on_path is not None else 0.0, dz))
+            p = join(hub, "Prop%d" % i)
+            if helper == "crate":
+                crate(s, "Crate", p, 0, 0)
+            elif helper == "barrel":
+                barrel(s, "Barrel", p, 0, 0)
+            elif helper == "torch":
+                torch(s, "Torch", p, 0, 0)
+            elif helper == "banner":
+                banner(s, "Banner", p, 0, 0, ROOF_BLUE)
+            elif helper == "log_stack":
+                solid_prop(s, "Logs", p, 0, 0, 0, "log_stack", (1.25, 1.05, 2.1), TIMBER)
+
+
 def build():
     s = SceneBuilder()
     r_main = s.ext_resource("Script", "res://scripts/world/main.gd")
@@ -691,6 +741,12 @@ def build():
     s.group("TeleportPoints")
     for name, (x, z) in [("Town", (0, 10))] + [(a[1], area_edge(a, 4.0)) for a in camps.AREAS]:
         s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(x, 0.5 + ground(x, z), z)})
+
+    quest_hubs(s)
+    import generate_quests as quests  # noqa: E402
+    for name, (x, _, z) in quests.hub_spots().items():
+        if name != "Village":  # Town is already there
+            s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(x - 4.0, 0.5 + ground(x - 4.0, z), z)})
 
     s.node("Scatter", "Node3D", ".",
            {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/world_scatter.gd")})

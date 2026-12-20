@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"splashling"
+area_id = &"millbrook"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.splash_wheel"
+map_id = &"route1"
+title = "Jammed Waterwheel"
+area_id = &"millbrook"
+giver_npc_id = &"route1.miller_ada"
+turn_in_npc_id = &"route1.miller_ada"
+level_min = 5
+recommended_level = 6
+prerequisites = Array[StringName]([&"route1.millbrook_letter"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Splashlings keep playing in my waterwheel and jamming it. Shoo some away from the brook, would you?"
+progress_text = "Millbrook is right by the mill. The splashlings love the shallows."
+complete_text = "Listen to that wheel turn! The flour will be fine this week."
+reward_xp = 105
+reward_tokens = 27
+reward_items = {"potion": 1}

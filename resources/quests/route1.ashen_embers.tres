@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 1
+species = &"emberpup"
+area_id = &"ashen_hollow"
+item_id = &"route1.warm_ember"
+count = 5
+drop_chance = 0.6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.ashen_embers"
+map_id = &"route1"
+title = "Embers for Study"
+area_id = &"ashen_hollow"
+giver_npc_id = &"route1.scout_pell"
+turn_in_npc_id = &"route1.scout_pell"
+level_min = 8
+recommended_level = 9
+prerequisites = Array[StringName]([])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Emberpups in Ashen Hollow shed embers that stay warm for days. Bring me five; I want to know why."
+progress_text = "Ashen Hollow is west of the camp. The emberpups drop the embers."
+complete_text = "Still warm! Fascinating. Thank you, trainer."
+reward_xp = 158
+reward_tokens = 44
+reward_items = {}

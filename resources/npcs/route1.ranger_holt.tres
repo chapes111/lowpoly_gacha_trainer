@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+npc_id = &"route1.ranger_holt"
+display_name = "Ranger Holt"
+model_id = &"npc_ranger"
+hub = "Greenwood Lodge"
+position = Vector3(-321, 13.68, -162)
+placeholder_color = Color(0.3, 0.45, 0.25, 1)

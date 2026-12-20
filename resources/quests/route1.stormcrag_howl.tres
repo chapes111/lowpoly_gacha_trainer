@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"voltlynx"
+area_id = &"stormcrag"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.stormcrag_howl"
+map_id = &"route1"
+title = "The Howl of Stormcrag"
+area_id = &"stormcrag"
+giver_npc_id = &"route1.scout_pell"
+turn_in_npc_id = &"route1.scout_pell"
+level_min = 15
+recommended_level = 16
+prerequisites = Array[StringName]([&"route1.whisperwood_watch"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Voltlynx packs howl on Stormcrag every night. Thin the packs; some say something darker runs with them."
+progress_text = "Stormcrag is the high ground east of the camp."
+complete_text = "Quiet nights at last. Did you see anything else up there?"
+reward_xp = 420
+reward_tokens = 56
+reward_items = {"ultra_orb": 1}

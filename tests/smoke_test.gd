@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -1659,7 +1659,11 @@ func _test_zones() -> void:
 	_check(hud.get_banner_text() == "Goldmeadow Village", "walking back to town shows the village banner")
 
 	# Debug: teleports, a forced mob, the old turn-based battle.
-	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size()
+	var hubs: Dictionary = {}
+	for npc: NpcData in CreatureDB.get_npcs():
+		if npc.hub != "Village":
+			hubs[npc.hub] = true
+	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size() + hubs.size()
 	for point: String in DebugPanel.teleport_names():
 		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("TeleportPoints/" + point).global_position) < 0.6
 	_check(tp_ok, "every debug teleport point moves the player")
@@ -3121,7 +3125,7 @@ func _check_props_on_ground(main: Node3D) -> void:
 	for g: Array in groves:
 		for k: int in 16:
 			var edge := Vector2(float(g[0]), float(g[1])) + Vector2.from_angle(k * TAU / 16.0) * float(g[2])
-			astray += 0 if WorldScatter.is_clear(edge.x, edge.y) else 1
+			astray += 0 if WorldScatter.is_clear_of_town(edge.x, edge.y) else 1
 	_check(groves.size() >= 40 and astray == 0, "groves keep clear of the village, the gate field and the path")
 	var shiny: Array[String] = []
 	for id: String in ["tree", "pine", "rock", "bush", "flower_red", "mushrooms"]:
@@ -4369,19 +4373,15 @@ func _test_quest_ui() -> void:
 	_check(l_users == ["quest_log"], "no game key uses L %s" % str(l_users))
 	_check(tracker.panel.get_parent() == hud.tracker_slot and tracker.panel.get_index() > ob.tracker.get_index() and not tracker.panel.visible,
 		"the quest tracker sits under the tutorial tracker, hidden with nothing tracked")
-	# The hand-off: no quest yet, the beam shows the first giver.
-	var maren := QuestGiver.new()
-	maren.npc = _make_npc("maren", &"npc_elder")
-	maren.npc.npc_id = &"route1.elder_maren"
-	main.add_child(maren)
-	maren.global_position = player.global_position + Vector3(6.0, 0.0, 0.0)
+	# The hand-off: no quest yet, the beam shows the first giver (Elder Maren in the village).
+	var maren := tracker.giver_node(&"route1.elder_maren") as QuestGiver
 	var first := _make_quest("first", &"route1.elder_maren", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 2}),
 		_objective(ObjectiveData.Type.VISIT, {"area_id": &"pebble_rise"}), _objective(ObjectiveData.Type.TALK, {"npc_id": &"test.nobody"})] as Array[ObjectiveData])
 	first.id = QuestTracker.FIRST_QUEST
 	first.area_id = &"goldmeadow_grass"
 	qm.register(first)
 	await _seconds(0.6)
-	_check(tracker.marker.get_target() == maren and tracker.marker.visible, "after the tutorial the beam points at the first quest giver")
+	_check(maren != null and tracker.marker.get_target() == maren and tracker.marker.visible, "after the tutorial the beam points at the first quest giver")
 	GameManager.set_tutorial_step(3)
 	await _seconds(0.1)
 	_check(not tracker.marker.visible, "the quest beam waits while a tutorial goal shows")
@@ -4471,6 +4471,113 @@ func _test_quest_ui() -> void:
 	main.queue_free()
 	await _frames(2)
 	Onboarding.enabled = false
+
+
+## The Route 1 content: every target resolves, chains have no cycles, levels fit the areas, hubs are clear of camps,
+## rewards follow the formulas, and the pacing report runs.
+func _test_quest_content() -> void:
+	var quests := CreatureDB.get_quests()
+	var npcs := CreatureDB.get_npcs()
+	_check(quests.size() >= 14 and quests.size() <= 18 and npcs.size() >= 5, "%d quests and %d quest givers load" % [quests.size(), npcs.size()])
+	var bad: Array[String] = []
+	var ids: Array[StringName] = []
+	var covered: Dictionary = {}
+	for quest: QuestData in quests:
+		ids.append(quest.id)
+		var name := String(quest.id)
+		if not name.begins_with("route1.") or quest.map_id != &"route1" or CreatureDB.get_npc(quest.giver_npc_id) == null or CreatureDB.get_npc(quest.turn_in_npc_id) == null:
+			bad.append(name + " ids/npcs")
+		if quest.objectives.is_empty() or quest.title == "" or quest.offer_text == "" or quest.progress_text == "" or quest.complete_text == "":
+			bad.append(name + " text")
+		if quest.level_min > quest.recommended_level or quest.level_min < 1:
+			bad.append(name + " levels")
+		for item_id: String in quest.reward_items:
+			if CreatureDB.get_item(StringName(item_id)) == null:
+				bad.append(name + " reward " + item_id)
+		for obj: ObjectiveData in quest.objectives:
+			var area := CreatureDB.get_area(obj.area_id)
+			match obj.type:
+				ObjectiveData.Type.KILL, ObjectiveData.Type.CATCH, ObjectiveData.Type.COLLECT:
+					if area == null or not area.get_species().any(func(d: CreatureData) -> bool: return d.id == obj.species):
+						bad.append("%s: %s doesn't live in %s" % [name, obj.species, obj.area_id])
+					elif quest.recommended_level < area.min_level - 1 or quest.recommended_level > area.max_level + 1:
+						bad.append("%s: Lv %d outside %s (%s)" % [name, quest.recommended_level, area.display_name, area.level_text()])
+					if obj.type == ObjectiveData.Type.COLLECT:
+						var item := CreatureDB.get_item(obj.item_id)
+						if item == null or item.kind != ItemData.Kind.QUEST or obj.drop_chance <= 0.0:
+							bad.append(name + " quest item " + String(obj.item_id))
+				ObjectiveData.Type.VISIT:
+					if area == null:
+						bad.append(name + " visit " + String(obj.area_id))
+				ObjectiveData.Type.TALK:
+					if CreatureDB.get_npc(obj.npc_id) == null:
+						bad.append(name + " talk " + String(obj.npc_id))
+			if area != null:
+				covered[area.id] = true
+		if Economy.quest_tokens(quest) != quest.reward_tokens or Leveling.quest_xp(quest) != quest.reward_xp:
+			bad.append("%s rewards %d/%d, formula %d/%d" % [name, quest.reward_tokens, quest.reward_xp, Economy.quest_tokens(quest), Leveling.quest_xp(quest)])
+	for quest: QuestData in quests:
+		for pre: StringName in quest.prerequisites:
+			if not ids.has(pre):
+				bad.append("%s needs unknown %s" % [quest.id, pre])
+	_check(bad.is_empty(), "every quest target, text, level and reward checks out %s" % str(bad))
+	var order := Leveling.quest_chain_order(quests)
+	_check(order.size() == quests.size(), "prerequisite chains have no cycles (every quest is reachable)")
+	var missing: Array[String] = []
+	for area: AreaData in CreatureDB.get_areas():
+		if not covered.has(area.id):
+			missing.append(String(area.id))
+	_check(missing.is_empty(), "every area has a quest %s" % str(missing))
+	_check(CreatureDB.get_quest(QuestTracker.FIRST_QUEST) != null and CreatureDB.get_quest(QuestTracker.FIRST_QUEST).prerequisites.is_empty()
+		and CreatureDB.get_quest(QuestTracker.FIRST_QUEST).level_min <= 1, "the first quest needs nothing")
+	_check(CreatureDB.get_quest(&"route1.road_east") != null and CreatureDB.get_npc(CreatureDB.get_quest(&"route1.road_east").turn_in_npc_id).position.x > 480.0,
+		"the last chain ends at the east gate")
+	# Economy share, and the content matches its generator.
+	var kill_tokens: float = 0.0
+	var quest_tokens: int = 0
+	for quest: QuestData in quests:
+		kill_tokens += Economy.quest_kill_equivalents(quest) * Economy.quest_kill_tokens(quest)
+		quest_tokens += quest.reward_tokens
+	var share: float = quest_tokens / kill_tokens
+	_check(share >= 0.2 and share <= 0.3, "quests add %.0f%% to the tokens earned in the same time (20-30%%)" % (share * 100.0))
+	var out: Array = []
+	var code: int = OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tools/generate_quests.py"), "--check"], out, true)
+	_check(code == 0, "tools/generate_quests.py --check: the quest files match the table %s" % str(out))
+	var pacing := Leveling.quest_pacing()
+	print(Leveling.quest_pacing_report())
+	_check(pacing.size() == quests.size(), "the level-pacing report covers every quest")
+	# In the world: one giver per NPC, models loaded, the hub teleports.
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	# Hubs: clear of camps, on flat ground, inside the map.
+	var close: Array[String] = []
+	for npc: NpcData in npcs:
+		for area: AreaData in CreatureDB.get_areas():
+			for camp: SpawnCamp in area.camps:
+				var d: float = Vector2(npc.position.x - camp.position.x, npc.position.z - camp.position.z).length()
+				if d < 30.0:
+					close.append("%s %.0f m from %s" % [npc.npc_id, d, camp.id])
+		if absf(npc.position.x) > 492.0 or absf(npc.position.z) > 492.0 or absf(WorldTerrain.height_at(npc.position.x, npc.position.z) - npc.position.y) > 0.3:
+			close.append("%s off the ground or map (y %.2f, terrain %.2f)" % [npc.npc_id, npc.position.y, WorldTerrain.height_at(npc.position.x, npc.position.z)])
+	_check(close.is_empty(), "every quest giver stands 30 m or more from camps, on the ground %s" % str(close))
+	var givers := get_tree().get_nodes_in_group(&"quest_giver")
+	var no_model: Array[String] = []
+	for g: Node in givers:
+		if (g as QuestGiver).get_node("ModelSlot").get_child_count() == 0:
+			no_model.append(String((g as QuestGiver).get_npc_id()))
+	_check(givers.size() == npcs.size() and no_model.is_empty(), "every NPC stands in the world with its model %s" % str(no_model))
+	var maren := (main.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.elder_maren") as QuestGiver
+	await _seconds(0.6)
+	_check(maren != null and maren.marker.text == "!" and maren.marker.visible
+		and (main.get_node("QuestManager/QuestTracker") as QuestTracker).marker.get_target() == maren,
+		"a new player sees Elder Maren's yellow ! and the beam on her")
+	var sol := (main.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.warden_sol") as QuestGiver
+	_check(maren.is_animating() and not sol.is_animating(), "givers near the player animate; far ones stay still (CPU)")
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	_check(dbg.teleport("Eastwatch Post"), "F1 teleports to the quest hubs")
+	main.queue_free()
+	await _frames(2)
 
 
 ## A real kill and catch in Goldmeadow send species, level, area and camp.

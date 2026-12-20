@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"leafkit"
+area_id = &"goldmeadow_grass"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.leafkit_trouble"
+map_id = &"route1"
+title = "Trouble in the Rows"
+area_id = &"goldmeadow_grass"
+giver_npc_id = &"route1.farmer_tobin"
+turn_in_npc_id = &"route1.farmer_tobin"
+level_min = 3
+recommended_level = 4
+prerequisites = Array[StringName]([&"route1.welcome_wilds"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Those Leafkits are nibbling my seedlings to stubs. Could you thin them out in Goldmeadow, just north of here?"
+progress_text = "Still Leafkits in the rows? Goldmeadow is just north of the farm."
+complete_text = "My rows are already perking up. Take this for the road."
+reward_xp = 70
+reward_tokens = 23
+reward_items = {"potion": 1}

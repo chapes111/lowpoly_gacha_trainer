@@ -1,4 +1,4 @@
-[gd_scene load_steps=590 format=3]
+[gd_scene load_steps=600 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -20,10 +20,20 @@
 [ext_resource type="Script" path="res://scripts/world/terrain3d_backend.gd" id="ext_18"]
 [ext_resource type="Texture2D" path="res://assets/terrain/hills/textures/plaza.png" id="ext_19"]
 [ext_resource type="Script" path="res://scripts/combat/mob_spawner.gd" id="ext_20"]
-[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_21"]
-[ext_resource type="Script" path="res://scripts/quests/quest_manager.gd" id="ext_22"]
-[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_23"]
-[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_24"]
+[ext_resource type="Script" path="res://scripts/quests/quest_giver.gd" id="ext_21"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.elder_maren.tres" id="ext_22"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.farmer_tobin.tres" id="ext_23"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.wren.tres" id="ext_24"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.miller_ada.tres" id="ext_25"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.ranger_holt.tres" id="ext_26"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.scout_pell.tres" id="ext_27"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.fisher_nell.tres" id="ext_28"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.captain_brann.tres" id="ext_29"]
+[ext_resource type="Resource" path="res://resources/npcs/route1.warden_sol.tres" id="ext_30"]
+[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_31"]
+[ext_resource type="Script" path="res://scripts/quests/quest_manager.gd" id="ext_32"]
+[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_33"]
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_34"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.21, 0.46, 0.8, 1)
@@ -10397,8 +10407,837 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 325.6, 13.999, -264.7)
 [node name="Thornreach" type="Marker3D" parent="TeleportPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 325.6, -4.408, 264.7)
 
-[node name="Scatter" type="Node3D" parent="."]
+[node name="Quests" type="Node3D" parent="."]
+
+[node name="Hub_Village" type="Node3D" parent="Quests"]
+transform = Transform3D(0.680451, 0, -0.732793, 0, 1, 0, 0.732793, 0, 0.680451, 2.8, 0, 7.4)
+
+[node name="Giver_elder_maren" type="Area3D" parent="Quests/Hub_Village"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("ext_21")
+npc = ExtResource("ext_22")
+
+[node name="Hub_BrightfieldFarmstead" type="Node3D" parent="Quests"]
+transform = Transform3D(-0.052956, 0, -0.998597, 0, 1, 0, 0.998597, 0, -0.052956, 156, 6.74, 7)
+
+[node name="Giver_farmer_tobin" type="Area3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -0.02, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_23")
+
+[node name="Giver_wren" type="Area3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.09, 0.6)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_24")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.203, -2.5)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_BrightfieldFarmstead/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_BrightfieldFarmstead/Prop0/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.104, -3.1)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_BrightfieldFarmstead/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop1/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_BrightfieldFarmstead/Prop1/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead/Prop1/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.369, -2.4)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_BrightfieldFarmstead/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_BrightfieldFarmstead/Prop2/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.129, -3.8)
+
+[node name="Logs" type="StaticBody3D" parent="Quests/Hub_BrightfieldFarmstead/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.525, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop3/Logs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_302")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_BrightfieldFarmstead/Prop3/Logs"]
+shape = SubResource("BoxShape3D_303")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead/Prop3/Logs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.525, 0)
+script = ExtResource("ext_11")
+asset_id = &"log_stack"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop4" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.226, 1.2)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_BrightfieldFarmstead/Prop4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_BrightfieldFarmstead/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_BrightfieldFarmstead/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_MillbrookMill" type="Node3D" parent="Quests"]
+transform = Transform3D(-0.181485, 0, 0.983394, 0, 1, 0, -0.983394, 0, -0.181485, -209, -0.3, 43)
+
+[node name="Giver_miller_ada" type="Area3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_25")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.079, -2.2)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_MillbrookMill/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_MillbrookMill/Prop0/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_MillbrookMill/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.238, -2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_MillbrookMill/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_MillbrookMill/Prop1/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_MillbrookMill/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0.181, -1.2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_MillbrookMill/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_MillbrookMill/Prop2/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_MillbrookMill/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, -3.5)
+
+[node name="Logs" type="StaticBody3D" parent="Quests/Hub_MillbrookMill/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.525, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop3/Logs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_302")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_MillbrookMill/Prop3/Logs"]
+shape = SubResource("BoxShape3D_303")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_MillbrookMill/Prop3/Logs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.525, 0)
+script = ExtResource("ext_11")
+asset_id = &"log_stack"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop4" type="Node3D" parent="Quests/Hub_MillbrookMill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, -0.084, 1.4)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_MillbrookMill/Prop4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_MillbrookMill/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_MillbrookMill/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_GreenwoodLodge" type="Node3D" parent="Quests"]
+transform = Transform3D(0.425039, 0, 0.905175, 0, 1, 0, -0.905175, 0, 0.425039, -321, 13.68, -162)
+
+[node name="Giver_ranger_holt" type="Area3D" parent="Quests/Hub_GreenwoodLodge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_26")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_GreenwoodLodge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, -0.191, -2.4)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_GreenwoodLodge/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_GreenwoodLodge/Prop0/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_GreenwoodLodge/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_GreenwoodLodge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -0.391, -2.2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_GreenwoodLodge/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_GreenwoodLodge/Prop1/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_GreenwoodLodge/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_GreenwoodLodge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.462, -3.4)
+
+[node name="Banner" type="Node3D" parent="Quests/Hub_GreenwoodLodge/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_252")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_253")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Cloth" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_254")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="Trim" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_256")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Tip" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_257")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_GreenwoodLodge/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_11")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_GreenwoodLodge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.226, 1.4)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_GreenwoodLodge/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_GreenwoodLodge/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_GreenwoodLodge/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_NorthwatchCamp" type="Node3D" parent="Quests"]
+transform = Transform3D(0.895099, 0, -0.445867, 0, 1, 0, 0.445867, 0, 0.895099, 156.5, -1.26, -266)
+
+[node name="Giver_scout_pell" type="Area3D" parent="Quests/Hub_NorthwatchCamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_27")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_NorthwatchCamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.432, -2.4)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_NorthwatchCamp/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_NorthwatchCamp/Prop0/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_NorthwatchCamp/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_NorthwatchCamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.338, -2.2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_NorthwatchCamp/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_NorthwatchCamp/Prop1/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_NorthwatchCamp/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_NorthwatchCamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.521, -3.4)
+
+[node name="Banner" type="Node3D" parent="Quests/Hub_NorthwatchCamp/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_252")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_253")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Cloth" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_254")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="Trim" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_256")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Tip" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_257")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_NorthwatchCamp/Prop2/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_11")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_NorthwatchCamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, -0.213, 1.4)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_NorthwatchCamp/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_NorthwatchCamp/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_NorthwatchCamp/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_SaltmarshLanding" type="Node3D" parent="Quests"]
+transform = Transform3D(-0.802511, 0, -0.596638, 0, 1, 0, 0.596638, 0, -0.802511, 251.5, 0.74, 306)
+
+[node name="Giver_fisher_nell" type="Area3D" parent="Quests/Hub_SaltmarshLanding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_28")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_SaltmarshLanding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.496, -2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_SaltmarshLanding/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop0/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_SaltmarshLanding/Prop0/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_SaltmarshLanding/Prop0/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_SaltmarshLanding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.645, -2.8)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_SaltmarshLanding/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_SaltmarshLanding/Prop1/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_SaltmarshLanding/Prop1/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_SaltmarshLanding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, -0.18, -2.4)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_SaltmarshLanding/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop2/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_SaltmarshLanding/Prop2/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_SaltmarshLanding/Prop2/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_SaltmarshLanding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, -0.438, 1.4)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_SaltmarshLanding/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_SaltmarshLanding/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_SaltmarshLanding/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_EastwatchPost" type="Node3D" parent="Quests"]
+transform = Transform3D(-0.026797, 0, -0.999641, 0, 1, 0, 0.999641, 0, -0.026797, 453, 4.79, 11.5)
+
+[node name="Giver_captain_brann" type="Area3D" parent="Quests/Hub_EastwatchPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_29")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_EastwatchPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.218, -2.8)
+
+[node name="Banner" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_252")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_253")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Cloth" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_254")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="Trim" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_256")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Tip" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_257")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop0/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_11")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_EastwatchPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 1.014, -2.8)
+
+[node name="Banner" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_252")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_253")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Cloth" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_254")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="Trim" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_256")
+material_override = SubResource("StandardMaterial3D_231")
+
+[node name="Tip" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_257")
+material_override = SubResource("StandardMaterial3D_258")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop1/Banner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_11")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_EastwatchPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.978, -1)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_EastwatchPost/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop2/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_EastwatchPost/Prop2/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop2/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_EastwatchPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, -0.93, 1.2)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_EastwatchPost/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_EastwatchPost/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_EastwatchPost/Prop3/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Hub_EastGate" type="Node3D" parent="Quests"]
+transform = Transform3D(-0.008565, 0, -0.999963, 0, 1, 0, 0.999963, 0, -0.008565, 491, 8.49, 4)
+
+[node name="Giver_warden_sol" type="Area3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ext_21")
+npc = ExtResource("ext_30")
+
+[node name="Prop0" type="Node3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.331, -2.2)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_EastGate/Prop0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_EastGate/Prop0/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastGate/Prop0/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop1" type="Node3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.087, -2.8)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_EastGate/Prop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop1/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_EastGate/Prop1/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastGate/Prop1/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop2" type="Node3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.906, -2.2)
+
+[node name="Barrel" type="StaticBody3D" parent="Quests/Hub_EastGate/Prop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_234")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_EastGate/Prop2/Barrel"]
+shape = SubResource("CylinderShape3D_235")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastGate/Prop2/Barrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop3" type="Node3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.933, -1.4)
+
+[node name="Crate" type="StaticBody3D" parent="Quests/Hub_EastGate/Prop3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop3/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_241")
+material_override = SubResource("StandardMaterial3D_242")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Quests/Hub_EastGate/Prop3/Crate"]
+shape = SubResource("BoxShape3D_243")
+
+[node name="ModelSlot" type="Node3D" parent="Quests/Hub_EastGate/Prop3/Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_11")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Prop4" type="Node3D" parent="Quests/Hub_EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.394, 1.2)
+
+[node name="Torch" type="Node3D" parent="Quests/Hub_EastGate/Prop4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Pole" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_236")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="Bowl" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_237")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Flame" type="MeshInstance3D" parent="Quests/Hub_EastGate/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_239")
+material_override = SubResource("StandardMaterial3D_240")
+
+[node name="Glow" type="OmniLight3D" parent="Quests/Hub_EastGate/Prop4/Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Brightfield Farmstead" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 7.219, 7)
+
+[node name="Millbrook Mill" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213, 0.474, 43)
+
+[node name="Greenwood Lodge" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -325, 13.604, -162)
+
+[node name="Northwatch Camp" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.5, -1.015, -266)
+
+[node name="Saltmarsh Landing" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 247.5, 1.409, 306)
+
+[node name="Eastwatch Post" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 449, 4.789, 11.5)
+
+[node name="East Gate" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 487, 8.46, 4)
+
+[node name="Scatter" type="Node3D" parent="."]
+script = ExtResource("ext_31")
 
 [node name="Player" parent="." instance=ExtResource("ext_3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
@@ -10420,10 +11259,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 [node name="ControlsPanel" parent="." instance=ExtResource("ext_17")]
 
 [node name="QuestManager" type="Node" parent="."]
-script = ExtResource("ext_22")
+script = ExtResource("ext_32")
 
 [node name="WorldCombat" type="Node" parent="."]
-script = ExtResource("ext_23")
+script = ExtResource("ext_33")
 
 [node name="CombatHUD" type="CanvasLayer" parent="."]
-script = ExtResource("ext_24")
+script = ExtResource("ext_34")

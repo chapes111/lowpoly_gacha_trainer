@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"thornstag"
+area_id = &"whisperwood"
+count = 4
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.whisperwood_watch"
+map_id = &"route1"
+title = "Antlers in the Dark"
+area_id = &"whisperwood"
+giver_npc_id = &"route1.scout_pell"
+turn_in_npc_id = &"route1.scout_pell"
+level_min = 8
+recommended_level = 9
+prerequisites = Array[StringName]([])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Thornstags have taken over the Whisperwood paths. Drive a few back so our scouts can pass."
+progress_text = "Whisperwood lies east of the camp. Thornstags hit hard; bring potions."
+complete_text = "The paths are open again. You've earned this."
+reward_xp = 236
+reward_tokens = 26
+reward_items = {"super_potion": 1}

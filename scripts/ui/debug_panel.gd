@@ -139,6 +139,15 @@ func _build_ui() -> void:
 		b.pressed.connect(spec[1] as Callable)
 		item_row.add_child(b)
 	_add_button(right, "Print economy report", _on_print_economy)
+	var quest_row := HBoxContainer.new()
+	quest_row.add_theme_constant_override("separation", 8)
+	right.add_child(quest_row)
+	for spec: Array in [["Finish focused quest", _on_finish_quest], ["Reset all quests", _on_reset_quests], ["Quest pacing", _on_print_pacing]]:
+		var qb := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qb.add_theme_font_size_override("font_size", 14)
+		qb.pressed.connect(spec[1] as Callable)
+		quest_row.add_child(qb)
 	var preview_row := HBoxContainer.new()
 	preview_row.add_theme_constant_override("separation", 6)
 	right.add_child(preview_row)
@@ -365,6 +374,9 @@ static func teleport_names() -> Array[String]:
 	var out: Array[String] = ["Town"]
 	for area: AreaData in CreatureDB.get_areas():
 		out.append(area.display_name)
+	for npc: NpcData in CreatureDB.get_npcs():
+		if npc.hub != "Village" and not out.has(npc.hub):
+			out.append(npc.hub)
 	return out
 
 
@@ -431,6 +443,43 @@ func _on_print_spawn_table() -> String:
 	var report: String = "\n".join(lines)
 	print(report)
 	GameManager.toast("Spawn table printed to the Output panel / browser console.")
+	return report
+
+
+## Fills every objective of the focused quest (quest items included), ready to turn in.
+func _on_finish_quest() -> bool:
+	var qm := get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
+	var quest := qm.focused() if qm != null else null
+	if quest == null:
+		GameManager.toast("No focused quest.")
+		return false
+	var full: Array[int] = []
+	for obj: ObjectiveData in quest.objectives:
+		full.append(obj.count)
+		if obj.type == ObjectiveData.Type.COLLECT:
+			GameManager.add_item(obj.item_id, obj.count - GameManager.get_item_count(obj.item_id))
+	qm._store(quest, qm.progress(quest.id), full)
+	return true
+
+
+## Forgets every quest, taken or turned in (quest items too).
+func _on_reset_quests() -> void:
+	var qm := get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
+	for quest: QuestData in (qm.active_quests() if qm != null else ([] as Array[QuestData])):
+		qm._remove_quest_items(quest)
+	GameManager.save_data.quests.clear()
+	GameManager.save_data.completed_quests.clear()
+	GameManager.save_data.focused_quest = ""
+	GameManager.save_game()
+	if qm != null:
+		qm.quest_changed.emit(&"")
+	GameManager.toast("All quests reset.")
+
+
+func _on_print_pacing() -> String:
+	var report: String = Leveling.quest_pacing_report()
+	print(report)
+	GameManager.toast("Quest pacing printed to the Output panel / browser console.")
 	return report
 
 
