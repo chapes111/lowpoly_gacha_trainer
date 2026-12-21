@@ -13,6 +13,25 @@ const MOB_DAMAGE_SCALE: float = 0.13
 ## While the onboarding tutorial is active, mobs hit softer.
 const TUTORIAL_MOB_DAMAGE: float = 0.7
 
+## XP falloff by level difference (WoW style), for every kill or catch: full XP while the wild creature is at most
+## XP_FULL_DIFF levels under the creature earning it, then less per level, down to XP_FLOOR_SHARE from XP_FLOOR_DIFF
+## levels under and lower. Higher-level creatures give full XP (no bonus).
+const XP_FULL_DIFF: int = -2
+const XP_FLOOR_DIFF: int = -5
+const XP_FLOOR_SHARE: float = 0.1
+
+
+## Share of a kill's XP for a creature of `earner_level` beating one of `wild_level` (1.0 down to XP_FLOOR_SHARE).
+static func xp_level_share(wild_level: int, earner_level: int) -> float:
+	var diff: int = wild_level - earner_level
+	if diff >= XP_FULL_DIFF:
+		return 1.0
+	if diff <= XP_FLOOR_DIFF:
+		return XP_FLOOR_SHARE
+	var t: float = float(XP_FULL_DIFF - diff) / float(XP_FULL_DIFF - XP_FLOOR_DIFF)
+	return lerpf(1.0, XP_FLOOR_SHARE, t)
+
+
 const CRIT_CHANCE: float = 0.05
 const CRIT_MULT: float = 1.5
 

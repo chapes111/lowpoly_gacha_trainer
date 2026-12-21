@@ -103,7 +103,8 @@ first ready to turn in. They also show on old saves that finished the tutorial.
     creature must face its target (the front half, `CombatConfig.FACING_HALF_ANGLE`) to swing, start an
     ability or throw; turning in place never interrupts a cast, moving does. The target has a red ring
     under it, and every nearby, hurt or fighting mob shows an HP bar under its name (red border on your
-    target). Kills pay tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none
+    target). Kills pay tokens and XP (less XP from creatures 3 or more levels under yours, see
+    `CombatConfig.xp_level_share`), T throws an orb. A fainted creature swaps to the next one; with none
     left you white out. Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
   - The old turn-based battle opens only from F1 ("Turn-based battle").
 - **Quest hubs**: Elder Maren at the fountain, then six hubs with crates, barrels and torches: Brightfield

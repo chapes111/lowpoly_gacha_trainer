@@ -1735,6 +1735,29 @@ func _test_leveling() -> void:
 		and Leveling.base_reward(_make(&"magmadrake", 10)) < Leveling.base_reward(_make(&"aurelion", 10)),
 		"rewards rise by tier at equal level")
 
+	# Level falloff (WoW style): full XP down to XP_FULL_DIFF levels under, then less, a floor from XP_FLOOR_DIFF.
+	var shares: Array[float] = []
+	for diff: int in [3, 0, -1, -2, -3, -4, -5, -6, -10]:
+		shares.append(CombatConfig.xp_level_share(20 + diff, 20))
+	_check(shares.slice(0, 4).all(func(v: float) -> bool: return v == 1.0) and is_equal_approx(shares[4], 0.7) and is_equal_approx(shares[5], 0.4)
+		and shares.slice(6).all(func(v: float) -> bool: return is_equal_approx(v, CombatConfig.XP_FLOOR_SHARE)),
+		"XP falloff by level difference: +3..-2 full, -3 70%%, -4 40%%, -5 and lower %d%% (%s)" % [roundi(CombatConfig.XP_FLOOR_SHARE * 100.0), str(shares)])
+	var falling := true
+	for diff: int in range(-12, 6):
+		falling = falling and CombatConfig.xp_level_share(20 + diff, 20) <= CombatConfig.xp_level_share(21 + diff, 20)
+	_check(falling and CombatConfig.XP_FULL_DIFF > CombatConfig.XP_FLOOR_DIFF and CombatConfig.XP_FLOOR_SHARE > 0.0, "the falloff never rises as the wild creature gets lower, and never reaches 0")
+	var low_wild := _make(&"leafkit", 10)
+	var even := _make(&"emberpup", 11)
+	var high := _make(&"emberpup", 15)
+	var falloff_result := BattleRewards.Result.new()
+	var falloff_lines: Array[String] = []
+	var xp_even0: int = even.xp
+	var xp_high0: int = high.xp
+	BattleRewards.award_xp(low_wild, [even, high] as Array[CreatureInstance], 1.0, falloff_lines, falloff_result)
+	_check(falloff_result.xp_each.size() == 2 and falloff_result.xp_each[0] == falloff_result.xp and falloff_result.xp_each[1] == maxi(1, roundi(falloff_result.xp * 0.1))
+		and even.xp - xp_even0 == falloff_result.xp_each[0] and high.xp - xp_high0 == falloff_result.xp_each[1] and falloff_lines[1].ends_with("gained %d XP!" % falloff_result.xp_each[1]),
+		"each participant gets XP for its own level: a Lv11 gets the full %d, a Lv15 the floor %d" % [falloff_result.xp, falloff_result.xp_each[1] if falloff_result.xp_each.size() > 1 else -1])
+
 	# add_xp.
 	var a := _make(&"emberpup", 5)
 	a.current_hp = a.get_max_hp() - 5
@@ -1799,7 +1822,7 @@ func _test_leveling() -> void:
 
 	# Capture gives half; fleeing and losing give nothing.
 	GameManager.save_data.roster.clear()
-	var catcher := _make(&"voltlynx", 30)
+	var catcher := _make(&"voltlynx", 8)  # same level: no falloff
 	GameManager.save_data.roster.append(catcher)
 	var target := _make(&"splashling", 8)
 	target.current_hp = 1

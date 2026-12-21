@@ -211,7 +211,7 @@ func _add_participant(inst: CreatureInstance) -> void:
 ## Copies a BattleRewards result into this battle's report fields.
 func _take_rewards(result: BattleRewards.Result) -> void:
 	token_reward = result.tokens
-	xp_awarded = result.xp
+	xp_awarded = result.xp_each[0] if not result.xp_each.is_empty() else result.xp  # the lead's XP, after the level falloff
 	level_ups.append_array(result.level_ups)
 
 

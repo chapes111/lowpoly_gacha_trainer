@@ -144,6 +144,11 @@ Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
   under the creature (Thornreach, recommended Lv 17, is reached at Lv 20). Options: less quest XP, higher area
   levels, or keep it
 
+Branch `feature/xp-pacing` (2026-12-21):
+- [x] WoW-style XP falloff for kills and catches by level difference (`CombatConfig.xp_level_share`): full XP down
+  to 2 levels under the earning creature, 70% at 3 under, 40% at 4, 10% from 5 under; each participant gets its
+  own share; the pacing report applies it
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
