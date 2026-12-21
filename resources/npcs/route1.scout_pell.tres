@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+npc_id = &"route1.scout_pell"
+display_name = "Scout Pell"
+model_id = &"npc_ranger"
+hub = "Northwatch Camp"
+position = Vector3(156.5, -1.26, -266)
+placeholder_color = Color(0.6, 0.4, 0.25, 1)

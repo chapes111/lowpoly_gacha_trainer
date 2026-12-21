@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 4
+npc_id = &"route1.warden_sol"
+count = 1
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.road_east"
+map_id = &"route1"
+title = "The Road East"
+area_id = &""
+giver_npc_id = &"route1.captain_brann"
+turn_in_npc_id = &"route1.warden_sol"
+level_min = 13
+recommended_level = 14
+prerequisites = Array[StringName]([&"route1.mirefen_survey"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "The road east leads to the next town. Warden Sol keeps the gate; go and hear what news there is."
+progress_text = "Warden Sol stands at the end of the road east."
+complete_text = "You came from Brann? The road beyond is closed until the bridge to the next town is rebuilt. When it opens, you'll be the first through."
+reward_xp = 245
+reward_tokens = 14
+reward_items = {}

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 3
+area_id = &"rockfall_downs"
+count = 1
+
+[sub_resource type="Resource" id="Obj_1"]
+script = ExtResource("2_obj")
+type = 1
+species = &"pebblepup"
+area_id = &"rockfall_downs"
+item_id = &"route1.smooth_pebble"
+count = 4
+drop_chance = 0.6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.rockfall_survey"
+map_id = &"route1"
+title = "Rockfall Survey"
+area_id = &"rockfall_downs"
+giver_npc_id = &"route1.miller_ada"
+turn_in_npc_id = &"route1.ranger_holt"
+level_min = 9
+recommended_level = 10
+prerequisites = Array[StringName]([&"route1.splash_wheel"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj_1")])
+offer_text = "I need good millstones. Walk Rockfall Downs to the south and gather smooth pebbles from the pups there, then show them to Ranger Holt at Greenwood Lodge. Holt knows stone."
+progress_text = "Rockfall Downs is south of the mill. Then take the pebbles to Greenwood Lodge in the north-west."
+complete_text = "Ada's millstones, is it? These will do nicely. Stay a while; the lodge has work too."
+reward_xp = 175
+reward_tokens = 61
+reward_items = {"great_orb": 1}

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 1
+species = &"thornstag"
+area_id = &"old_greenwood"
+item_id = &"route1.shed_antler"
+count = 4
+drop_chance = 0.5
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.antler_trail"
+map_id = &"route1"
+title = "The Antler Trail"
+area_id = &"old_greenwood"
+giver_npc_id = &"route1.ranger_holt"
+turn_in_npc_id = &"route1.ranger_holt"
+level_min = 13
+recommended_level = 14
+prerequisites = Array[StringName]([&"route1.galewatch_storm"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "The old Thornstags of the Greenwood shed their antlers each season. Four would mend the lodge's roof beams."
+progress_text = "The Old Greenwood is south of the lodge."
+complete_text = "Mossy and strong. The lodge will stand another hundred years."
+reward_xp = 368
+reward_tokens = 68
+reward_items = {"revive_herb": 1}

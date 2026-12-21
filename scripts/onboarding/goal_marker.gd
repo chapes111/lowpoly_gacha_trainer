@@ -96,6 +96,10 @@ func get_target() -> Node3D:
 	return _target if is_instance_valid(_target) else null
 
 
+func get_target_name() -> String:
+	return _target_name
+
+
 func get_meters() -> int:
 	return _meters
 

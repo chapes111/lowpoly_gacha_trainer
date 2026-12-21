@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"cinderfox"
+area_id = &"emberfall_ridge"
+count = 4
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.emberfall_patrol"
+map_id = &"route1"
+title = "Emberfall Patrol"
+area_id = &"emberfall_ridge"
+giver_npc_id = &"route1.captain_brann"
+turn_in_npc_id = &"route1.captain_brann"
+level_min = 11
+recommended_level = 12
+prerequisites = Array[StringName]([])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Cinderfoxes on Emberfall Ridge are setting the grass alight. Patrol the ridge and drive some off."
+progress_text = "Emberfall Ridge is south-west of the post."
+complete_text = "Smoke's clearing. Good patrol, trainer."
+reward_xp = 315
+reward_tokens = 31
+reward_items = {"super_potion": 1}

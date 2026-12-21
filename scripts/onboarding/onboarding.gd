@@ -211,7 +211,7 @@ func _finish() -> void:
 		GameManager.save_data.tutorial_reward_paid = true
 		reward = Economy.TUTORIAL_REWARD
 		GameManager.add_tokens(reward)
-	var text: String = "Try the slots in the tavern!"
+	var text: String = "Elder Maren by the fountain has work for you. Follow the gold beam!"
 	if reward > 0:
 		text = "You earned %d tokens. %s" % [reward, text]
 	_present(func() -> void:
@@ -407,6 +407,10 @@ static func tip_text(id: String) -> Array[String]:
 			return ["A duplicate", "Duplicates aren't wasted: each one gives that creature +5% stats."]
 		"first_rare_summon":
 			return ["A rare summon!", "An Epic or better! These are the rarest creatures the shrine offers."]
+		"first_quest_accepted":
+			return ["Your first quest", "Press L for your quest log; the gold beam points to your next objective."]
+		"first_quest_ready":
+			return ["Quest complete", "Return to the giver to turn in."]
 	return []
 
 
@@ -423,6 +427,10 @@ func _on_tip_event(id: StringName, data: Dictionary) -> void:
 			show_tip("first_faint")
 		&"level_up":
 			show_tip("first_level_up")
+		&"quest_accepted":
+			show_tip("first_quest_accepted", "", true)
+		&"quest_ready":
+			show_tip("first_quest_ready", "", true)
 		&"pull_done":
 			if bool(data.get("any_duplicate", false)):
 				show_tip("first_duplicate")
@@ -432,9 +440,10 @@ func _on_tip_event(id: StringName, data: Dictionary) -> void:
 
 ## Queues tip `id` unless tips are off for this save or it was already shown.
 ## `text_id` picks another text for the same one-time tip (e.g. the world-combat first battle).
-func show_tip(id: String, text_id: String = "") -> void:
+## `any_save`: also for saves without onboarding hints (quest tips, for players who finished the tutorial before quests).
+func show_tip(id: String, text_id: String = "", any_save: bool = false) -> void:
 	var save := GameManager.save_data
-	if not save.tips_enabled or save.tips_seen.has(id):
+	if (not save.tips_enabled and not any_save) or save.tips_seen.has(id):
 		return
 	var tip := tip_text(text_id if text_id != "" else id)
 	if tip.is_empty():

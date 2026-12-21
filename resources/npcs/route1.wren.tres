@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+npc_id = &"route1.wren"
+display_name = "Wren"
+model_id = &"npc_worker_female"
+hub = "Brightfield Farmstead"
+position = Vector3(157.6, 6.83, 7.6)
+placeholder_color = Color(0.45, 0.6, 0.3, 1)

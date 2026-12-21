@@ -6,6 +6,11 @@
     "mushroom": {"colorRed": [0.72, 0.20, 0.13], "_defaultMat": [0.90, 0.83, 0.70]}
   },
   "player": {"path": "res://assets/models/characters/Elf.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 180.0},
+  "npc_worker_male": {"path": "res://assets/models/characters/Worker_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
+  "npc_worker_female": {"path": "res://assets/models/characters/Worker_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
+  "npc_elder": {"path": "res://assets/models/characters/OldClassy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
+  "npc_knight": {"path": "res://assets/models/characters/Knight_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
+  "npc_ranger": {"path": "res://assets/models/characters/Cowboy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
   "tree": {"path": "res://assets/models/nature/tree_oak.glb", "scale": 4.5, "y_offset": 0.22, "yaw_degrees": 0.0, "colors": "nature"},
   "tree_alt": {"path": "res://assets/models/nature/tree_detailed.glb", "scale": 4.2, "y_offset": 0.21, "yaw_degrees": 0.0, "colors": "nature"},
   "slot_machine": {"path": "res://assets/models/slot_machine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+npc_id = &"route1.captain_brann"
+display_name = "Captain Brann"
+model_id = &"npc_knight"
+hub = "Eastwatch Post"
+position = Vector3(453, 4.79, 11.5)
+placeholder_color = Color(0.5, 0.5, 0.58, 1)

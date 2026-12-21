@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"sparkmouse"
+area_id = &"sparkwind_hill"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.sparkwind_static"
+map_id = &"route1"
+title = "Static on the Hill"
+area_id = &"sparkwind_hill"
+giver_npc_id = &"route1.wren"
+turn_in_npc_id = &"route1.scout_pell"
+level_min = 7
+recommended_level = 8
+prerequisites = Array[StringName]([&"route1.clover_basket"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Sparkmice on Sparkwind Hill zap everything that passes. Clear a few, then tell Scout Pell at Northwatch Camp the hill is safer."
+progress_text = "Sparkwind Hill is east of the farm. Then report to Scout Pell, far to the north."
+complete_text = "Wren sent you? Good work on the hill. Northwatch could use someone like you."
+reward_xp = 140
+reward_tokens = 40
+reward_items = {"great_orb": 1}

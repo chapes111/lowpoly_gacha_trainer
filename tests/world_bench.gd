@@ -2,6 +2,8 @@ extends Node
 ## World benchmark: boots through the start menu like a player, then runs one scripted route, the same on
 ## desktop and web; prints and shows JSON.
 ##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [area=<id>] [shots=<dir>]
+## drop=<node>,<node>: frees those world nodes after loading (A/B a system's cost, e.g. drop=Quests,QuestManager).
+## only=hud (asked for by name): a still of the HUD with a tutorial goal, five tracked quests and a fight, for layout checks.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
 ## areas = a run through the area with the most mobs and a fight there, all its camps awake.
@@ -32,6 +34,7 @@ var _mark: String = ""
 var _begin_usec: int = 0
 var _novsync: bool = false
 var _shots: String = ""
+var _drop: PackedStringArray = PackedStringArray()
 var _looks: String = ""
 ## The areas phase runs here instead of in the area with the most mobs.
 var _area_id: StringName = &""
@@ -75,6 +78,11 @@ func _ready() -> void:
 			_looks = a.trim_prefix("looks=")
 		if a.begins_with("shots="):
 			_shots = a.trim_prefix("shots=")
+		if a.begins_with("drop="):
+			_drop = a.trim_prefix("drop=").split(",")
+	if _only.has("hud"):
+		Onboarding.enabled = true
+		GameManager.set_tutorial_step(3)
 	if _only.has("party"):
 		WorldCombat.party_size = CombatConfig.MAX_ACTIVE_CREATURES
 		for id: StringName in [&"pebblepup", &"leafkit"]:
@@ -163,6 +171,8 @@ func _run() -> void:
 	WildMob.aggro_enabled = false  # nobody interrupts the route; the fight phase pulls by hand
 	await _wait(3.0)
 
+	if _only.has("hud"):
+		await _phase_hud()
 	if _only.has("look"):
 		await _phase_look()
 	if _only.has("firstuse"):
@@ -508,6 +518,11 @@ func _load_world(path: String) -> void:
 	# The route crosses Thornreach, whose grass still rolls turn-based encounters.
 	for patch: Node in get_tree().get_nodes_in_group(&"tall_grass"):
 		patch.set_physics_process(false)
+	for node_path: String in _drop:
+		var dropped := world.get_node_or_null(node_path)
+		if dropped != null:
+			print("BENCH dropped ", node_path)
+			dropped.free()
 
 
 func _wait(seconds: float) -> void:
@@ -697,6 +712,47 @@ func _find_slope() -> Vector2:
 		if ok:
 			return c
 	return Vector2(200, 100)
+
+
+## The busiest HUD: a tutorial goal, five tracked quests with long names, and a fight with a target.
+func _phase_hud() -> void:
+	_status("hud")
+	var qm := world.get_node("QuestManager") as QuestManager
+	var names: Array[String] = ["Trouble in the Leafkit Rows", "A Basket of Sweet Clover", "The Pup on Pebble Rise",
+		"Static over Sparkwind Hill", "The Long Survey of Rockfall Downs"]
+	for i: int in names.size():
+		var q := QuestData.new()
+		q.id = StringName("bench.hud%d" % i)
+		q.title = names[i]
+		q.giver_npc_id = &"bench.npc"
+		q.turn_in_npc_id = &"bench.npc"
+		q.recommended_level = 4 + 2 * i
+		for t: int in 1 + i % 3:
+			var obj := ObjectiveData.new()
+			obj.type = ObjectiveData.Type.KILL if t < 2 else ObjectiveData.Type.VISIT
+			obj.species = [&"leafkit", &"sparkmouse"][t % 2]
+			obj.area_id = &"rockfall_downs"
+			obj.count = 6 if t < 2 else 1
+			q.objectives.append(obj)
+		qm.register(q)
+		qm.accept(q.id)
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var area := CreatureDB.get_area(&"goldmeadow_grass")
+	_place(_on_ground(area.center.x, area.center.y + 30.0), PI, -18.0, 9.0)
+	await _wait(2.0)
+	spawner.set_physics_process(false)
+	var mob: WildMob = null
+	for m: WildMob in spawner.mobs:
+		if m.is_alive() and (mob == null or m.global_position.distance_to(player.global_position) < mob.global_position.distance_to(player.global_position)):
+			mob = m
+	if mob != null:
+		wc.set_target(mob)
+		mob.pull(wc.avatar)
+	await _wait(2.5)
+	if wc.unit != null:
+		wc.unit.heal_full()
+	await _shot("hud_%dx%d" % [get_window().size.x, get_window().size.y])
 
 
 func _phase_fight() -> void:

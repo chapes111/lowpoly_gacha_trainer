@@ -27,6 +27,7 @@ const _KEY_BINDINGS: Dictionary = {
 	&"party": [KEY_P],
 	&"mute": [KEY_M],
 	&"controls": [KEY_H],
+	&"quest_log": [KEY_L],
 	# World combat: Tab / Shift+Tab cycle targets (Shift read from the event), 1-6 hotbar, T orb.
 	&"target_next": [KEY_TAB],
 	&"hotbar_1": [KEY_1],
@@ -118,6 +119,17 @@ func add_item(id: StringName, count: int = 1) -> void:
 		return
 	save_data.inventory[String(id)] = get_item_count(id) + count
 	inventory_changed.emit()
+	emit_event(&"item_gained", {"item_id": id, "count": count})
+
+
+## Takes up to `count` away (quest items on turn-in or abandon).
+func remove_item(id: StringName, count: int) -> void:
+	var left: int = get_item_count(id) - maxi(0, count)
+	if left <= 0:
+		save_data.inventory.erase(String(id))
+	else:
+		save_data.inventory[String(id)] = left
+	inventory_changed.emit()
 
 
 ## Removes one. False (and nothing changes) if none are owned.
@@ -150,7 +162,7 @@ func owned_items(kind: ItemData.Kind) -> Array[ItemData]:
 ## Buys `count` of an item. False (and nothing changes) if it is unknown or unaffordable. Saves.
 func buy_item(id: StringName, count: int = 1) -> bool:
 	var item := CreatureDB.get_item(id)
-	if item == null or count <= 0 or not spend_tokens(item.price * count):
+	if item == null or item.kind == ItemData.Kind.QUEST or count <= 0 or not spend_tokens(item.price * count):
 		return false
 	add_item(id, count)
 	save_game()
@@ -160,7 +172,7 @@ func buy_item(id: StringName, count: int = 1) -> bool:
 ## Sells one owned item for Economy.SELL_RATE of its price. False at 0 owned. Saves.
 func sell_item(id: StringName) -> bool:
 	var item := CreatureDB.get_item(id)
-	if item == null or not use_item(id):
+	if item == null or item.kind == ItemData.Kind.QUEST or not use_item(id):
 		return false
 	add_tokens(Economy.sell_price(item))
 	save_game()

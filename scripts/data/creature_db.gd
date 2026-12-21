@@ -9,6 +9,8 @@ const MOVE_DIR: String = "res://resources/moves/"
 const ZONE_DIR: String = "res://resources/zones/"
 const AREA_DIR: String = "res://resources/areas/"
 const ROLE_DIR: String = "res://resources/roles/"
+const QUEST_DIR: String = "res://resources/quests/"
+const NPC_DIR: String = "res://resources/npcs/"
 const ITEM_DIR: String = "res://resources/items/"
 
 static var _creatures: Dictionary = {}
@@ -17,6 +19,8 @@ static var _roles: Dictionary = {}
 static var _zones: Array[WildZoneData] = []
 static var _areas: Array[AreaData] = []
 static var _items: Array[ItemData] = []
+static var _quests: Array[QuestData] = []
+static var _npcs: Dictionary = {}
 static var _loaded: bool = false
 
 
@@ -86,6 +90,32 @@ static func area_at(pos: Vector3) -> AreaData:
 		if area.contains(pos):
 			return area
 	return null
+
+
+## Every quest, by id.
+static func get_quests() -> Array[QuestData]:
+	_ensure_loaded()
+	return _quests.duplicate()
+
+
+static func get_quest(id: StringName) -> QuestData:
+	for quest: QuestData in get_quests():
+		if quest.id == id:
+			return quest
+	return null
+
+
+static func get_npcs() -> Array[NpcData]:
+	_ensure_loaded()
+	var out: Array[NpcData] = []
+	for npc: NpcData in _npcs.values():
+		out.append(npc)
+	return out
+
+
+static func get_npc(id: StringName) -> NpcData:
+	_ensure_loaded()
+	return _npcs.get(id) as NpcData
 
 
 ## Every shop item, in shop order (orbs, then heals, then revives; cheapest first).
@@ -163,6 +193,8 @@ static func unload() -> void:
 	_roles.clear()
 	_zones.clear()
 	_areas.clear()
+	_quests.clear()
+	_npcs.clear()
 	_items.clear()
 	_loaded = false
 
@@ -194,6 +226,15 @@ static func _ensure_loaded() -> void:
 			_areas.append(area)
 	_areas.sort_custom(func(a: AreaData, b: AreaData) -> bool:
 		return a.min_level < b.min_level if a.min_level != b.min_level else String(a.id) < String(b.id))
+	for res: Resource in _load_dir(QUEST_DIR):
+		var quest := res as QuestData
+		if quest != null:
+			_quests.append(quest)
+	_quests.sort_custom(func(a: QuestData, b: QuestData) -> bool: return String(a.id) < String(b.id))
+	for res: Resource in _load_dir(NPC_DIR):
+		var npc := res as NpcData
+		if npc != null:
+			_npcs[npc.npc_id] = npc
 	for res: Resource in _load_dir(ITEM_DIR):
 		var item := res as ItemData
 		if item != null:

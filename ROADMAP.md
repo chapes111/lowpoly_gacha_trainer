@@ -11,6 +11,14 @@ The long-term direction; plans should follow it.
    fidelity, size or tech. Game logic stays renderer-agnostic, and desktop builds are planned alongside web.
 4. **Combat:** real-time and WoW-like. The creatures are the fighters; the trainer is the explorer.
 
+## World structure
+- **Maps:** the world is a chain of maps. Quest, NPC and quest-item ids carry the map id (`route1.<name>`,
+  `QuestData.map_id`), so later maps add files without renaming anything.
+- **Route 1 (today):** Goldmeadow Village, 14 themed areas (Lv 3-18) over about 1 km, six quest hubs plus the
+  village, 18 quests in short chains that end at the east gate.
+- **Next:** Town 2 east of the gate. Warden Sol's "road east" quest says the way is closed until the bridge is
+  rebuilt; opening it is the hook for the next map.
+
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
 - [x] Make the lever and screen effects visible: the lever and lights now live in the slot UI; the world
@@ -117,6 +125,25 @@ Branch `feature/look-pass-1`, slice 2: look pass 1:
 - [x] Playtest in Safari (2026-12-19): ground, textures, colours and groves look good; the first fight is smooth;
   in a pack only the target's name shows, and a name stays once its mob is hurt or the pack thins out (as designed)
 
+Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
+- [x] Quest data (`QuestData`, `ObjectiveData`, `NpcData`), save fields (version unchanged), pure `QuestRules`;
+  world kills and catches carry species, level, area and camp
+- [x] Kill, collect (quest-item drops), catch, visit and talk objectives, counted only inside their area;
+  rewards paid once at turn-in; abandon with confirm; quest items never sold or used
+- [x] Nine quest givers (5 Quaternius character models, capsule placeholders) with "!"/"?" markers within 40 m,
+  idle animation only within 60 m (all nine animating cost Galewatch 90 -> 60 fps; now 87)
+- [x] Quest dialog, quest log (L), HUD tracker for up to 5 quests (folds to one line each when space runs out),
+  gold beam to the focused objective, tutorial hand-off to Elder Maren, two one-time tips (old saves too)
+- [x] HUD checked at 1080p and 720p with a tutorial goal and five quests: the key-hint line no longer sits under
+  the hotbar and creature frame
+- [x] 18 quests and six hubs from `tools/generate_quests.py`; rewards from formulas (quests add 25% to the tokens of
+  the same time's kills, XP = 5 same-level kills); F1 economy and level-pacing reports
+- [x] Level pacing: no quest needs extra grinding to reach its minimum level
+- [x] Playtested on the desktop (2026-12-20): everything worked
+- [ ] Decide quest XP pacing: doing every quest in order ends around Lv 21, so the last quests arrive 2-3 levels
+  under the creature (Thornreach, recommended Lv 17, is reached at Lv 20). Options: less quest XP, higher area
+  levels, or keep it
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -134,13 +161,15 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] Shop & items: buy/sell, HUD counts, orb types in battle, items heal/revive and cost the turn, 0-orb hint, persists (desktop + web)
 - [x] World combat (Goldmeadow): Tab targeting, abilities, auto-attack, leash/evade, orb throw, party swap, whiteout, pause (desktop + web)
 - [x] Combat polish: facing (front half), target ring through grass, overhead HP bars (desktop + web)
+- [x] Quests (desktop): markers, accept, progress, turn-in, quest log, tracker, beam, tips, hub teleports
 
 ## Feedback / next iteration
 -
 
 ## Ideas backlog
-- Quests that point at one area or camp (`area_entered`, area and camp ids are stable); tavern NPCs give them
 - World map and minimap: the areas with their names and level bands, the player, quest targets
+- More quest types: repeatable or daily quests, reward choices, dungeon-clear objectives (`ObjectiveData.Type`
+  leaves room for them)
 - Dungeons: 3-creature party mode (`WorldCombat.party_size` 3, threat, companions and party frames are built and
   off). Needs its own balance: roles are tuned for solo play and the trio is far too safe in the open world
 - Decide the start level of summoned creatures: today every summon starts at Lv 5 whatever its tier, while the
@@ -156,6 +185,6 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - Keep turn-based battle only as an optional mini-game (low priority; reachable from F1 today)
 
 ## Done from the backlog
-Onboarding; world combat core; creature roles, threat and the party; all areas on real-time combat; mobs roaming the
+Quests and quest givers (Route 1); onboarding; world combat core; creature roles, threat and the party; all areas on real-time combat; mobs roaming the
 whole map in themed areas and spawn camps; mob names within 45 m only; shrine summon cinematic; shop, inventory and
 economy; data-driven wild zones; creature XP and levelling; creature models in battle; slot machine effects.

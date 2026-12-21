@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"reefclaw"
+area_id = &"duskmere"
+count = 5
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.duskmere_claws"
+map_id = &"route1"
+title = "Claws at the Landing"
+area_id = &"duskmere"
+giver_npc_id = &"route1.fisher_nell"
+turn_in_npc_id = &"route1.fisher_nell"
+level_min = 10
+recommended_level = 11
+prerequisites = Array[StringName]([])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Reefclaws keep cutting my nets in Duskmere. Teach a few of them some manners?"
+progress_text = "Duskmere is west of the landing. Reefclaws are tough; let them come to you."
+complete_text = "Not a single torn net this morning. Here, with my thanks."
+reward_xp = 289
+reward_tokens = 36
+reward_items = {"super_potion": 1}

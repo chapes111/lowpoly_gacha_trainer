@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -1298,7 +1298,7 @@ const ITEM_TABLE: Dictionary = {  # id: [price, kind, power]
 func _test_shop() -> void:
 	seed(4242)
 	# Item data.
-	var items := CreatureDB.get_items()
+	var items := CreatureDB.get_items().filter(func(i: ItemData) -> bool: return i.kind != ItemData.Kind.QUEST)
 	var table_ok: bool = items.size() == ITEM_TABLE.size()
 	for item: ItemData in items:
 		var row: Array = ITEM_TABLE.get(String(item.id), [])
@@ -1540,7 +1540,8 @@ func _test_shop() -> void:
 	# Debug buttons.
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	dbg._on_add_items()
-	_check(CreatureDB.get_items().all(func(it: ItemData) -> bool: return GameManager.get_item_count(it.id) >= 10), "debug: +10 of every item")
+	_check(CreatureDB.get_items().all(func(it: ItemData) -> bool: return GameManager.get_item_count(it.id) >= 10 or it.kind == ItemData.Kind.QUEST),
+		"debug: +10 of every item (no quest items)")
 	dbg._on_clear_items()
 	_check(GameManager.save_data.inventory.is_empty(), "debug: clear inventory")
 	_check(dbg._on_print_economy().begins_with("ECONOMY REPORT"), "debug: print economy report")
@@ -1658,7 +1659,11 @@ func _test_zones() -> void:
 	_check(hud.get_banner_text() == "Goldmeadow Village", "walking back to town shows the village banner")
 
 	# Debug: teleports, a forced mob, the old turn-based battle.
-	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size()
+	var hubs: Dictionary = {}
+	for npc: NpcData in CreatureDB.get_npcs():
+		if npc.hub != "Village":
+			hubs[npc.hub] = true
+	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size() + hubs.size()
 	for point: String in DebugPanel.teleport_names():
 		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("TeleportPoints/" + point).global_position) < 0.6
 	_check(tp_ok, "every debug teleport point moves the player")
@@ -3120,7 +3125,7 @@ func _check_props_on_ground(main: Node3D) -> void:
 	for g: Array in groves:
 		for k: int in 16:
 			var edge := Vector2(float(g[0]), float(g[1])) + Vector2.from_angle(k * TAU / 16.0) * float(g[2])
-			astray += 0 if WorldScatter.is_clear(edge.x, edge.y) else 1
+			astray += 0 if WorldScatter.is_clear_of_town(edge.x, edge.y) else 1
 	_check(groves.size() >= 40 and astray == 0, "groves keep clear of the village, the gate field and the path")
 	var shiny: Array[String] = []
 	for id: String in ["tree", "pine", "rock", "bush", "flower_red", "mushrooms"]:
@@ -4062,6 +4067,569 @@ func _test_world_combat() -> void:
 
 
 # --- Tutorial walkthrough with world combat (Goldmeadow) --------------------------
+
+# --- Quests ------------------------------------------------------------------------
+
+func _objective(type: ObjectiveData.Type, fields: Dictionary) -> ObjectiveData:
+	var obj := ObjectiveData.new()
+	obj.type = type
+	for key: String in fields:
+		obj.set(key, fields[key])
+	return obj
+
+
+## A quest for the rule checks (ids under "test." so they never clash with content).
+func _make_quest(id: String, giver: StringName, objectives: Array[ObjectiveData], level_min: int = 1, pre: Array[StringName] = []) -> QuestData:
+	var q := QuestData.new()
+	q.id = StringName("test." + id)
+	q.title = id.capitalize()
+	q.giver_npc_id = giver
+	q.turn_in_npc_id = giver
+	q.level_min = level_min
+	q.recommended_level = level_min
+	q.prerequisites = pre
+	q.objectives = objectives
+	return q
+
+
+func _kill_event(species: StringName, area: StringName) -> Dictionary:
+	return {"world": true, "species_id": species, "level": 4, "area_id": area, "camp_id": &"x"}
+
+
+func _test_quests() -> void:
+	_fresh_game(100)
+	var save := GameManager.save_data
+	var kill := _make_quest("kill", &"test.tobin", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 3}),
+		_objective(ObjectiveData.Type.VISIT, {"area_id": &"pebble_rise"})] as Array[ObjectiveData])
+	var later := _make_quest("later", &"test.tobin", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.ada"})] as Array[ObjectiveData], 8, [kill.id] as Array[StringName])
+	later.turn_in_npc_id = &"test.ada"
+	# Pure rules.
+	_check(QuestRules.state_of(kill, save, 5) == QuestRules.State.AVAILABLE and QuestRules.state_of(later, save, 9) == QuestRules.State.LOCKED,
+		"a quest without prerequisites is on offer; its follow-up is locked")
+	var p: Array[int] = [0, 0]
+	p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"leafkit", &"whisperwood"))
+	var wrong_area: bool = p == [0, 0]
+	p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"pebblepup", &"goldmeadow_grass"))
+	var wrong_kind: bool = p == [0, 0]
+	for i: int in 5:
+		p = QuestRules.apply_event(kill, p, &"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(wrong_area and wrong_kind and p == [3, 0], "kills count for the right species in the right area, and stop at the target")
+	p = QuestRules.apply_event(kill, p, &"area_entered", {"area_id": &"pebble_rise"})
+	_check(p == [3, 1] and QuestRules.is_complete(kill, p), "entering the area meets a VISIT objective")
+	var catch := _make_quest("catch", &"test.wren", [_objective(ObjectiveData.Type.CATCH, {"species": &"pebblepup", "count": 1})] as Array[ObjectiveData])
+	_check(QuestRules.apply_event(catch, [0] as Array[int], &"creature_caught", _kill_event(&"pebblepup", &"pebble_rise")) == [1]
+		and QuestRules.apply_event(catch, [0] as Array[int], &"battle_won", _kill_event(&"pebblepup", &"pebble_rise")) == [0], "a catch counts for CATCH, a kill does not")
+
+	# Through the QuestManager in the world.
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	for q: QuestData in [kill, later, catch]:
+		qm.register(q)
+	GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(not save.quests.has("test.kill") and qm.progress(kill.id) == [0, 0], "kills before accepting don't count")
+	_check(qm.marker_for(&"test.tobin") == QuestRules.Marker.AVAILABLE and qm.accept(kill.id) and not qm.accept(kill.id)
+		and qm.state(kill.id) == QuestRules.State.ACTIVE and qm.is_tracked(kill.id) and qm.focused() == kill, "accepting takes, tracks and focuses the quest, once")
+	for i: int in 4:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(qm.progress(kill.id) == [3, 0] and qm.marker_for(&"test.tobin") == QuestRules.Marker.ACTIVE, "progress counts while active; the giver shows a grey ?")
+	# Save and reload mid-quest.
+	GameManager.save_game()
+	GameManager.load_game()
+	_check(GameManager.save_data.quests.has("test.kill") and qm.progress(kill.id) == [3, 0] and qm.focused() == kill, "progress survives a save and reload")
+	save = GameManager.save_data
+	GameManager.emit_event(&"area_entered", {"area_id": &"pebble_rise"})
+	_check(qm.state(kill.id) == QuestRules.State.COMPLETE and qm.marker_for(&"test.tobin") == QuestRules.Marker.READY, "all objectives done: ready to turn in, yellow ?")
+	_check(qm.abandon(kill.id) and qm.state(kill.id) == QuestRules.State.AVAILABLE and qm.focused() == null and qm.accept(kill.id)
+		and qm.progress(kill.id) == [0, 0], "abandoning clears progress; the quest can be taken again")
+	# Prerequisites and level gating (turned in by hand here; turn-in comes with rewards).
+	save.quests.erase("test.kill")
+	save.completed_quests.append("test.kill")
+	_check(qm.state(kill.id) == QuestRules.State.DONE and qm.state(later.id) == QuestRules.State.TOO_LOW and qm.marker_for(&"test.tobin") == QuestRules.Marker.TOO_LOW
+		and not qm.accept(later.id), "the follow-up unlocks after turn-in but needs Lv 8: grey !")
+	GameManager.get_party()[0].level = 8
+	GameManager.roster_changed.emit()
+	_check(qm.state(later.id) == QuestRules.State.AVAILABLE and qm.accept(later.id), "at Lv 8 it is on offer")
+	GameManager.emit_event(&"npc_talked", {"npc_id": &"test.ada"})
+	_check(qm.state(later.id) == QuestRules.State.COMPLETE and qm.marker_for(&"test.ada") == QuestRules.Marker.READY
+		and qm.quests_at(&"test.ada") == [later], "talking to the NPC meets a TALK objective; it turns in there")
+	# Tracking cap.
+	var many: Array[QuestData] = []
+	for i: int in 6:
+		var q := _make_quest("track%d" % i, &"test.nell", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+		qm.register(q)
+		qm.accept(q.id)
+		many.append(q)
+	_check(qm.tracked_quests().size() == QuestManager.MAX_TRACKED and not qm.set_tracked(many[5].id, true) and qm.set_tracked(many[0].id, false)
+		and qm.set_tracked(many[5].id, true), "at most 5 quests are tracked")
+	# Enriched events from a real world kill and catch.
+	WorldCombat.enabled = false
+	main.queue_free()
+	await _frames(2)
+	await _check_quest_events()
+
+
+## Quest items, drops, turn-in rewards and the economy numbers.
+func _test_quest_rewards() -> void:
+	_fresh_game(100)
+	var save := GameManager.save_data
+	var clover := CreatureDB.get_item(&"route1.sweet_clover")
+	_check(clover != null and clover.kind == ItemData.Kind.QUEST and clover.price == 0, "quest items load as kind QUEST")
+	GameManager.add_item(clover.id, 2)
+	_check(not GameManager.sell_item(clover.id) and not GameManager.buy_item(clover.id) and GameManager.get_item_count(clover.id) == 2
+		and not GameManager.can_apply_item(clover.id, GameManager.get_party()[0]) and GameManager.get_tokens() == 100,
+		"quest items can't be sold, bought or used")
+	var shop := ShopUI.new()
+	add_child(shop)
+	shop.open()
+	shop.show_tab(ShopUI.Tab.SELL)
+	var listed: bool = shop.find_child(String(clover.id), true, false) != null
+	shop.show_tab(ShopUI.Tab.BUY)
+	listed = listed or shop.find_child(String(clover.id), true, false) != null
+	shop.close()
+	shop.queue_free()
+	_check(not listed, "the shop lists no quest items")
+	GameManager.clear_inventory()
+
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var collect := _make_quest("collect", &"test.wren", [_objective(ObjectiveData.Type.COLLECT,
+		{"species": &"leafkit", "area_id": &"goldmeadow_grass", "item_id": clover.id, "count": 3, "drop_chance": 1.0})] as Array[ObjectiveData])
+	collect.recommended_level = 5
+	collect.reward_tokens = 30
+	collect.reward_xp = 400
+	collect.reward_items = {"potion": 2}
+	qm.register(collect)
+	var leafkit := _kill_event(&"leafkit", &"goldmeadow_grass")
+	_check(qm.roll_drops(leafkit).is_empty() and GameManager.get_item_count(clover.id) == 0, "nothing drops before the quest is taken")
+	qm.accept(collect.id)
+	var got: int = 0
+	for i: int in 5:
+		got += qm.roll_drops(_kill_event(&"leafkit", &"whisperwood")).size() + qm.roll_drops(_kill_event(&"pebblepup", &"goldmeadow_grass")).size()
+	_check(got == 0, "no drops from the wrong species or area")
+	for i: int in 5:
+		got += qm.roll_drops(leafkit).size()
+	_check(got == 3 and GameManager.get_item_count(clover.id) == 3 and qm.state(collect.id) == QuestRules.State.COMPLETE,
+		"matching kills drop the item until the objective is full; the quest completes")
+	GameManager.use_item(clover.id)
+	_check(qm.state(collect.id) == QuestRules.State.ACTIVE and qm.progress(collect.id) == [2], "COLLECT follows the items held")
+	qm.roll_drops(leafkit)
+	# Abandon removes the items; re-accept counts again from zero.
+	_check(qm.abandon(collect.id) and GameManager.get_item_count(clover.id) == 0, "abandoning takes the quest items away")
+	qm.accept(collect.id)
+	for i: int in 3:
+		qm.roll_drops(leafkit)
+	# Turn in: rewards once.
+	var active := GameManager.get_active()
+	var lvl: int = active.level
+	var tokens: int = GameManager.get_tokens()
+	var potions: int = GameManager.get_item_count(&"potion")
+	var ups: Array[int] = [0]
+	var count_up := func(id: StringName, _d: Dictionary) -> void:
+		if id == &"level_up":
+			ups[0] += 1
+	GameManager.game_event.connect(count_up)
+	var lines := qm.turn_in(collect.id)
+	var again := qm.turn_in(collect.id)
+	GameManager.game_event.disconnect(count_up)
+	_check(not lines.is_empty() and again.is_empty() and GameManager.get_tokens() == tokens + 30 and GameManager.get_item_count(&"potion") == potions + 2
+		and GameManager.get_item_count(clover.id) == 0 and save.completed_quests.has("test.collect") and not save.quests.has("test.collect")
+		and qm.state(collect.id) == QuestRules.State.DONE, "turn-in pays tokens and items once and takes the quest items")
+	_check(active.level > lvl and ups[0] == 1 and (main.get_node("WorldCombat") as WorldCombat).units[0].max_hp == CombatUnit.create_owned(active).max_hp,
+		"turn-in XP goes to the active creature; the level-up reaches the fighter (Lv %d -> %d)" % [lvl, active.level])
+	main.queue_free()
+	await _frames(2)
+
+	# Economy numbers.
+	var kill := _make_quest("eco_kill", &"test.a", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "count": 6})] as Array[ObjectiveData])
+	kill.recommended_level = 4
+	var errand := _make_quest("eco_errand", &"test.a", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.b"})] as Array[ObjectiveData])
+	errand.turn_in_npc_id = &"test.b"
+	var report := _make_quest("eco_report", &"test.a", [_objective(ObjectiveData.Type.COLLECT, {"species": &"thornstag", "count": 4, "drop_chance": 0.5}),
+		_objective(ObjectiveData.Type.CATCH, {"species": &"thornstag", "count": 1})] as Array[ObjectiveData])
+	report.turn_in_npc_id = &"test.b"
+	report.recommended_level = 14
+	_check(is_equal_approx(Economy.quest_kill_equivalents(kill), 6.0) and is_equal_approx(Economy.quest_kill_equivalents(errand), 2.0)
+		and is_equal_approx(Economy.quest_kill_equivalents(report), 12.0), "kill equivalents: kills, travel, drops at their chance, catches")
+	_check(Economy.quest_tokens(kill) == 23 and Leveling.quest_xp(kill) == 70 and Leveling.quest_xp(report) == roundi(5.0 * 3.5 * 14.0 * float(Leveling.TIER_MULT[CreatureData.Tier.RARE])),
+		"quest tokens are 25%% of the same time's kill tokens; XP is 5 same-level kills (%d tokens, %d XP)" % [Economy.quest_tokens(kill), Leveling.quest_xp(kill)])
+	var text := Economy.report()
+	_check(text.contains("QUESTS") and text.contains("kill equivalents"), "the F1 economy report has the quest table")
+
+
+func _make_npc(id: String, model_id: StringName) -> NpcData:
+	var npc := NpcData.new()
+	npc.npc_id = StringName("test." + id)
+	npc.display_name = id.capitalize()
+	npc.model_id = model_id
+	npc.placeholder_color = Color(0.3, 0.5, 0.8)
+	return npc
+
+
+## Quest givers in the world: model or placeholder, markers, the dialog's accept / decline / complete flows.
+func _test_quest_givers() -> void:
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var player := main.get_node("Player") as PlayerController
+	var dialog := qm.get_node("QuestDialog") as QuestDialog
+	var tobin := QuestGiver.new()
+	tobin.npc = _make_npc("tobin", &"npc_worker_male")
+	var ghost := QuestGiver.new()
+	ghost.npc = _make_npc("ghost", &"no_such_model")
+	var kill := _make_quest("giver_kill", &"test.tobin", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 2})] as Array[ObjectiveData])
+	kill.reward_tokens = 15
+	var follow := _make_quest("giver_follow", &"test.tobin", [_objective(ObjectiveData.Type.TALK, {"npc_id": &"test.ghost"})] as Array[ObjectiveData], 1, [kill.id] as Array[StringName])
+	follow.turn_in_npc_id = &"test.ghost"
+	var high := _make_quest("giver_high", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"thornreach"})] as Array[ObjectiveData], 30)
+	for q: QuestData in [kill, follow, high]:
+		qm.register(q)
+	main.add_child(tobin)
+	main.add_child(ghost)
+	var at := player.global_position + Vector3(3.0, 0.0, 0.0)
+	tobin.global_position = at
+	ghost.global_position = at + Vector3(4.0, 0.0, 0.0)
+	await _frames(2)
+	_check(tobin.get_node("ModelSlot").get_child_count() > 0 and tobin.get_node_or_null("Placeholder") == null or tobin.get_node("Placeholder").is_queued_for_deletion(),
+		"a giver with a model shows it; the placeholder goes")
+	_check(ghost.get_node("ModelSlot").get_child_count() == 0 and ghost.get_node("Placeholder").visible and ghost.get_node("Body") is StaticBody3D,
+		"a giver whose model is missing keeps a coloured capsule and its collider")
+	_check(tobin.marker.visible and tobin.marker.text == "!" and tobin.marker.modulate == QuestGiver.COLOR_YELLOW
+		and ghost.marker.visible and ghost.marker.text == "!" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"yellow ! for a quest on offer, grey ! for one that needs a higher level")
+	_check(is_equal_approx(tobin.marker.visibility_range_end, 40.0) and is_equal_approx(tobin.name_label.visibility_range_end, 40.0), "markers and names show within 40 m")
+	# Decline, then accept.
+	tobin.interact(player)
+	_check(dialog.is_open and dialog.selected == kill and dialog.accept_button.visible and dialog.decline_button.visible and not dialog.complete_button.visible
+		and dialog._text.text == kill.offer_text, "talking opens the offer with Accept and Decline")
+	dialog.decline_button.pressed.emit()
+	_check(not dialog.is_open and qm.state(kill.id) == QuestRules.State.AVAILABLE, "Decline closes and takes nothing")
+	tobin.interact(player)
+	dialog.accept_button.pressed.emit()
+	_check(not dialog.is_open and qm.state(kill.id) == QuestRules.State.ACTIVE and tobin.marker.text == "?" and tobin.marker.modulate == QuestGiver.COLOR_GREY,
+		"Accept takes the quest; the giver shows a grey ?")
+	tobin.interact(player)
+	_check(dialog.is_open and dialog.close_button.visible and not dialog.accept_button.visible and not dialog.complete_button.visible, "in progress: only Close")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	dialog._unhandled_input(esc)
+	_check(not dialog.is_open and not GameManager.is_input_locked, "Esc closes the dialog")
+	for i: int in 2:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	_check(tobin.marker.text == "?" and tobin.marker.modulate == QuestGiver.COLOR_YELLOW, "done: yellow ?")
+	var tokens: int = GameManager.get_tokens()
+	tobin.interact(player)
+	dialog.complete_button.pressed.emit()
+	dialog.complete()
+	_check(GameManager.get_tokens() == tokens + 15 and qm.state(kill.id) == QuestRules.State.DONE, "Complete pays once, even pressed twice")
+	_check(dialog.is_open and dialog.selected == follow and dialog.accept_button.visible, "the follow-up is offered right away")
+	dialog.accept()
+	_check(not dialog.is_open and tobin.marker.visible == false and ghost.marker.text == "?" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"with its quest taken the giver shows nothing; the turn-in NPC a grey ?")
+	ghost.interact(player)
+	_check(dialog.is_open and dialog.selected == follow and dialog.complete_button.visible, "talking to the NPC completes the TALK quest; Complete shows")
+	dialog.complete()
+	_check(not dialog.is_open and qm.state(follow.id) == QuestRules.State.DONE and ghost.marker.text == "!" and ghost.marker.modulate == QuestGiver.COLOR_GREY,
+		"turned in; the NPC's grey ! is back")
+	# Several quests at once: a list.
+	var a := _make_quest("list_a", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+	var b := _make_quest("list_b", &"test.ghost", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"duskmere"})] as Array[ObjectiveData])
+	qm.register(a)
+	qm.register(b)
+	ghost.interact(player)
+	_check(dialog._list.visible and dialog._list.get_child_count() == 2, "a giver with several quests lists them")
+	(dialog._list.get_child(1) as Button).pressed.emit()
+	_check(dialog.selected == b, "picking one from the list shows it")
+	dialog.close()
+	main.queue_free()
+	await _frames(2)
+
+
+## Quest log (L), HUD tracker, focus beam, the hand-off to the first giver, and the quest tips (old saves too).
+func _test_quest_ui() -> void:
+	Onboarding.enabled = true
+	_fresh_game(100)
+	var save := GameManager.save_data
+	save.tips_enabled = false  # an old save that finished the tutorial before quests existed
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var qm := main.get_node("QuestManager") as QuestManager
+	var ob := main.get_node("Onboarding") as Onboarding
+	var log_ui := qm.get_node("QuestLog") as QuestLog
+	var tracker := qm.get_node("QuestTracker") as QuestTracker
+	var hud := get_tree().get_first_node_in_group(&"hud") as GameHUD
+	var player := main.get_node("Player") as PlayerController
+	await _frames(2)
+	_check(InputMap.has_action(&"quest_log") and InputMap.action_get_events(&"quest_log").size() == 1
+		and ControlsPanel.CONTROLS.any(func(row: Array) -> bool: return row[0] == "L") and ControlsPanel.hint_text().contains("L quest log"), "L opens the quest log; it is in the controls list and hint line")
+	var l_users: Array[String] = []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue  # editor text shortcuts (Ctrl/Cmd + L) don't reach the game
+		for ev: InputEvent in InputMap.action_get_events(action):
+			if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == KEY_L or (ev as InputEventKey).keycode == KEY_L):
+				l_users.append(String(action))
+	_check(l_users == ["quest_log"], "no game key uses L %s" % str(l_users))
+	_check(tracker.panel.get_parent() == hud.tracker_slot and tracker.panel.get_index() > ob.tracker.get_index() and not tracker.panel.visible,
+		"the quest tracker sits under the tutorial tracker, hidden with nothing tracked")
+	# The hand-off: no quest yet, the beam shows the first giver (Elder Maren in the village).
+	var maren := tracker.giver_node(&"route1.elder_maren") as QuestGiver
+	var first := _make_quest("first", &"route1.elder_maren", [_objective(ObjectiveData.Type.KILL, {"species": &"leafkit", "area_id": &"goldmeadow_grass", "count": 2}),
+		_objective(ObjectiveData.Type.VISIT, {"area_id": &"pebble_rise"}), _objective(ObjectiveData.Type.TALK, {"npc_id": &"test.nobody"})] as Array[ObjectiveData])
+	first.id = QuestTracker.FIRST_QUEST
+	first.area_id = &"goldmeadow_grass"
+	qm.register(first)
+	await _seconds(0.6)
+	_check(maren != null and tracker.marker.get_target() == maren and tracker.marker.visible, "after the tutorial the beam points at the first quest giver")
+	GameManager.set_tutorial_step(3)
+	await _seconds(0.1)
+	_check(not tracker.marker.visible, "the quest beam waits while a tutorial goal shows")
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	# Accepting: tracked, focused, tip shown even on an old save.
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	qm.accept(first.id)
+	await _seconds(0.6)
+	_check(ob.get_card_id() == "first_quest_accepted" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_quest_accepted"),
+		"the first accepted quest shows the quest-log tip (old save too)")
+	_check(tracker.panel.visible and tracker._rows.get_child_count() == 4, "the tracker lists the quest and its objectives")
+	var beam_at: Node3D = tracker.marker.get_target()
+	var camp := tracker.nearest_camp_of(&"leafkit", &"goldmeadow_grass")
+	_check(beam_at == tracker._point and camp != null and Vector2(beam_at.global_position.x - camp.position.x, beam_at.global_position.z - camp.position.z).length() < 0.1
+		and tracker.marker.get_target_name() == "Leafkit", "KILL: the beam points at the nearest Leafkit camp in Goldmeadow")
+	for i: int in 2:
+		GameManager.emit_event(&"battle_won", _kill_event(&"leafkit", &"goldmeadow_grass"))
+	await _seconds(0.6)
+	var area := CreatureDB.get_area(&"pebble_rise")
+	_check(tracker.marker.get_target_name() == area.display_name and Vector2(tracker._point.global_position.x - area.center.x, tracker._point.global_position.z - area.center.y).length() < 0.1,
+		"VISIT: then the area centre")
+	_check((tracker._rows.get_child(1) as Label).get_theme_color("font_color") == QuestTracker.COLOR_DONE, "a finished objective line turns green")
+	GameManager.emit_event(&"area_entered", {"area_id": &"pebble_rise"})
+	var nobody := QuestGiver.new()
+	nobody.npc = _make_npc("nobody", &"")
+	main.add_child(nobody)
+	nobody.global_position = player.global_position + Vector3(-6.0, 0.0, 0.0)
+	await _seconds(0.6)
+	_check(tracker.marker.get_target() == nobody, "TALK: then the NPC")
+	nobody.interact(player)
+	(qm.get_node("QuestDialog") as QuestDialog).close()
+	await _seconds(0.6)
+	_check(tracker.marker.get_target() == maren, "done: the beam goes to the turn-in NPC")
+	_check(ob.get_card_id() == "first_quest_ready" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_quest_ready")
+		or save.tips_seen.has("first_quest_ready"), "a finished quest shows the turn-in tip")
+	# The log.
+	var l_key := InputEventAction.new()
+	l_key.action = &"quest_log"
+	l_key.pressed = true
+	log_ui._unhandled_input(l_key)
+	_check(log_ui.is_open and log_ui.selected == first and log_ui._list.get_child_count() == 2 and (log_ui._list.get_child(0) as Label).text == "Goldmeadow"
+		and log_ui._level.text.contains("Lv"), "L opens the log: grouped by area, the focused quest shown")
+	log_ui._unhandled_input(l_key)
+	_check(not log_ui.is_open, "L again closes it")
+	var others: Array[QuestData] = []
+	for i: int in 5:
+		var q := _make_quest("ui_more%d" % i, &"test.x", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"mirefen"})] as Array[ObjectiveData])
+		q.area_id = &"mirefen"
+		qm.register(q)
+		qm.accept(q.id)
+		others.append(q)
+	log_ui.open()
+	log_ui.select(others[4])
+	_check(not qm.is_tracked(others[4].id) and log_ui.track_button.disabled, "a sixth quest can't be tracked")
+	log_ui.select(others[0])
+	log_ui.toggle_track()
+	log_ui.select(others[4])
+	_check(not log_ui.track_button.disabled, "untracking one frees a slot")
+	log_ui.toggle_track()
+	log_ui.focus()
+	await _seconds(0.6)
+	_check(qm.is_tracked(others[4].id) and qm.focused() == others[4] and tracker.marker.get_target_name() == "Mirefen", "Track and Show the way move the beam")
+	log_ui.abandon()
+	_check(qm.state(others[4].id) == QuestRules.State.ACTIVE, "Abandon does nothing until confirmed")
+	log_ui.ask_abandon()
+	log_ui.confirm_yes.pressed.emit()
+	_check(qm.state(others[4].id) == QuestRules.State.AVAILABLE and log_ui.selected != others[4] and log_ui.is_open, "confirming abandons it")
+	log_ui.close()
+	# Layout: a tutorial goal plus five tracked quests stay above the combat frames; the hint line sits under the hotbar.
+	for q: QuestData in others.slice(0, 4):
+		qm.set_tracked(q.id, true)
+	GameManager.set_tutorial_step(4)
+	GameManager.emit_event(&"tutorial_changed")
+	await _frames(3)
+	tracker.refresh()
+	await _frames(2)
+	var screen_h: float = tracker.get_viewport().get_visible_rect().size.y
+	var bottom: float = tracker.panel.get_global_rect().end.y
+	var hud_combat := main.get_node("CombatHUD") as CombatHUD
+	var hint_top: float = screen_h - 30.0
+	_check(qm.tracked_quests().size() == 5 and ob.tracker.visible and bottom <= screen_h - CombatHUD.BOTTOM_RESERVED,
+		"tutorial goal + 5 quests end above the combat frames (%.0f <= %.0f)" % [bottom, screen_h - CombatHUD.BOTTOM_RESERVED])
+	_check(hud_combat.hotbar.get_global_rect().end.y <= hint_top and hud_combat.creature_frame.get_global_rect().end.y <= hint_top
+		and hud_combat.creature_frame.get_global_rect().position.y >= screen_h - CombatHUD.BOTTOM_RESERVED - 0.5, "the hotbar and creature frame leave the hint line clear")
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	main.queue_free()
+	await _frames(2)
+	Onboarding.enabled = false
+
+
+## The Route 1 content: every target resolves, chains have no cycles, levels fit the areas, hubs are clear of camps,
+## rewards follow the formulas, and the pacing report runs.
+func _test_quest_content() -> void:
+	var quests := CreatureDB.get_quests()
+	var npcs := CreatureDB.get_npcs()
+	_check(quests.size() >= 14 and quests.size() <= 18 and npcs.size() >= 5, "%d quests and %d quest givers load" % [quests.size(), npcs.size()])
+	var bad: Array[String] = []
+	var ids: Array[StringName] = []
+	var covered: Dictionary = {}
+	for quest: QuestData in quests:
+		ids.append(quest.id)
+		var name := String(quest.id)
+		if not name.begins_with("route1.") or quest.map_id != &"route1" or CreatureDB.get_npc(quest.giver_npc_id) == null or CreatureDB.get_npc(quest.turn_in_npc_id) == null:
+			bad.append(name + " ids/npcs")
+		if quest.objectives.is_empty() or quest.title == "" or quest.offer_text == "" or quest.progress_text == "" or quest.complete_text == "":
+			bad.append(name + " text")
+		if quest.level_min > quest.recommended_level or quest.level_min < 1:
+			bad.append(name + " levels")
+		for item_id: String in quest.reward_items:
+			if CreatureDB.get_item(StringName(item_id)) == null:
+				bad.append(name + " reward " + item_id)
+		for obj: ObjectiveData in quest.objectives:
+			var area := CreatureDB.get_area(obj.area_id)
+			match obj.type:
+				ObjectiveData.Type.KILL, ObjectiveData.Type.CATCH, ObjectiveData.Type.COLLECT:
+					if area == null or not area.get_species().any(func(d: CreatureData) -> bool: return d.id == obj.species):
+						bad.append("%s: %s doesn't live in %s" % [name, obj.species, obj.area_id])
+					elif quest.recommended_level < area.min_level - 1 or quest.recommended_level > area.max_level + 1:
+						bad.append("%s: Lv %d outside %s (%s)" % [name, quest.recommended_level, area.display_name, area.level_text()])
+					if obj.type == ObjectiveData.Type.COLLECT:
+						var item := CreatureDB.get_item(obj.item_id)
+						if item == null or item.kind != ItemData.Kind.QUEST or obj.drop_chance <= 0.0:
+							bad.append(name + " quest item " + String(obj.item_id))
+				ObjectiveData.Type.VISIT:
+					if area == null:
+						bad.append(name + " visit " + String(obj.area_id))
+				ObjectiveData.Type.TALK:
+					if CreatureDB.get_npc(obj.npc_id) == null:
+						bad.append(name + " talk " + String(obj.npc_id))
+			if area != null:
+				covered[area.id] = true
+		if Economy.quest_tokens(quest) != quest.reward_tokens or Leveling.quest_xp(quest) != quest.reward_xp:
+			bad.append("%s rewards %d/%d, formula %d/%d" % [name, quest.reward_tokens, quest.reward_xp, Economy.quest_tokens(quest), Leveling.quest_xp(quest)])
+	for quest: QuestData in quests:
+		for pre: StringName in quest.prerequisites:
+			if not ids.has(pre):
+				bad.append("%s needs unknown %s" % [quest.id, pre])
+	_check(bad.is_empty(), "every quest target, text, level and reward checks out %s" % str(bad))
+	var order := Leveling.quest_chain_order(quests)
+	_check(order.size() == quests.size(), "prerequisite chains have no cycles (every quest is reachable)")
+	var missing: Array[String] = []
+	for area: AreaData in CreatureDB.get_areas():
+		if not covered.has(area.id):
+			missing.append(String(area.id))
+	_check(missing.is_empty(), "every area has a quest %s" % str(missing))
+	_check(CreatureDB.get_quest(QuestTracker.FIRST_QUEST) != null and CreatureDB.get_quest(QuestTracker.FIRST_QUEST).prerequisites.is_empty()
+		and CreatureDB.get_quest(QuestTracker.FIRST_QUEST).level_min <= 1, "the first quest needs nothing")
+	_check(CreatureDB.get_quest(&"route1.road_east") != null and CreatureDB.get_npc(CreatureDB.get_quest(&"route1.road_east").turn_in_npc_id).position.x > 480.0,
+		"the last chain ends at the east gate")
+	# Economy share, and the content matches its generator.
+	var kill_tokens: float = 0.0
+	var quest_tokens: int = 0
+	for quest: QuestData in quests:
+		kill_tokens += Economy.quest_kill_equivalents(quest) * Economy.quest_kill_tokens(quest)
+		quest_tokens += quest.reward_tokens
+	var share: float = quest_tokens / kill_tokens
+	_check(share >= 0.2 and share <= 0.3, "quests add %.0f%% to the tokens earned in the same time (20-30%%)" % (share * 100.0))
+	var out: Array = []
+	var code: int = OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tools/generate_quests.py"), "--check"], out, true)
+	_check(code == 0, "tools/generate_quests.py --check: the quest files match the table %s" % str(out))
+	var pacing := Leveling.quest_pacing()
+	print(Leveling.quest_pacing_report())
+	_check(pacing.size() == quests.size(), "the level-pacing report covers every quest")
+	# In the world: one giver per NPC, models loaded, the hub teleports.
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	# Hubs: clear of camps, on flat ground, inside the map.
+	var close: Array[String] = []
+	for npc: NpcData in npcs:
+		for area: AreaData in CreatureDB.get_areas():
+			for camp: SpawnCamp in area.camps:
+				var d: float = Vector2(npc.position.x - camp.position.x, npc.position.z - camp.position.z).length()
+				if d < 30.0:
+					close.append("%s %.0f m from %s" % [npc.npc_id, d, camp.id])
+		if absf(npc.position.x) > 492.0 or absf(npc.position.z) > 492.0 or absf(WorldTerrain.height_at(npc.position.x, npc.position.z) - npc.position.y) > 0.3:
+			close.append("%s off the ground or map (y %.2f, terrain %.2f)" % [npc.npc_id, npc.position.y, WorldTerrain.height_at(npc.position.x, npc.position.z)])
+	_check(close.is_empty(), "every quest giver stands 30 m or more from camps, on the ground %s" % str(close))
+	var givers := get_tree().get_nodes_in_group(&"quest_giver")
+	var no_model: Array[String] = []
+	for g: Node in givers:
+		if (g as QuestGiver).get_node("ModelSlot").get_child_count() == 0:
+			no_model.append(String((g as QuestGiver).get_npc_id()))
+	_check(givers.size() == npcs.size() and no_model.is_empty(), "every NPC stands in the world with its model %s" % str(no_model))
+	var maren := (main.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.elder_maren") as QuestGiver
+	await _seconds(0.6)
+	_check(maren != null and maren.marker.text == "!" and maren.marker.visible
+		and (main.get_node("QuestManager/QuestTracker") as QuestTracker).marker.get_target() == maren,
+		"a new player sees Elder Maren's yellow ! and the beam on her")
+	var sol := (main.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.warden_sol") as QuestGiver
+	_check(maren.is_animating() and not sol.is_animating(), "givers near the player animate; far ones stay still (CPU)")
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	_check(dbg.teleport("Eastwatch Post"), "F1 teleports to the quest hubs")
+	main.queue_free()
+	await _frames(2)
+
+
+## A real kill and catch in Goldmeadow send species, level, area and camp.
+func _check_quest_events() -> void:
+	WorldCombat.enabled = true
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var player := main.get_node("Player") as PlayerController
+	var area := CreatureDB.get_area(&"goldmeadow_grass")
+	player.teleport(Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
+	await _seconds(1.0)
+	spawner.set_physics_process(false)
+	WildMob.aggro_enabled = false
+	var events: Array[Dictionary] = []
+	var record := func(id: StringName, data: Dictionary) -> void:
+		if id == &"battle_won" or id == &"creature_caught":
+			events.append(data)
+	GameManager.game_event.connect(record)
+	var mobs: Array[WildMob] = spawner.mobs.filter(func(m: WildMob) -> bool: return m.is_alive())
+	var a: WildMob = mobs[0]
+	var camp: SpawnCamp = spawner.camp_of(a)
+	var kind_a: StringName = a.get_instance().data.id
+	var area_a: StringName = CreatureDB.area_at(a.global_position).id
+	a.unit.hp = 0.0
+	a.state = WildMob.State.DEAD
+	wc._on_mob_killed(a)
+	var b: WildMob = mobs[1]
+	var camp_b: SpawnCamp = spawner.camp_of(b)
+	var kind_b: StringName = b.get_instance().data.id
+	wc.set_target(b)
+	b.unit.hp = 1.0
+	GameManager.add_item(&"ultra_orb", 5)
+	seed(1)
+	for i: int in 20:
+		if wc.target != b:
+			break
+		wc.avatar.global_position = b.global_position + Vector3(0.0, 0.0, 2.0)
+		wc.avatar.face_towards(b.global_position)
+		wc.throw_orb()
+		wc._tick_orb(CombatConfig.ORB_CAST + 0.1)
+	GameManager.game_event.disconnect(record)
+	_check(events.size() == 2 and events[0]["species_id"] == kind_a and events[0]["area_id"] == area_a and events[0]["camp_id"] == camp.id
+		and int(events[0]["level"]) >= camp.min_level and events[1]["species_id"] == kind_b and events[1]["camp_id"] == camp_b.id and events[1]["species"] == kind_b,
+		"kills and catches send species, level, area and camp %s" % str(events))
+	WildMob.aggro_enabled = true
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+
 
 ## The open world: one creature fights, the others wait in the party.
 func _test_open_world_party() -> void:

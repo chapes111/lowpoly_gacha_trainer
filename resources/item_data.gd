@@ -1,8 +1,9 @@
 class_name ItemData
 extends Resource
-## A shop item (resources/items/*.tres). Counts live in SaveData.inventory, keyed by `id`.
+## An item (resources/items/*.tres). Counts live in SaveData.inventory, keyed by `id`.
+## QUEST items drop for an active quest only: never sold, bought or used, and taken on turn-in or abandon.
 
-enum Kind { ORB, HEAL, REVIVE }
+enum Kind { ORB, HEAL, REVIVE, QUEST }
 
 @export var id: StringName
 @export var display_name: String = ""

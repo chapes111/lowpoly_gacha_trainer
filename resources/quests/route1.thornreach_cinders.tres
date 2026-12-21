@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"cinderfox"
+area_id = &"thornreach"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.thornreach_cinders"
+map_id = &"route1"
+title = "Cinders of Thornreach"
+area_id = &"thornreach"
+giver_npc_id = &"route1.fisher_nell"
+turn_in_npc_id = &"route1.fisher_nell"
+level_min = 16
+recommended_level = 17
+prerequisites = Array[StringName]([&"route1.duskmere_claws"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Ash from Thornreach is falling on my boats. The Cinderfoxes there are fierce. Are you up for it?"
+progress_text = "Thornreach is east of the landing, past the rocks."
+complete_text = "Clean decks again! You're the bravest trainer I've met."
+reward_xp = 446
+reward_tokens = 59
+reward_items = {"ultra_orb": 1}

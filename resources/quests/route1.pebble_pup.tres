@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 2
+species = &"pebblepup"
+area_id = &"pebble_rise"
+count = 1
+
+[sub_resource type="Resource" id="Obj_1"]
+script = ExtResource("2_obj")
+type = 0
+species = &"pebblepup"
+area_id = &"pebble_rise"
+count = 4
+
+[resource]
+script = ExtResource("1_quest")
+id = &"route1.pebble_pup"
+map_id = &"route1"
+title = "The Pup on Pebble Rise"
+area_id = &"pebble_rise"
+giver_npc_id = &"route1.farmer_tobin"
+turn_in_npc_id = &"route1.farmer_tobin"
+level_min = 4
+recommended_level = 5
+prerequisites = Array[StringName]([&"route1.leafkit_trouble"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj_1")])
+offer_text = "Pebblepups keep rolling down from Pebble Rise and denting my cart. Catch one for the farm, it'd make a fine guard, and chase a few more back up the hill."
+progress_text = "Pebble Rise is just south of the road. Weaken a pup before you throw an orb."
+complete_text = "A proper guard pup! It's already sniffing round the cart. Thank you, friend."
+reward_xp = 88
+reward_tokens = 24
+reward_items = {"basic_orb": 2}

@@ -103,7 +103,7 @@ func _refresh() -> void:
 	var shown: int = 0
 	for item: ItemData in CreatureDB.get_items():
 		var owned: int = GameManager.get_item_count(item.id)
-		if _tab == Tab.SELL and owned == 0:
+		if item.kind == ItemData.Kind.QUEST or (_tab == Tab.SELL and owned == 0):
 			continue
 		_list.add_child(_make_row(item, owned))
 		shown += 1

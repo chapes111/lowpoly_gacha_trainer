@@ -47,7 +47,7 @@ Follow these in every plan, and say so when a request or an existing system conf
 - **Web size budget:** `index.pck` stays under about 30 MB. The Godot engine file (`index.wasm` plus
   `index.side.wasm`, about 46 MB)
   is fixed and not counted. Prefer glTF/GLB with shared atlases, downscale textures to 1024 px or less,
-  and copy only the files actually used from `~/asset_packs`.
+  and copy only the files actually used from `~/game-assets`.
 - **Spawn camps are generated** by `tools/generate_camps.py` into `resources/areas/`. Hand-edit a camp only together
   with `locked = true`, or the next run undoes it.
 - **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it

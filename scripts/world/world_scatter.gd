@@ -67,10 +67,31 @@ static func load_groves() -> Array:
 	return (meta as Dictionary).get("groves", []) if meta is Dictionary else []
 
 
-## Clear of the village, the field outside the gate, and the path (which winds within |z| < 18).
-static func is_clear(x: float, z: float) -> bool:
+## Nothing grows this close to a quest giver (the hub's props stand within about 6 m).
+const HUB_CLEAR: float = 12.0
+
+static var _hubs: PackedVector2Array = PackedVector2Array()
+static var _hubs_loaded: bool = false
+
+
+## Clear of the village, the field outside the gate and the path (which winds within |z| < 18): where groves may be.
+static func is_clear_of_town(x: float, z: float) -> bool:
 	return absf(x) < HALF and absf(z) < HALF and Vector2(x, z).length() > 75.0 \
 		and not (x > 20.0 and x < 60.0 and absf(z) < 36.0) and not (x > 20.0 and absf(z) < 22.0)
+
+
+## is_clear_of_town and away from the quest hubs: where a tree or rock may stand.
+static func is_clear(x: float, z: float) -> bool:
+	if not is_clear_of_town(x, z):
+		return false
+	if not _hubs_loaded:
+		_hubs_loaded = true
+		for npc: NpcData in CreatureDB.get_npcs():
+			_hubs.append(Vector2(npc.position.x, npc.position.z))
+	for hub: Vector2 in _hubs:
+		if hub.distance_squared_to(Vector2(x, z)) < HUB_CLEAR * HUB_CLEAR:
+			return false
+	return true
 
 
 func _place_groves(groves: Array) -> void:
