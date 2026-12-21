@@ -22,7 +22,7 @@ jobs:
     container:
       image: barichello/godot-ci:4.7.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install export templates
         # The image keeps them under /root; Actions runs with HOME=/github/home. Copy whatever version is there
@@ -41,7 +41,7 @@ jobs:
       - name: Export Web build
         run: bash .github/scripts/web_build.sh export
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
 
@@ -53,4 +53,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
