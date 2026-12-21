@@ -21,9 +21,6 @@ enum Icon { VILLAGE, HUB, GATE, MARK_AVAILABLE, MARK_TOO_LOW, MARK_ACTIVE, MARK_
 
 const COLOR_YELLOW: Color = Color(1.0, 0.82, 0.1)
 const COLOR_GREY: Color = Color(0.7, 0.7, 0.7)
-const COLOR_STONE: Color = Color(0.92, 0.88, 0.78)
-const COLOR_HUB: Color = Color(0.85, 0.66, 0.38)
-const COLOR_GATE: Color = Color(0.7, 0.25, 0.2)
 const COLOR_OUTLINE: Color = Color(0.12, 0.08, 0.04)
 const COLOR_ARROW: Color = Color(1.0, 0.85, 0.35)
 
@@ -322,14 +319,11 @@ func _draw_icons() -> void:
 		var p: Vector2 = c + _icon_pos[i]
 		match _icon_kind[i]:
 			Icon.VILLAGE:
-				icons.draw_rect(Rect2(p - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), COLOR_OUTLINE)
-				icons.draw_rect(Rect2(p - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), COLOR_STONE)
+				MapIcons.draw_village(icons, p)
 			Icon.HUB:
-				icons.draw_circle(p, 5.5, COLOR_OUTLINE)
-				icons.draw_circle(p, 4.0, COLOR_HUB)
+				MapIcons.draw_hub(icons, p)
 			Icon.GATE:
-				icons.draw_rect(Rect2(p - Vector2(2.5, 7.0), Vector2(5.0, 14.0)), COLOR_OUTLINE)
-				icons.draw_rect(Rect2(p - Vector2(1.5, 6.0), Vector2(3.0, 12.0)), COLOR_GATE)
+				MapIcons.draw_gate(icons, p)
 			_:
 				var ready: bool = _icon_kind[i] == Icon.MARK_READY or _icon_kind[i] == Icon.MARK_ACTIVE
 				var col: Color = COLOR_YELLOW if _icon_kind[i] == Icon.MARK_READY or _icon_kind[i] == Icon.MARK_AVAILABLE else COLOR_GREY

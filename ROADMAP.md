@@ -18,6 +18,10 @@ The long-term direction; plans should follow it.
   village, 18 quests in short chains that end at the east gate.
 - **Next:** Town 2 east of the gate. Warden Sol's "road east" quest says the way is closed until the bridge is
   rebuilt; opening it is the hook for the next map.
+- **Map screens:** each map is one `MapData` (`resources/maps/<map>.tres`: bounds, places, texture) plus its baked
+  texture (`tools/bake_map.py`). The minimap and the world map draw whatever `MapData` they are given, so a new map
+  adds those two files, not UI code. Today `tools/generate_quests.py` writes Route 1's `MapData` (it knows the hubs
+  and the gate); when the second map is added, move the map data into its own generator.
 
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
@@ -144,6 +148,21 @@ Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
   under the creature (Thornreach, recommended Lv 17, is reached at Lv 20). Options: less quest XP, higher area
   levels, or keep it
 
+Branch `feature/maps` (2026-12-21):
+- [x] `MapData` / `MapPoi` per map, `MapMath` coordinates (tested), Route 1's map data from `tools/generate_quests.py`
+- [x] Baked map texture (`tools/bake_map.py`, `--check`)
+- [x] HUD minimap: north up or rotating, 4 zoom steps (`-` / `=`, rim buttons), Show minimap setting, quest marks,
+  village / hub / gate icons, rim arrow to the goal or waypoint, area name; no per-frame allocations
+- [x] World map (M): fog of war, area labels without overlaps at 1280x720 and 1920x1080 (names only where needed),
+  tooltips for areas and for the village, hubs and gate (their quest givers), objective ring, title cartouche,
+  compass rose, right-click waypoint on the gold beam; mute moves to Shift+M
+- [x] Discovery of hubs and the gate within 40 m, saved in `SaveData.discovered_pois` (old saves load unchanged);
+  F1 reveal map / reset map discovery; one-time map tip after the tutorial (old saves too)
+- [x] Playtest 1 (2026-12-21): all worked; feedback: map art read as a blurred heightmap, hubs and village needed
+  their own icons and tooltips, the gate needed a marker. Icons, tooltips and the gate marker are done
+- [ ] Pick the map art: A (painted bake with hill and tree glyphs) or B (orthographic render of the world with
+  parchment and contours); the minimap uses the winner
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
@@ -162,12 +181,12 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - [x] World combat (Goldmeadow): Tab targeting, abilities, auto-attack, leash/evade, orb throw, party swap, whiteout, pause (desktop + web)
 - [x] Combat polish: facing (front half), target ring through grass, overhead HP bars (desktop + web)
 - [x] Quests (desktop): markers, accept, progress, turn-in, quest log, tracker, beam, tips, hub teleports
+- [x] Maps (desktop, 2026-12-21): minimap, world map, discovery, waypoint, M / Shift+M
 
 ## Feedback / next iteration
 -
 
 ## Ideas backlog
-- World map and minimap: the areas with their names and level bands, the player, quest targets
 - More quest types: repeatable or daily quests, reward choices, dungeon-clear objectives (`ObjectiveData.Type`
   leaves room for them)
 - Dungeons: 3-creature party mode (`WorldCombat.party_size` 3, threat, companions and party frames are built and
@@ -185,6 +204,6 @@ Slots, shrine, battle, party, levelling, zones and the shop are re-checked autom
 - Keep turn-based battle only as an optional mini-game (low priority; reachable from F1 today)
 
 ## Done from the backlog
-Quests and quest givers (Route 1); onboarding; world combat core; creature roles, threat and the party; all areas on real-time combat; mobs roaming the
+World map and minimap (Route 1); quests and quest givers (Route 1); onboarding; world combat core; creature roles, threat and the party; all areas on real-time combat; mobs roaming the
 whole map in themed areas and spawn camps; mob names within 45 m only; shrine summon cinematic; shop, inventory and
 economy; data-driven wild zones; creature XP and levelling; creature models in battle; slot machine effects.

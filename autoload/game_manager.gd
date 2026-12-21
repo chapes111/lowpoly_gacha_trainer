@@ -228,6 +228,7 @@ func visit_zone(zone_id: StringName) -> int:
 	var bonus: int = Economy.first_visit_bonus(zone_id)
 	add_tokens(bonus)
 	save_game()
+	emit_event(&"zone_discovered", {"zone_id": zone_id})
 	return bonus
 
 

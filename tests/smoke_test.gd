@@ -5164,8 +5164,10 @@ func _test_maps() -> void:
 	_check(int(kinds.get(MapPoi.Kind.VILLAGE, 0)) == 1 and int(kinds.get(MapPoi.Kind.GATE, 0)) == 1 and int(kinds.get(MapPoi.Kind.HUB, 0)) == 6 and hubs_ok
 		and map.get_poi(&"route1.village").always_known, "points of interest: the village (always known), 6 hubs with their givers, the east gate")
 	var tex := map.get_texture()
-	_check(tex != null and tex.get_width() == roundi(map.size().x) and tex.get_height() == roundi(map.size().y), "baked texture matches the bounds (1 texel = 1 m): %s" % (tex.get_size() if tex != null else "missing"))
 	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map/route1.json"))
+	var per_m: int = int((info as Dictionary).get("texels_per_metre", 1)) if info is Dictionary else 1
+	_check(tex != null and per_m >= 1 and tex.get_width() == roundi(map.size().x) * per_m and tex.get_height() == roundi(map.size().y) * per_m,
+		"baked texture matches the bounds (%d texel(s) per metre): %s" % [per_m, tex.get_size() if tex != null else "missing"])
 	var info_ok: bool = info is Dictionary and Vector2(info["world_min"][0], info["world_min"][1]) == map.world_min and Vector2(info["world_max"][0], info["world_max"][1]) == map.world_max
 	_check(info_ok, "tools/bake_map.py baked the same bounds as the MapData")
 	var no_tex := MapData.new()
@@ -5369,6 +5371,25 @@ func _test_world_map() -> void:
 		if not entered.has(String(area.id)) or not GameManager.save_data.visited_zones.has(String(area.id)):
 			missing.append(String(area.id))
 	_check(missing.is_empty(), "all 14 areas register through area_entered and are discovered (missing: %s)" % str(missing))
+	# The one-time map tip: on the first area (or place) found after the tutorial, old saves too; not during it.
+	var ob := main.get_node("Onboarding") as Onboarding
+	var has_map_tip := func() -> bool:
+		return ob.get_card_id() == "first_map" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_map")
+	GameManager.game_event.connect(ob._on_tip_event)  # this test runs with Onboarding off; only its tips listen
+	GameManager.save_data.tips_enabled = false  # an old save: no onboarding hints, but this tip still shows
+	GameManager.set_tutorial_step(3)
+	GameManager.save_data.visited_zones.erase("pebble_rise")
+	GameManager.visit_zone(&"pebble_rise")
+	await _frames(2)
+	var during: bool = has_map_tip.call()
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	GameManager.save_data.visited_zones.erase("millbrook")
+	GameManager.visit_zone(&"millbrook")
+	await _frames(2)
+	_check(not during and has_map_tip.call(), "the first area found after the tutorial shows the one-time map tip (old saves too, not during the tutorial)")
+	GameManager.game_event.disconnect(ob._on_tip_event)
+	ob._card_queue.clear()
+	ob.dismiss_card()
 	GameManager.save_game()
 	GameManager.load_game()
 	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and not GameManager.save_data.discovered_pois.is_empty(), "discovered areas and places survive a save and reload")
@@ -5389,6 +5410,8 @@ func _test_world_map() -> void:
 		for r: Rect2 in rects:
 			if not Rect2(Vector2.ZERO, side).encloses(r):
 				overlaps.append("outside the map")
+			if r.intersects(wm.cartouche_rect(side)) or r.intersects(wm.compass_rect(side)):
+				overlaps.append("over the cartouche or compass")
 		_check(overlaps.is_empty(), "world map labels don't overlap at %dx%d (%d show the name only): %s" % [screen.x, screen.y, compacted, str(overlaps)])
 	wm._layout()
 	var some: AreaData = CreatureDB.get_area(&"goldmeadow_grass")
@@ -5401,6 +5424,25 @@ func _test_world_map() -> void:
 	GameManager.save_data.visited_zones.erase("goldmeadow_grass")
 	_check(wm.tooltip_text(some).begins_with("???") and not wm.tooltip_text(some).contains("Leafkit"), "an undiscovered area's tooltip hides its species")
 	GameManager.save_data.visited_zones.append("goldmeadow_grass")
+	# Places: hovering a discovered hub, the village or the gate shows its name and quest givers; undiscovered ones
+	# have no marker and no tooltip.
+	var farm := wm.map.get_poi(&"route1.hub_brightfield_farmstead")
+	var gate := wm.map.get_poi(&"route1.east_gate")
+	GameManager.save_data.discovered_pois.erase(String(gate.id))
+	_check(farm != null and gate != null and wm.poi_at_px(wm.world_to_overlay(gate.position)) == null, "an undiscovered gate has no marker to hover")
+	GameManager.discover_poi(farm)
+	var farm_tip := wm.poi_tooltip_text(farm)
+	hover.position = wm.world_to_overlay(farm.position)
+	wm._on_overlay_input(hover)
+	_check(wm.poi_at_px(hover.position) == farm and farm_tip.begins_with("Brightfield Farmstead") and farm_tip.contains("Farmer Tobin") and farm_tip.contains("Wren")
+		and wm.tooltip.visible and wm.tooltip_label.text == farm_tip, "hovering a hub shows its name and quest givers (over the area under it): %s" % farm_tip.replace("\n", " | "))
+	var village_tip := wm.poi_tooltip_text(wm.map.get_poi(&"route1.village"))
+	_check(village_tip.begins_with("Goldmeadow Village") and village_tip.contains("Elder Maren"), "the village tooltip lists its quest giver")
+	_jump(player, Vector3(gate.position.x - 20.0, WorldTerrain.height_at(gate.position.x - 20.0, gate.position.y) + 0.5, gate.position.y))
+	var mini := (get_tree().get_first_node_in_group(&"hud") as GameHUD).minimap
+	mini._process(Minimap.DISCOVER_SECONDS + 0.1)
+	_check(GameManager.is_poi_discovered(gate) and wm.poi_at_px(wm.world_to_overlay(gate.position)) == gate and wm.poi_tooltip_text(gate).contains("Warden Sol"),
+		"walking near the east gate discovers it; it then shows as a marker with a tooltip")
 	# The focused quest's objective ring.
 	var q := _make_quest("wm_ring", &"test.x", [_objective(ObjectiveData.Type.KILL, {"species": &"voltlynx", "area_id": &"stormcrag", "count": 2})] as Array[ObjectiveData])
 	qm.register(q)

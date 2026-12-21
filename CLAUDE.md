@@ -53,6 +53,8 @@ Follow these in every plan, and say so when a request or an existing system conf
 - **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
   (`python3 tools/generate_world.py`), after `tools/generate_heightmap.py` and `tools/bake_terrain3d.tscn` if the
   ground changed. Don't hand-edit main.tscn, because the next regeneration would undo it.
+- **The map texture is baked** by `tools/bake_map.py` into `assets/map/route1.png` (it needs numpy and Pillow).
+  Rerun it whenever the ground or the village layout changes; `python3 tools/bake_map.py --check` says if it is stale.
 - **Never touch the real save** (`user://savegame.tres`, the user's progress). The smoke test redirects
   `GameManager.save_path`. Don't run project code through `godot -s <script>`: the GameManager autoload then
   autosaves to the real save on quit. Put such checks in the smoke test instead.

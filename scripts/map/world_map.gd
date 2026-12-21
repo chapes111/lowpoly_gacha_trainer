@@ -1,10 +1,11 @@
 class_name WorldMap
 extends ModalUI
 ## Full-screen map (M; Esc or M closes). Like every menu it locks input, which freezes combat and the mobs.
-## Draws the map's baked texture with: area circles with name and level band (undiscovered areas grey, "???"),
-## the village, discovered hubs and the gate with the givers' quest markers, the player arrow, a static gold ring on
-## the focused quest's next objective, and the waypoint. Hovering an area shows its name, level band and (once
-## discovered) its species. Right-click on the map image sets a waypoint for the QuestBeam; right-click on it again
+## Draws the map's baked texture with: a title cartouche and a compass rose, area circles with name and level band
+## (undiscovered areas grey, "???"), the village (a house), discovered hubs (camp flags) and the gate (an arch) with
+## the givers' quest markers, the player arrow, a static gold ring on the focused quest's next objective, and the
+## waypoint. Hovering an area shows its name, level band and (once discovered) its species; hovering the village, a
+## hub or the gate shows its name and its quest givers. Right-click on the map image sets a waypoint for the QuestBeam; right-click on it again
 ## clears it. Clicks outside the image or on buttons do nothing. Area labels that would overlap show the name only
 ## (the level band moves to the tooltip).
 
@@ -12,6 +13,11 @@ const MARGIN: Vector2 = Vector2(40.0, 70.0)
 const NAME_SIZE: int = 15
 ## Right-click within this many px of the waypoint clears it.
 const WAYPOINT_PICK_PX: float = 14.0
+## Hovering within this many px of a place shows its tooltip (it wins over the area under it).
+const POI_PICK_PX: float = 14.0
+const ICON_SCALE: float = 1.5
+const COMPASS_RADIUS: float = 34.0
+const CARTOUCHE_INSET: float = 22.0
 const DEFAULT_MAP: StringName = &"route1"
 
 const COLOR_AREA: Color = Color(1.0, 0.86, 0.45)
@@ -19,6 +25,9 @@ const COLOR_FOG: Color = Color(0.32, 0.3, 0.27, 0.62)
 const COLOR_RING: Color = Color(1.0, 0.8, 0.2)
 const COLOR_WAYPOINT: Color = Color(0.35, 0.85, 1.0)
 const COLOR_OUTLINE: Color = Color(0.12, 0.08, 0.04)
+const COLOR_SCROLL: Color = Color(0.93, 0.85, 0.66)
+const COLOR_SCROLL_SHADE: Color = Color(0.74, 0.62, 0.42)
+const COLOR_INK: Color = Color(0.3, 0.2, 0.1)
 
 var map: MapData
 var image: TextureRect
@@ -90,9 +99,11 @@ func _build_ui() -> void:
 		overlay.add_child(label)
 		area_labels.append(label)
 		compact.append(false)
-	title_label = UIKit.make_label(map.display_name if map != null else "Map", 26, UIKit.COLOR_GOLD, true)
+	title_label = UIKit.make_label(map.display_name if map != null else "Map", 24, COLOR_INK, true)
+	title_label.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.85, 0.6))
+	title_label.add_theme_constant_override("outline_size", 2)
 	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(title_label)
+	overlay.add_child(title_label)  # on the cartouche, drawn by _draw_overlay
 	hint_label = UIKit.make_label("Right-click: set or clear a waypoint   |   M or Esc: close", 14, Color(1.0, 0.95, 0.85, 0.8), true)
 	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hint_label)
@@ -143,8 +154,9 @@ func _layout() -> void:
 	image.size = rect.size
 	overlay.position = rect.position
 	overlay.size = rect.size
-	title_label.position = Vector2(0.0, rect.position.y - 46.0)
-	title_label.size = Vector2(screen.x, 36.0)
+	var scroll := cartouche_rect()
+	title_label.position = scroll.position
+	title_label.size = scroll.size
 	hint_label.position = Vector2(0.0, rect.end.y + 10.0)
 	hint_label.size = Vector2(screen.x, 22.0)
 	close_button.position = Vector2(rect.end.x - close_button.size.x, rect.position.y - 44.0)
@@ -156,6 +168,7 @@ func _layout() -> void:
 ## that area shows its name only. Returns the label rectangles (overlay px) for tests.
 func layout_labels(side: Vector2) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
+	var fixed: Array[Rect2] = [cartouche_rect(side), compass_rect(side)]  # labels keep clear of these too
 	var font := area_labels[0].get_theme_font(&"font") if not area_labels.is_empty() else null
 	for i: int in _areas.size():
 		var area := _areas[i]
@@ -166,16 +179,16 @@ func layout_labels(side: Vector2) -> Array[Rect2]:
 		var center: Vector2 = MapMath.world_to_uv(map, area.center) * side
 		var full := _inside(_text_rect(font, full_text, center), side)
 		var short := _inside(_text_rect(font, name_text, center), side)
-		var use_full: bool = known and _is_free(full, rects)
+		var use_full: bool = known and _is_free(full, rects) and _is_free(full, fixed)
 		var r := full
 		if not use_full:
 			# Name only; if even that collides, slide it up or down a line at a time (it stays inside the circle).
 			r = short
 			for k: int in [1, -1, 2, -2]:
-				if _is_free(r, rects):
+				if _is_free(r, rects) and _is_free(r, fixed):
 					break
 				r = _inside(Rect2(short.position + Vector2(0.0, short.size.y * k), short.size), side)
-			if not _is_free(r, rects):
+			if not (_is_free(r, rects) and _is_free(r, fixed)):
 				r = short
 		compact[i] = known and not use_full
 		label.text = full_text if use_full else name_text
@@ -184,6 +197,20 @@ func layout_labels(side: Vector2) -> Array[Rect2]:
 		label.size = r.size
 		rects.append(r)
 	return rects
+
+
+## The title cartouche (overlay px): a scroll in the top-left corner of the map image.
+func cartouche_rect(side: Vector2 = Vector2.ZERO) -> Rect2:
+	var s := side if side != Vector2.ZERO else overlay.size
+	var w: float = clampf(s.x * 0.26, 150.0, 240.0)
+	return Rect2(Vector2(CARTOUCHE_INSET + 10.0, CARTOUCHE_INSET), Vector2(w, 40.0))
+
+
+## The compass rose's box (overlay px), bottom-left of the map image, with room for its "N".
+func compass_rect(side: Vector2 = Vector2.ZERO) -> Rect2:
+	var s := side if side != Vector2.ZERO else overlay.size
+	var r: float = COMPASS_RADIUS
+	return Rect2(Vector2(CARTOUCHE_INSET + 6.0, s.y - CARTOUCHE_INSET - r * 2.0 - 18.0), Vector2(r * 2.0, r * 2.0 + 18.0))
 
 
 ## `r` moved (not resized) to lie inside the map image.
@@ -228,6 +255,41 @@ func area_at_px(px: Vector2) -> AreaData:
 	return null
 
 
+## The discovered place (village, hub, gate) within POI_PICK_PX of an overlay point, or null.
+func poi_at_px(px: Vector2) -> MapPoi:
+	if map == null:
+		return null
+	for poi: MapPoi in map.pois:
+		if GameManager.is_poi_discovered(poi) and world_to_overlay(poi.position).distance_to(px) <= POI_PICK_PX:
+			return poi
+	return null
+
+
+## Tooltip text for a place: its name and its quest givers, each with "!" (a quest to take), "?" (one to hand in
+## or in progress) or nothing.
+func poi_tooltip_text(poi: MapPoi) -> String:
+	var lines: PackedStringArray = [poi.display_name]
+	var givers: PackedStringArray = []
+	for npc: NpcData in CreatureDB.get_npcs():
+		if npc.hub != poi.hub:
+			continue
+		var mark := ""
+		if _quests != null:
+			match _quests.marker_for(npc.npc_id):
+				QuestRules.Marker.AVAILABLE, QuestRules.Marker.TOO_LOW:
+					mark = "  (!)"
+				QuestRules.Marker.READY, QuestRules.Marker.ACTIVE:
+					mark = "  (?)"
+		givers.append(npc.display_name + mark)
+	if givers.is_empty():
+		lines.append("No quest givers")
+	else:
+		lines.append("Quest givers:")
+		for g: String in givers:
+			lines.append("  " + g)
+	return "\n".join(lines)
+
+
 ## Tooltip text for an area: name, level band and species once discovered; "???" before.
 func tooltip_text(area: AreaData) -> String:
 	if not is_area_discovered(area):
@@ -243,10 +305,11 @@ func tooltip_text(area: AreaData) -> String:
 func _on_overlay_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		var area := area_at_px(motion.position)
-		tooltip.visible = area != null
-		if area != null:
-			tooltip_label.text = tooltip_text(area)
+		var poi := poi_at_px(motion.position)
+		var area := area_at_px(motion.position) if poi == null else null
+		tooltip.visible = poi != null or area != null
+		if tooltip.visible:
+			tooltip_label.text = poi_tooltip_text(poi) if poi != null else tooltip_text(area)
 			tooltip.reset_size()
 			var at := overlay.position + motion.position + Vector2(18.0, 12.0)
 			var screen := get_viewport().get_visible_rect().size
@@ -281,6 +344,7 @@ func _process(_delta: float) -> void:
 func _draw_overlay() -> void:
 	if map == null:
 		return
+	_draw_frame_art()
 	var px_per_m: float = overlay.size.x / map.size().x
 	for area: AreaData in _areas:
 		var c := world_to_overlay(area.center)
@@ -299,17 +363,7 @@ func _draw_overlay() -> void:
 	for poi: MapPoi in map.pois:
 		if not GameManager.is_poi_discovered(poi):
 			continue
-		var p := world_to_overlay(poi.position)
-		match poi.kind:
-			MapPoi.Kind.VILLAGE:
-				overlay.draw_rect(Rect2(p - Vector2(7.0, 7.0), Vector2(14.0, 14.0)), COLOR_OUTLINE)
-				overlay.draw_rect(Rect2(p - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), Minimap.COLOR_STONE)
-			MapPoi.Kind.GATE:
-				overlay.draw_rect(Rect2(p - Vector2(3.5, 9.0), Vector2(7.0, 18.0)), COLOR_OUTLINE)
-				overlay.draw_rect(Rect2(p - Vector2(2.0, 7.5), Vector2(4.0, 15.0)), Minimap.COLOR_GATE)
-			_:
-				overlay.draw_circle(p, 7.0, COLOR_OUTLINE)
-				overlay.draw_circle(p, 5.5, Minimap.COLOR_HUB)
+		MapIcons.draw_poi(overlay, poi.kind, world_to_overlay(poi.position), ICON_SCALE)
 	if _quests != null:
 		for npc: NpcData in CreatureDB.get_npcs():
 			var poi := _poi_of(npc)
@@ -341,6 +395,20 @@ func _draw_overlay() -> void:
 		_tri[1] = p - dir * 5.0 + side * 5.0
 		_tri[2] = p - dir * 5.0 - side * 5.0
 		overlay.draw_colored_polygon(_tri, Color.WHITE)
+
+
+## The title cartouche (a scroll with rolled ends) and the compass rose.
+func _draw_frame_art() -> void:
+	var r := cartouche_rect()
+	var roll := Vector2(10.0, r.size.y + 8.0)
+	for end: float in [r.position.x - 6.0, r.end.x - 4.0]:
+		var e := Rect2(Vector2(end, r.position.y - 4.0), roll)
+		overlay.draw_rect(e.grow(1.5), COLOR_OUTLINE)
+		overlay.draw_rect(e, COLOR_SCROLL_SHADE)
+	overlay.draw_rect(r.grow(1.5), COLOR_OUTLINE)
+	overlay.draw_rect(r, COLOR_SCROLL)
+	overlay.draw_rect(r.grow(-4.0), Color(COLOR_INK, 0.55), false, 1.0)
+	MapIcons.draw_compass(overlay, compass_rect().get_center() + Vector2(0.0, 9.0), COMPASS_RADIUS, overlay.get_theme_default_font())
 
 
 func _poi_of(npc: NpcData) -> MapPoi:
