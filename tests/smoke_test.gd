@@ -44,7 +44,7 @@ func _run() -> void:
 			only = arg.trim_prefix("--only=").split(",")
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
-			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
+			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
 			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
@@ -2183,6 +2183,24 @@ const ALL_EVENTS: Array[StringName] = [
 ]
 
 
+## Collects every error and warning the engine prints while it is added with OS.add_logger().
+class WarningLog extends Logger:
+	var lines: PackedStringArray = PackedStringArray()
+	var _mutex := Mutex.new()
+
+	func _log_error(function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool,
+			_error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		_mutex.lock()
+		lines.append("%s: %s %s" % [function, code, rationale])
+		_mutex.unlock()
+
+	func count() -> int:
+		_mutex.lock()
+		var n: int = lines.size()
+		_mutex.unlock()
+		return n
+
+
 func _spawn_main() -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -3371,6 +3389,37 @@ func _check_streaming(main: Node3D, spawner: MobSpawner) -> void:
 
 
 ## The areas and camps written by tools/generate_camps.py keep the rules it promises.
+## Long teleports and whiteouts: the trainer (and its creature) stand still for PlayerController.SETTLE_TICKS physics
+## ticks, so the first move after the jump doesn't test the terrain along the whole jump (which printed "Vector3
+## cannot be normalized" by the thousand). Jumps every two frames across the map, like F1 teleports in a row.
+func _test_long_teleport() -> void:
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var player := main.get_node("Player") as PlayerController
+	await _frames(3)
+	var log := WarningLog.new()
+	OS.add_logger(log)
+	for area: AreaData in CreatureDB.get_areas():
+		player.teleport(Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
+		await _frames(2)
+	var far := CreatureDB.get_area(&"thornreach").center
+	player.teleport(Vector3(far.x, WorldTerrain.height_at(far.x, far.y) + 0.5, far.y))
+	var settling: bool = player.is_settling()
+	await get_tree().physics_frame
+	GameManager.whiteout()
+	for i: int in 60:
+		await get_tree().physics_frame
+	OS.remove_logger(log)
+	_check(log.count() == 0, "14 long teleports and a whiteout print no engine warnings (%d): %s" % [log.count(), log.lines[0] if log.count() > 0 else ""])
+	var avatar := (main.get_node("WorldCombat") as WorldCombat).avatar
+	_check(settling and not player.is_settling() and player.is_on_floor() and player.global_position.distance_to(player.spawn_position) < 2.0
+		and (avatar == null or avatar.global_position.distance_to(player.global_position) < 6.0),
+		"after a teleport the trainer stands still briefly, then a whiteout lands it (and its creature) at the spawn point")
+	main.queue_free()
+	await _frames(2)
+
+
 func _test_areas() -> void:
 	_fresh_game(0)
 	var main: Node3D = await _spawn_main()

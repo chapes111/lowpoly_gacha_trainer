@@ -24,6 +24,8 @@ var rig: CameraRig = null
 var input_dir: Vector2 = Vector2.ZERO
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+## Physics ticks to stand still after snap_to_trainer().
+var _settle: int = 0
 var _pivot: Node3D
 var _placeholder: MeshInstance3D
 var _placeholder_mat: StandardMaterial3D
@@ -120,6 +122,7 @@ func snap_to_trainer() -> void:
 	at.y += WorldTerrain.height_at(at.x, at.z) - WorldTerrain.height_at(from.x, from.z)  # 0 on flat ground
 	global_position = at
 	velocity = Vector3.ZERO
+	_settle = PlayerController.SETTLE_TICKS
 
 
 ## Turns the creature to look at `pos` at once (snaps; used when control is handed over and by tests).
@@ -160,6 +163,9 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	input_dir = Vector2.ZERO
+	if _settle > 0:
+		_settle -= 1  # after a snap (see PlayerController.SETTLE_TICKS)
+		return
 	if trainer == null or creature == null or GameManager.is_input_locked:
 		return
 	var dir := Vector3.ZERO

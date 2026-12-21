@@ -144,6 +144,12 @@ Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
   under the creature (Thornreach, recommended Lv 17, is reached at Lv 20). Options: less quest XP, higher area
   levels, or keep it
 
+Branch `fix/teleport-warnings` (2026-12-21):
+- [x] Long teleports (F1) and whiteouts printed "Vector3 cannot be normalized" by the thousand: for one physics step
+  after a long jump a body's collision box spans the whole jump, and its first move tested the terrain all along
+  it. The trainer and its creature now stand still for 2 physics ticks after a teleport, respawn or snap (as mobs
+  already did after spawning); a smoke check counts engine warnings over 14 quick teleports and a whiteout
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls

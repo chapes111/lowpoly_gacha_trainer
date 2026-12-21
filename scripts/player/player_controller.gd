@@ -22,7 +22,13 @@ var spawn_position: Vector3 = Vector3(0.0, 1.0, 10.0)
 ## ignores move, jump and interact keys (the camera still orbits).
 var controls_enabled: bool = true
 
+## Physics ticks to stand still after a teleport or respawn (like WildMob._settle). For one step after a long jump
+## the body's collision box spans the whole jump, so moving it then tests hundreds of metres of terrain: slow, and
+## some of those contacts have no valid normal ("Vector3 cannot be normalized" warnings by the thousand).
+const SETTLE_TICKS: int = 2
+
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+var _settle: int = 0
 var _nearby: Array[Interactable] = []
 var _current: Interactable = null
 ## AnimationPlayer of the imported model (null while the placeholder capsule is shown).
@@ -49,6 +55,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _settle > 0:
+		_settle -= 1
+		velocity = Vector3.ZERO
+		return
 	var locked: bool = GameManager.is_input_locked
 
 	var input_dir: Vector2 = Vector2.ZERO
@@ -74,13 +84,20 @@ func _physics_process(delta: float) -> void:
 func respawn() -> void:
 	global_position = spawn_position
 	velocity = Vector3.ZERO
+	_settle = SETTLE_TICKS
 	respawned.emit()
 
 
 func teleport(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
+	_settle = SETTLE_TICKS
 	teleported.emit()
+
+
+## True while the trainer stands still after a teleport or respawn.
+func is_settling() -> bool:
+	return _settle > 0
 
 
 ## Finds the model's AnimationPlayer (Quaternius-style clip names: Idle, Run, Jump) and loops
