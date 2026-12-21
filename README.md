@@ -111,7 +111,10 @@ area or place found after the tutorial, explains the world map (M) and waypoints
 - **Discovery**: walking within 40 m of a hub or the gate finds it ("Discovered ..."), and areas count as found
   when you enter them. Both are saved (`SaveData.discovered_pois`, `visited_zones`); the village is always known.
 - **Data**: one `MapData` per map (`resources/maps/route1.tres`, written by `tools/generate_quests.py`) with its
-  bounds, texture and places; the texture is baked by `tools/bake_map.py` (rerun it when the ground changes).
+  bounds, places and two textures, both baked by `tools/bake_map.py`: the world map is a painted map (hill and
+  tree glyphs, inked ridges and road, parchment), the minimap an orthographic render of the real world
+  (`tests/world_bench.tscn -- only=ortho`, then `bake_map.py --render`). Lossless WebP masters in git, imported
+  as lossy WebP (0.9 and 0.85). Rerun both when the ground changes.
 
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
@@ -155,7 +158,7 @@ res://
 │   └── zones/*.tres               # turn-based tables: goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web, WebBench, macOS and Windows export presets
 ├── .github/workflows/deploy-web.yml  # publish to GitHub Pages (started by hand)
-├── assets/                        # models/ + asset_manifest.json (see assets/README.md); map/route1.png (tools/bake_map.py)
+├── assets/                        # models/ + asset_manifest.json (see assets/README.md); map/route1{,_minimap}.webp (tools/bake_map.py)
 ├── scenes/
 │   ├── main.tscn                  # world: town, tavern, wild zone, player, HUD, battle UI
 │   ├── player/player.tscn
@@ -190,7 +193,7 @@ res://
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
-├── tools/bake_map.py              # bakes assets/map/route1.png from the terrain data (--check: is it up to date?)
+├── tools/bake_map.py              # bakes the world map (and, from a render, the minimap) textures (--check: up to date?)
 └── tools/{generate_content.py,generate_quests.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
 ```
 

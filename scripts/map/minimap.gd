@@ -164,7 +164,7 @@ func _connect() -> void:
 
 func set_map(new_map: MapData) -> void:
 	map = new_map
-	var tex := map.get_texture() if map != null else null
+	var tex := map.get_minimap_texture() if map != null else null
 	_mat.set_shader_parameter(&"map_tex", tex)
 	_mat.set_shader_parameter(&"has_tex", tex != null)
 

@@ -801,8 +801,8 @@ func _phase_map() -> void:
 
 
 ## A top-down orthographic render of the whole map in ORTHO_TILE m tiles, saved as <shots>/ortho.png (2 px per
-## metre) for tools/bake_map.py --render. Run with --resolution 512x512; the player, mobs, beam, 3D labels and HUD
-## are hidden and the fog is off.
+## metre) for tools/bake_map.py --render. Run with --resolution 512x512; the player, mobs, beam, 3D labels, the
+## mountain backdrop and the HUD are hidden and the fog is off.
 const ORTHO_TILE: float = 128.0
 const ORTHO_PX: int = 256
 
@@ -814,6 +814,7 @@ func _phase_ortho() -> void:
 	for n: Node in world.find_children("*", "Node3D", true, false):
 		if n is WildMob or n is GoalMarker or n is Label3D or n == player:
 			(n as Node3D).visible = false
+	(world.get_node("Backdrop") as Node3D).visible = false  # the mountain ring reaches inside the map's edge
 	(world.get_node("WorldCombat") as WorldCombat).avatar.visible = false
 	var env: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
 	env.fog_enabled = false

@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lfrt341yvpp8"
-path="res://.godot/imported/route1.png-72bd28266cd96f33b5fd4c11bc69e3a5.ctex"
+uid="uid://cs5hsrht87h8k"
+path="res://.godot/imported/route1_minimap.webp-81df74157ef3343d4a02fef3ea11847a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/map/route1.png"
-dest_files=["res://.godot/imported/route1.png-72bd28266cd96f33b5fd4c11bc69e3a5.ctex"]
+source_file="res://assets/map/route1_minimap.webp"
+dest_files=["res://.godot/imported/route1_minimap.webp-81df74157ef3343d4a02fef3ea11847a.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

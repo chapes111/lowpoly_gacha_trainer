@@ -338,7 +338,8 @@ def npc_tres(npc, pos):
 
 MAP_NAME = "Route 1"
 MAP_BOUNDS = ((-512, -512), (512, 512))  # the baked texture covers the whole heightmap (tools/bake_map.py)
-MAP_TEXTURE = "res://assets/map/%s.png" % MAP
+MAP_TEXTURE = "res://assets/map/%s.webp" % MAP              # the painted world map (tools/bake_map.py)
+MAP_MINIMAP_TEXTURE = "res://assets/map/%s_minimap.webp" % MAP  # the orthographic render (bake_map.py --render)
 POI_KIND = {"Village": 0, "East Gate": 2}  # MapPoi.Kind; everything else is a hub (1)
 
 
@@ -365,6 +366,7 @@ def map_tres(spots):
     lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(MAP_NAME),
               "world_min = Vector2(%g, %g)" % (x0, z0), "world_max = Vector2(%g, %g)" % (x1, z1),
               "texture_path = %s" % q(MAP_TEXTURE),
+              "minimap_texture_path = %s" % q(MAP_MINIMAP_TEXTURE),
               'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(HUBS))), ""]
     return "\n".join(lines)
 

@@ -5168,6 +5168,12 @@ func _test_maps() -> void:
 	var per_m: int = int((info as Dictionary).get("texels_per_metre", 1)) if info is Dictionary else 1
 	_check(tex != null and per_m >= 1 and tex.get_width() == roundi(map.size().x) * per_m and tex.get_height() == roundi(map.size().y) * per_m,
 		"baked texture matches the bounds (%d texel(s) per metre): %s" % [per_m, tex.get_size() if tex != null else "missing"])
+	var mini_tex := map.get_minimap_texture()
+	_check(mini_tex != null and mini_tex != tex and mini_tex.get_size() == tex.get_size() and map.texture_path.ends_with(".webp") and map.minimap_texture_path.ends_with(".webp"),
+		"two textures: the painted world map and the rendered minimap, same size, both WebP")
+	var no_mini := MapData.new()
+	no_mini.texture_path = map.texture_path
+	_check(no_mini.get_minimap_texture() == no_mini.get_texture() and no_mini.get_texture() != null, "a map without a minimap texture uses its world map texture")
 	var info_ok: bool = info is Dictionary and Vector2(info["world_min"][0], info["world_min"][1]) == map.world_min and Vector2(info["world_max"][0], info["world_max"][1]) == map.world_max
 	_check(info_ok, "tools/bake_map.py baked the same bounds as the MapData")
 	var no_tex := MapData.new()
@@ -5194,8 +5200,9 @@ func _test_minimap() -> void:
 	var qm := main.get_node("QuestManager") as QuestManager
 	var player := main.get_node("Player") as PlayerController
 	await _frames(3)
-	_check(mm != null and hud.is_ancestor_of(mm) and mm.frame.visible and mm.map != null and mm._mat.shader != null and mm._mat.get_shader_parameter(&"has_tex"),
-		"the minimap is in the HUD (hidden with it in cinematics), drawing the baked map")
+	_check(mm != null and hud.is_ancestor_of(mm) and mm.frame.visible and mm.map != null and mm._mat.shader != null and mm._mat.get_shader_parameter(&"has_tex")
+		and mm._mat.get_shader_parameter(&"map_tex") == mm.map.get_minimap_texture(),
+		"the minimap is in the HUD (hidden with it in cinematics), drawing the rendered minimap texture")
 	var cfg := ConfigFile.new()
 	_check(cfg.load(TEST_SETTINGS) == OK and bool(cfg.get_value("map", "show_minimap", false)), "Show minimap is on by default and saved in settings.cfg")
 	MapSettings.set_show_minimap(false)

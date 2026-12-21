@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Bakes the top-down map texture of Route 1 (needs numpy and Pillow: pip3 install numpy pillow).
+"""Bakes Route 1's two map textures (needs numpy and Pillow: pip3 install numpy pillow).
 
-    python3 tools/bake_map.py                    # painted map: assets/map/route1.png (2048 x 2048) and route1.json
-    python3 tools/bake_map.py --render ORTHO.png # the same frame, inks and parchment over an orthographic render
-    python3 tools/bake_map.py --check            # write nothing; exit 1 if the PNG is missing or the terrain changed
-    python3 tools/bake_map.py --out DIR          # write somewhere else (to compare candidates)
+    python3 tools/bake_map.py                    # the world map: assets/map/route1.webp (2048 x 2048) and route1.json
+    python3 tools/bake_map.py --render ORTHO.png # also the minimap, assets/map/route1_minimap.webp, from a render
+    python3 tools/bake_map.py --check            # write nothing; exit 1 if a texture is missing or the terrain changed
+    python3 tools/bake_map.py --out DIR          # write somewhere else (to compare)
+
+The render comes from the game: godot --resolution 512x512 res://tests/world_bench.tscn -- only=ortho shots=DIR
+writes DIR/ortho.png. Rerun both after the ground, the scatter or the village changes.
 
 Rerun it whenever tools/generate_heightmap.py or the village layout changes. It reads
 assets/terrain/hills/{heightmap.r16,layers.rgb,terrain.json}: one sample per metre, world x/z -512..511.
@@ -17,8 +20,10 @@ the path as an inked dirt road, the village as little houses, faint contours and
 border. Names, icons, the compass rose and the title cartouche are drawn by the game, not baked, so the texture is
 reused by the minimap and stays right as areas change.
 
---render takes an orthographic top-down render of the real world (tests/world_bench.tscn -- only=ortho) and adds
-the contours, the parchment edge and the border to it instead.
+The minimap (--render) is the orthographic top-down render of the real world, a little brighter and more
+saturated, with the relief, contours, parchment edge and border added. Both are written as lossless WebP masters;
+Godot's import makes the one lossy copy that ships (route1.webp.import quality 0.9, so the inks stay crisp;
+route1_minimap.webp.import 0.85).
 """
 import hashlib
 import json
@@ -60,6 +65,8 @@ LIGHT = (-1.0, -1.0, 1.15)  # x (east), z (south), up: from the north-west
 RELIEF = 3.0
 CONTOUR = 8.0
 CONTOUR_OFFSET = 4.0        # flat ground at 0 m sits mid-band, so the village plateau has no lines
+RENDER_SATURATION = 1.3     # the render's colour lift (minimap)
+RENDER_BRIGHTNESS = 1.04
 EDGE = 44                   # texels of parchment fade at the edge
 BORDER = (16, 22)           # inset of the outer and inner border lines (texels)
 
@@ -442,7 +449,8 @@ def from_render(path, heights):
         img = img.resize((N, N), Image.LANCZOS)
     col = np.asarray(img, np.float32) / 255.0
     grey = col.mean(axis=-1, keepdims=True)
-    col = (grey + (col - grey) * 1.1) * 0.94 + 0.05   # a little more colour, shadows less black
+    col = grey + (col - grey) * RENDER_SATURATION
+    col = col * RENDER_BRIGHTNESS + 0.04                  # lifted, shadows less black
     h_soft = upsample(blur(heights, 2.5))
     # straight down, the sun shows no relief: add the hillshade from the heights
     col = col * np.clip(1.0 + hillshade(upsample(blur(heights, 1.0)), 1.0 / SCALE) * 0.9, 0.72, 1.25)[..., None]
@@ -452,31 +460,51 @@ def from_render(path, heights):
 
 # --- Main -----------------------------------------------------------------------------------------------------------
 
+def render_hash(path):
+    h = hashlib.sha1()
+    for f in (path, os.path.abspath(__file__)):
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()
+
+
+def save(col, path):
+    """A lossless WebP master (the game's import compresses it once)."""
+    img = Image.fromarray((np.clip(col, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB")
+    img.save(path, "WEBP", lossless=True, quality=100, method=6)
+    print("wrote %s (%d KB)" % (path, os.path.getsize(path) // 1024))
+
+
 def main():
     args = sys.argv[1:]
     out_dir = args[args.index("--out") + 1] if "--out" in args else OUT_DIR
     render = args[args.index("--render") + 1] if "--render" in args else None
-    png = os.path.join(out_dir, MAP_ID + ".png")
+    world = os.path.join(out_dir, MAP_ID + ".webp")
+    minimap = os.path.join(out_dir, MAP_ID + "_minimap.webp")
     info_path = os.path.join(out_dir, MAP_ID + ".json")
     digest = source_hash()
+    try:
+        info = json.load(open(info_path))
+    except (OSError, ValueError):
+        info = {}
     if "--check" in args:
-        try:
-            info = json.load(open(info_path))
-        except (OSError, ValueError):
-            info = {}
-        stale = not os.path.exists(png) or info.get("source_hash") != digest
-        print("stale: %s" % os.path.relpath(png, ROOT) if stale else "map texture up to date")
+        stale = not os.path.exists(world) or info.get("source_hash") != digest
+        print("stale: %s" % os.path.relpath(world, ROOT) if stale else "world map texture up to date")
+        if not os.path.exists(minimap):
+            print("missing: %s (bake it with --render)" % os.path.relpath(minimap, ROOT))
+            stale = True
         sys.exit(1 if stale else 0)
     meta, heights, layers = load_sources()
-    col = from_render(render, heights) if render else painted(meta, heights, layers)
     os.makedirs(out_dir, exist_ok=True)
-    Image.fromarray((np.clip(col, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB").save(png, optimize=True)
-    info = {"map": MAP_ID, "size": N, "texels_per_metre": SCALE, "world_min": [-HALF, -HALF],
-            "world_max": [HALF, HALF], "style": "render" if render else "painted", "source_hash": digest}
+    save(painted(meta, heights, layers), world)
+    info.update({"map": MAP_ID, "size": N, "texels_per_metre": SCALE, "world_min": [-HALF, -HALF],
+                 "world_max": [HALF, HALF], "source_hash": digest})
+    if render:
+        save(from_render(render, heights), minimap)
+        info["minimap_render_hash"] = render_hash(render)
     with open(info_path, "w", newline="\n") as fh:
         json.dump(info, fh, indent=1)
         fh.write("\n")
-    print("wrote %s (%d KB)" % (png, os.path.getsize(png) // 1024))
 
 
 if __name__ == "__main__":

@@ -150,7 +150,7 @@ Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
 
 Branch `feature/maps` (2026-12-21):
 - [x] `MapData` / `MapPoi` per map, `MapMath` coordinates (tested), Route 1's map data from `tools/generate_quests.py`
-- [x] Baked map texture (`tools/bake_map.py`, `--check`)
+- [x] Baked map textures (`tools/bake_map.py`, `--check`)
 - [x] HUD minimap: north up or rotating, 4 zoom steps (`-` / `=`, rim buttons), Show minimap setting, quest marks,
   village / hub / gate icons, rim arrow to the goal or waypoint, area name; no per-frame allocations
 - [x] World map (M): fog of war, area labels without overlaps at 1280x720 and 1920x1080 (names only where needed),
@@ -160,8 +160,10 @@ Branch `feature/maps` (2026-12-21):
   F1 reveal map / reset map discovery; one-time map tip after the tutorial (old saves too)
 - [x] Playtest 1 (2026-12-21): all worked; feedback: map art read as a blurred heightmap, hubs and village needed
   their own icons and tooltips, the gate needed a marker. Icons, tooltips and the gate marker are done
-- [ ] Pick the map art: A (painted bake with hill and tree glyphs) or B (orthographic render of the world with
-  parchment and contours); the minimap uses the winner
+- [x] Map art (picked 2026-12-21): the painted bake for the world map, the orthographic render for the minimap;
+  `MapData` has a texture for each. The render hides the mountain backdrop (it showed as grey slivers along the
+  edge) and is lifted in brightness and saturation. Lossless WebP masters, imported as lossy WebP (0.9 world map,
+  0.85 minimap): no visible loss against the PNGs, about 1 MB in the pck for both
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
