@@ -1,7 +1,8 @@
 # Lowpoly Gacha Trainer (Godot 4.7+, GDScript)
 
 Third-person low-poly hub town with a tavern casino, a gacha shrine, and 14 wild areas around it with real-time,
-WoW-like creature combat: one of your creatures fights at a time while the trainer explores. Made for the desktop;
+WoW-like creature combat: one of your creatures fights at a time while the trainer explores. Quest givers in
+six hubs send you through every area. Made for the desktop;
 a web build exists for sharing.
 Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 
@@ -10,13 +11,13 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
   addon **1.1.0** (in `addons/`, MIT) are pinned: the smoke test and the web deploy fail on other versions.
 - **Asset packs are NOT in the repo.** The files the game uses are already copied into `assets/`, so the game
   runs without them; you need the packs only to add new models or sounds, or to rerun `tools/make_sfx.py`.
-  Put them in `~/asset_packs/` (all CC0, see `CREDITS.md`):
+  Put them in `~/game-assets/` (all CC0, see `CREDITS.md`):
   - Fantasy Props MegaKit [Standard] (Quaternius)
   - Medieval Village MegaKit [Standard] (Quaternius)
   - Ultimate Animated Character Pack (Quaternius)
   - Ultimate Monsters (Quaternius)
   - Kenney Nature Kit (`kenney_nature-kit`)
-  - Kenney Casino Audio (`kenney_casino-audio`: `tools/make_sfx.py` reads `~/asset_packs/kenney_casino-audio/Audio`)
+  - Kenney Casino Audio (`kenney_casino-audio`: `tools/make_sfx.py` reads `~/game-assets/kenney_casino-audio/Audio`)
 - **After cloning:** `godot --headless --import`.
 - **Save and settings** live in `~/.local/share/godot/app_userdata/Lowpoly Gacha Trainer/` (`savegame.tres`,
   `settings.cfg`). Copy them over to keep your progress.
@@ -29,7 +30,8 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Click in the game | Mouse look: the pointer locks and the camera follows the mouse; walking turns the character |
 | Hold right mouse | Orbit camera and steer the character to face it (WoW style) |
 | Mouse wheel | Zoom (SpringArm3D pulls in against walls) |
-| E / F | Interact (slot machines, shrine, merchant) |
+| E / F | Interact (slot machines, shrine, merchant, quest givers) |
+| L | Quest log: quests by area, Track (up to 5 on the HUD), Show the way (gold beam), Abandon |
 | P | Party screen: choose and order your 6 battle creatures (also from the shrine's Manage Party button) |
 | Esc | Clear the combat target, free the mouse, or close an open menu (opening any menu also frees it). With nothing open and the mouse free: pause menu (Resume, Settings, Controls, Replay tutorial, New Game) |
 | H | Controls: the full key list (ignored while another menu is open) |
@@ -38,7 +40,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | Z / X / C | Make your 1st / 2nd / 3rd party creature the active one (not during combat) |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
 | M | Mute / unmute |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area and quest hub, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, finish focused quest, reset all quests, quest pacing report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
 
 ## Desktop builds
 Presets `macOS` (universal, signed ad hoc with the system `codesign`) and `Windows` (x86_64):
@@ -86,6 +88,10 @@ bonus (`Economy.TUTORIAL_REWARD`, once per save even after a replay). One-time h
 menu, the pity bar, fainting, level-ups, duplicates and rare summons. Saves from before the tutorial existed
 load with it finished and with no hints.
 
+When the tutorial ends (or is skipped), its last card and the gold beam send you to Elder Maren by the fountain,
+the first quest giver. Two one-time tips follow: on the first accepted quest (L opens the log) and when a quest is
+first ready to turn in. They also show on old saves that finished the tutorial.
+
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
@@ -100,6 +106,9 @@ load with it finished and with no hints.
     target). Kills pay tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none
     left you white out. Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
   - The old turn-based battle opens only from F1 ("Turn-based battle").
+- **Quest hubs**: Elder Maren at the fountain, then six hubs with crates, barrels and torches: Brightfield
+  Farmstead (on the path east), Millbrook Mill (west), Greenwood Lodge (far west), Northwatch Camp (north),
+  Saltmarsh Landing (south-east) and Eastwatch Post (east, with Warden Sol at the east gate). F1 teleports to each.
 
 ## Folder structure
 ```
@@ -111,12 +120,14 @@ res://
 │   ├── creature_data.gd           # CreatureData  (species .tres)
 │   ├── creature_instance.gd       # CreatureInstance (owned creature: level, XP, HP, duplicates)
 │   ├── move_data.gd               # MoveData (.tres)
-│   ├── item_data.gd               # ItemData: shop item (orb / heal / revive)
+│   ├── item_data.gd               # ItemData: orb / heal / revive / quest item
 │   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
+│   ├── quest_data.gd, objective_data.gd, npc_data.gd  # quests, their objectives, quest givers
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves
-│   ├── items/*.tres               # 6 shop items
+│   ├── items/*.tres               # 6 shop items + 4 quest items (route1.*)
+│   ├── quests/*.tres, npcs/*.tres # 18 Route 1 quests, 9 givers (tools/generate_quests.py)
 │   ├── areas/*.tres               # 14 AreaData with their SpawnCamps (tools/generate_camps.py)
 │   └── zones/*.tres               # turn-based tables: goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web, WebBench, macOS and Windows export presets
@@ -142,6 +153,8 @@ res://
 │   ├── gacha/{gacha_system,gacha_ui,gacha_shrine}.gd
 │   ├── shop/{merchant,shop_ui}.gd
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
+│   ├── quests/quest_rules.gd      # QuestRules: states, progress, markers (pure, tested)
+│   ├── quests/{quest_manager,quest_giver,quest_dialog,quest_log,quest_tracker}.gd
 │   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
 │   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
 │   ├── combat/{combat_rules,threat_table,status_effect,companion_ai}.gd  # party rules (pure, tested)
@@ -152,7 +165,7 @@ res://
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
-└── tools/{generate_content.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
+└── tools/{generate_content.py,generate_quests.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
 ```
 
 ## Scene trees
@@ -175,7 +188,8 @@ Main (Node3D, main.gd)
 │   ├── Sign_<area id>            # sign: name + level range
 │   ├── MobSpawner                # fills the spawn camps near the player with WildMobs (layer 7 "mob")
 │   └── WildTree*, Rock*, Decor*, DeadTree*
-├── TeleportPoints              # Marker3Ds: Town and one per area (F1 teleports)
+├── Quests                      # Hub_<name> (props) with Giver_<npc> (quest_giver.gd, an Interactable)
+├── TeleportPoints              # Marker3Ds: Town, one per area and one per hub (F1 teleports)
 ├── Player                      # instance of player.tscn
 ├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel)
 ├── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
@@ -183,6 +197,7 @@ Main (Node3D, main.gd)
 ├── Onboarding (Node)           # tutorial: listens to GameManager.game_event; GoalMarker + TipLayer (layer 25)
 ├── StartMenu (CanvasLayer)     # layer 30: boot menu and Esc pause menu
 ├── SettingsPanel, ControlsPanel  # layer 31
+├── QuestManager (Node)         # quest state; builds QuestDialog, QuestLog and QuestTracker (+ QuestBeam)
 ├── WorldCombat (Node)          # last, so its input runs first (Esc clears a target before the pause menu);
 │                               #   CreatureAvatar (layer 6 "creature"), TargetRing, CombatText
 └── CombatHUD (CanvasLayer)     # layer 6: target / creature frames, hotbar, cast bar
@@ -219,8 +234,9 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   `swap_roster(a, b)` / `move_roster_to_front(i)` (reorder and save), `save_game / load_game`
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
   `game_event(id, data)` is a decoupled event signal (moved, shrine_opened, pull_done, area_entered,
-  battle_started, battle_won, creature_caught, creature_fainted, level_up, shop_opened, slots_opened);
-  gameplay code only emits it.
+  battle_started, battle_won, creature_caught, creature_fainted, level_up, shop_opened, slots_opened,
+  item_gained, npc_talked, quest_accepted, quest_ready, quest_turned_in); gameplay code only emits it. World
+  `battle_won` and `creature_caught` carry `species_id`, `level`, `area_id` and `camp_id`.
 - **Onboarding** (`Onboarding`, `TutorialSteps`): the step lives in `SaveData.tutorial_step` (old saves load as
   done). `pull_done` is sent when the pull is committed; during a summon cinematic the tutorial still advances
   and saves at once but holds its chime, tracker update and cards until the cinematic ends. If a replayed
@@ -291,6 +307,16 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 
   Legendaries are gacha-only. The banner shows the area you are in with its level range ("Wilds" between
   areas after 1.5 s, "Goldmeadow Village" inside the gate), and the first visit to each zone per session shows a toast.
+- **Quests** (`QuestData`, `QuestRules`, `QuestManager`; ids `route1.<name>`): a giver shows a yellow "!" for a
+  quest you can take, a grey "!" for one you are too low for (the active creature's level), a grey "?" while
+  in progress and a yellow "?" when ready; markers show within 40 m. Objectives: kill, collect (quest items drop
+  only while the objective is open), catch, visit an area and talk to an NPC; kills and catches count only
+  inside the quest's area. Progress is saved in `SaveData.quests`, turned-in ids in `completed_quests`.
+  Turn-in pays XP to the active creature, tokens and items, once. Rewards follow formulas: tokens are 25% of what
+  same-level kills pay in the time the quest takes (`Economy.QUEST_TOKEN_SHARE`), XP is 5 same-level kills
+  (`Leveling.QUEST_XP_KILLS`). The HUD tracker lists up to 5 tracked quests under the tutorial goal and folds
+  them to one line each when space runs out; the gold beam points to the focused quest's next objective.
+  Quest items are never sold or used and are removed on turn-in or abandon. Givers animate only within 60 m.
 - **Levelling** (`Leveling`, `CreatureInstance.add_xp`): max Lv 50. XP to the next level is
   `round(4.7 * level^1.8)` (Lv5 needs 85, Lv20 needs 1,033). A win pays `3.5 * wild level` XP times the tier
   (Common 1 / Rare 1.5 / Epic 2.2 / Legendary 3), +/-10%, to every creature that was active at any point in the
@@ -312,6 +338,8 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 - Tune the economy in `Economy` (pull cost, rewards, bonuses), `GachaSystem` (rates, pity), item prices in
   `resources/items/*.tres`, and `SlotMachineLogic` (weights, payouts).
 - New item: duplicate a `resources/items/*.tres` and give it a new `id`; it appears in the shop automatically.
+- New quest, quest giver or hub: edit the tables in `tools/generate_quests.py` (rewards come from the formulas),
+  run it (`--check` validates only, `--table` prints the quest table), then run `tools/generate_world.py`.
 
 ## Testing
 Tested headless on Godot 4.7.2: no errors or GDScript warnings.
@@ -327,7 +355,10 @@ the damage formula against the turn-based one, hit/crit rates, timers, time-to-k
 safe zone/pooling, camp streaming and the camp rules, solo role bands, the one-creature open world and the
 3-creature mode, every ability press and its reason, Tab targeting (also with a focused button), possession, rewards,
 whiteout, orb throws, the HUD, facing, the target ring, HP bars, stable resource counts during a fight and
-the tutorial walkthrough in Goldmeadow. It prints PASS/FAIL per check
+the tutorial walkthrough in Goldmeadow. For quests it checks states, gating, progress and kill credit by
+area, drops, rewards paid once, abandon, save and reload, givers and markers, the dialog, log, tracker and beam,
+the HUD layout with five tracked quests, the one-time tips and every Route 1 quest's targets, levels and hub
+spacing. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 

@@ -6,7 +6,7 @@ Add a line here whenever you add an asset from a new source, and list which fold
 ## 3D models
 | Creator | Pack | License | Used in |
 |---|---|---|---|
-| Quaternius ([quaternius.com](https://quaternius.com)) | Ultimate Animated Character Pack | CC0 | `assets/models/characters/` (player: Elf) |
+| Quaternius ([quaternius.com](https://quaternius.com)) | Ultimate Animated Character Pack | CC0 | `assets/models/characters/` (player: Elf; quest givers: Worker_Male, Worker_Female, OldClassy_Female, Knight_Male, Cowboy_Female) |
 | Quaternius | Fantasy Props MegaKit (Standard) | CC0 | `assets/models/props/` (barrel, crate, banner, table, stool, bench, stalls) |
 | Quaternius | Medieval Village MegaKit (Standard) | CC0 | `assets/models/village/` (wagon, fence) |
 | Quaternius | Ultimate Monsters | CC0 | `assets/models/monsters/` (all 15 creatures) |

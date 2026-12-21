@@ -2,7 +2,7 @@
 """Builds assets/audio/sfx/*.ogg (mono Ogg Vorbis, silence trimmed).
 
 Two sources:
-- Kenney "Casino Audio" 1.1 (CC0), copied from ~/asset_packs/kenney_casino-audio/Audio when present.
+- Kenney "Casino Audio" 1.1 (CC0), copied from ~/game-assets/kenney_casino-audio/Audio when present.
 - Sounds synthesized here with ffmpeg's aevalsrc (sine/triangle tones, filtered noise). They are made for
   this project and released CC0 (see CREDITS.md).
 
@@ -14,7 +14,7 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio", "sfx")
-KENNEY = os.path.expanduser("~/asset_packs/kenney_casino-audio/Audio")
+KENNEY = os.path.expanduser("~/game-assets/kenney_casino-audio/Audio")
 RATE = 44100
 
 # id -> Kenney source file
