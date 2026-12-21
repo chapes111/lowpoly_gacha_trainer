@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Thornstags have taken over the Whisperwood paths. Drive a few back so our scouts can pass."
 progress_text = "Whisperwood lies east of the camp. Thornstags hit hard; bring potions."
 complete_text = "The paths are open again. You've earned this."
-reward_xp = 236
+reward_xp = 47
 reward_tokens = 26
 reward_items = {"super_potion": 1}

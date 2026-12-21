@@ -24,6 +24,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Welcome, young trainer! Farmer Tobin at Brightfield Farmstead could use a hand. Follow the road east past the gate and say hello for me."
 progress_text = "Brightfield Farmstead is east along the road, just past Goldmeadow."
 complete_text = "Elder Maren sent you? Wonderful. Here, a couple of orbs to get you started."
-reward_xp = 70
+reward_xp = 14
 reward_tokens = 8
 reward_items = {"basic_orb": 2}

@@ -137,10 +137,10 @@ Branch `feature/quests`: quests and quest givers on Route 1 (2026-12-20):
 - [x] HUD checked at 1080p and 720p with a tutorial goal and five quests: the key-hint line no longer sits under
   the hotbar and creature frame
 - [x] 18 quests and six hubs from `tools/generate_quests.py`; rewards from formulas (quests add 25% to the tokens of
-  the same time's kills, XP = 5 same-level kills); F1 economy and level-pacing reports
+  the same time's kills, XP = 5 same-level kills, now 1: see `feature/xp-pacing`); F1 economy and level-pacing reports
 - [x] Level pacing: no quest needs extra grinding to reach its minimum level
 - [x] Playtested on the desktop (2026-12-20): everything worked
-- [ ] Decide quest XP pacing: doing every quest in order ends around Lv 21, so the last quests arrive 2-3 levels
+- [x] Decide quest XP pacing (retuned on `feature/xp-pacing`): doing every quest in order ends around Lv 21, so the last quests arrive 2-3 levels
   under the creature (Thornreach, recommended Lv 17, is reached at Lv 20). Options: less quest XP, higher area
   levels, or keep it
 
@@ -148,6 +148,10 @@ Branch `feature/xp-pacing` (2026-12-21):
 - [x] WoW-style XP falloff for kills and catches by level difference (`CombatConfig.xp_level_share`): full XP down
   to 2 levels under the earning creature, 70% at 3 under, 40% at 4, 10% from 5 under; each participant gets its
   own share; the pacing report applies it
+- [x] Quest XP retune: 1 same-level kill per quest (was 5). Doing only the quests in chain order now arrives at the
+  recommended level or 1-2 over (was 2-4 over) and ends at Lv 17, under the top area level of 18 (was 21). The 1-under target
+  is out of reach through quest XP alone: with no quest XP at all the quests' own kills still arrive at the
+  recommended level
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

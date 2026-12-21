@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Reefclaws keep cutting my nets in Duskmere. Teach a few of them some manners?"
 progress_text = "Duskmere is west of the landing. Reefclaws are tough; let them come to you."
 complete_text = "Not a single torn net this morning. Here, with my thanks."
-reward_xp = 289
+reward_xp = 58
 reward_tokens = 36
 reward_items = {"super_potion": 1}

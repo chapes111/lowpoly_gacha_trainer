@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Cinderfoxes on Emberfall Ridge are setting the grass alight. Patrol the ridge and drive some off."
 progress_text = "Emberfall Ridge is south-west of the post."
 complete_text = "Smoke's clearing. Good patrol, trainer."
-reward_xp = 315
+reward_xp = 63
 reward_tokens = 31
 reward_items = {"super_potion": 1}

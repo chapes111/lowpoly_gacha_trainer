@@ -314,7 +314,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   only while the objective is open), catch, visit an area and talk to an NPC; kills and catches count only
   inside the quest's area. Progress is saved in `SaveData.quests`, turned-in ids in `completed_quests`.
   Turn-in pays XP to the active creature, tokens and items, once. Rewards follow formulas: tokens are 25% of what
-  same-level kills pay in the time the quest takes (`Economy.QUEST_TOKEN_SHARE`), XP is 5 same-level kills
+  same-level kills pay in the time the quest takes (`Economy.QUEST_TOKEN_SHARE`), XP is 1 same-level kill
   (`Leveling.QUEST_XP_KILLS`). The HUD tracker lists up to 5 tracked quests under the tutorial goal and folds
   them to one line each when space runs out; the gold beam points to the focused quest's next objective.
   Quest items are never sold or used and are removed on turn-in or abandon. Givers animate only within 60 m.

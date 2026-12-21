@@ -4273,8 +4273,8 @@ func _test_quest_rewards() -> void:
 	report.recommended_level = 14
 	_check(is_equal_approx(Economy.quest_kill_equivalents(kill), 6.0) and is_equal_approx(Economy.quest_kill_equivalents(errand), 2.0)
 		and is_equal_approx(Economy.quest_kill_equivalents(report), 12.0), "kill equivalents: kills, travel, drops at their chance, catches")
-	_check(Economy.quest_tokens(kill) == 23 and Leveling.quest_xp(kill) == 70 and Leveling.quest_xp(report) == roundi(5.0 * 3.5 * 14.0 * float(Leveling.TIER_MULT[CreatureData.Tier.RARE])),
-		"quest tokens are 25%% of the same time's kill tokens; XP is 5 same-level kills (%d tokens, %d XP)" % [Economy.quest_tokens(kill), Leveling.quest_xp(kill)])
+	_check(Economy.quest_tokens(kill) == 23 and Leveling.quest_xp(kill) == 14 and Leveling.quest_xp(report) == roundi(1.0 * 3.5 * 14.0 * float(Leveling.TIER_MULT[CreatureData.Tier.RARE])),
+		"quest tokens are 25%% of the same time's kill tokens; XP is 1 same-level kill (%d tokens, %d XP)" % [Economy.quest_tokens(kill), Leveling.quest_xp(kill)])
 	var text := Economy.report()
 	_check(text.contains("QUESTS") and text.contains("kill equivalents"), "the F1 economy report has the quest table")
 

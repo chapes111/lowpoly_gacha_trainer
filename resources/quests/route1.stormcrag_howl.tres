@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Voltlynx packs howl on Stormcrag every night. Thin the packs; some say something darker runs with them."
 progress_text = "Stormcrag is the high ground east of the camp."
 complete_text = "Quiet nights at last. Did you see anything else up there?"
-reward_xp = 420
+reward_xp = 84
 reward_tokens = 56
 reward_items = {"ultra_orb": 1}

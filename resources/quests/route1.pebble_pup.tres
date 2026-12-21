@@ -32,6 +32,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj
 offer_text = "Pebblepups keep rolling down from Pebble Rise and denting my cart. Catch one for the farm, it'd make a fine guard, and chase a few more back up the hill."
 progress_text = "Pebble Rise is just south of the road. Weaken a pup before you throw an orb."
 complete_text = "A proper guard pup! It's already sniffing round the cart. Thank you, friend."
-reward_xp = 88
+reward_xp = 18
 reward_tokens = 24
 reward_items = {"basic_orb": 2}

@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Sparkmice on Sparkwind Hill zap everything that passes. Clear a few, then tell Scout Pell at Northwatch Camp the hill is safer."
 progress_text = "Sparkwind Hill is east of the farm. Then report to Scout Pell, far to the north."
 complete_text = "Wren sent you? Good work on the hill. Northwatch could use someone like you."
-reward_xp = 140
+reward_xp = 28
 reward_tokens = 40
 reward_items = {"great_orb": 1}

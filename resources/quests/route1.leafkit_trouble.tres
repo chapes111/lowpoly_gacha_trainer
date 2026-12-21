@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Those Leafkits are nibbling my seedlings to stubs. Could you thin them out in Goldmeadow, just north of here?"
 progress_text = "Still Leafkits in the rows? Goldmeadow is just north of the farm."
 complete_text = "My rows are already perking up. Take this for the road."
-reward_xp = 70
+reward_xp = 14
 reward_tokens = 23
 reward_items = {"potion": 1}

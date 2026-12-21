@@ -33,6 +33,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj
 offer_text = "I need good millstones. Walk Rockfall Downs to the south and gather smooth pebbles from the pups there, then show them to Ranger Holt at Greenwood Lodge. Holt knows stone."
 progress_text = "Rockfall Downs is south of the mill. Then take the pebbles to Greenwood Lodge in the north-west."
 complete_text = "Ada's millstones, is it? These will do nicely. Stay a while; the lodge has work too."
-reward_xp = 175
+reward_xp = 35
 reward_tokens = 61
 reward_items = {"great_orb": 1}

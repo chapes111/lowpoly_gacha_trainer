@@ -14,7 +14,7 @@ const REWARD_VARIANCE: float = 0.1
 ## Share of the reward for a capture (fleeing or losing gives nothing).
 const CAPTURE_SHARE: float = 0.5
 ## Quest XP = this many same-level kills of the quest's species (Economy.quest_tier), at its recommended level.
-const QUEST_XP_KILLS: int = 5
+const QUEST_XP_KILLS: int = 1
 const TIER_MULT: Dictionary = {
 	CreatureData.Tier.COMMON: 1.0,
 	CreatureData.Tier.RARE: 1.5,

@@ -32,6 +32,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj
 offer_text = "Something has the creatures of Galewatch all charged up. Calm the Voltlynx and Sparkmice there before the storm spreads."
 progress_text = "Galewatch is east of the lodge. Voltlynx first, if you can manage it."
 complete_text = "The air feels lighter already. Well done."
-reward_xp = 315
+reward_xp = 63
 reward_tokens = 62
 reward_items = {"revive_herb": 1}

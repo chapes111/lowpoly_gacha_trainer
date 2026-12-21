@@ -24,6 +24,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Would you carry this letter to Miller Ada? Her mill sits by the brook, west of the village."
 progress_text = "The mill is west of the village, past Millbrook."
 complete_text = "A letter from Maren! She worries too much. Thank you for coming all this way."
-reward_xp = 88
+reward_xp = 18
 reward_tokens = 8
 reward_items = {}

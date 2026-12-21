@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Splashlings keep playing in my waterwheel and jamming it. Shoo some away from the brook, would you?"
 progress_text = "Millbrook is right by the mill. The splashlings love the shallows."
 complete_text = "Listen to that wheel turn! The flour will be fine this week."
-reward_xp = 105
+reward_xp = 21
 reward_tokens = 27
 reward_items = {"potion": 1}
