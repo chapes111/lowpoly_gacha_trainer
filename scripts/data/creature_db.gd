@@ -12,6 +12,7 @@ const ROLE_DIR: String = "res://resources/roles/"
 const QUEST_DIR: String = "res://resources/quests/"
 const NPC_DIR: String = "res://resources/npcs/"
 const ITEM_DIR: String = "res://resources/items/"
+const MAP_DIR: String = "res://resources/maps/"
 
 static var _creatures: Dictionary = {}
 static var _moves: Dictionary = {}
@@ -21,6 +22,7 @@ static var _areas: Array[AreaData] = []
 static var _items: Array[ItemData] = []
 static var _quests: Array[QuestData] = []
 static var _npcs: Dictionary = {}
+static var _maps: Dictionary = {}
 static var _loaded: bool = false
 
 
@@ -118,6 +120,20 @@ static func get_npc(id: StringName) -> NpcData:
 	return _npcs.get(id) as NpcData
 
 
+## A map by id ("route1"), or null.
+static func get_map(id: StringName) -> MapData:
+	_ensure_loaded()
+	return _maps.get(id) as MapData
+
+
+static func get_maps() -> Array[MapData]:
+	_ensure_loaded()
+	var out: Array[MapData] = []
+	for map: MapData in _maps.values():
+		out.append(map)
+	return out
+
+
 ## Every shop item, in shop order (orbs, then heals, then revives; cheapest first).
 static func get_items() -> Array[ItemData]:
 	_ensure_loaded()
@@ -196,6 +212,7 @@ static func unload() -> void:
 	_quests.clear()
 	_npcs.clear()
 	_items.clear()
+	_maps.clear()
 	_loaded = false
 
 
@@ -235,6 +252,10 @@ static func _ensure_loaded() -> void:
 		var npc := res as NpcData
 		if npc != null:
 			_npcs[npc.npc_id] = npc
+	for res: Resource in _load_dir(MAP_DIR):
+		var map := res as MapData
+		if map != null:
+			_maps[map.id] = map
 	for res: Resource in _load_dir(ITEM_DIR):
 		var item := res as ItemData
 		if item != null:

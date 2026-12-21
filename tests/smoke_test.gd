@@ -45,7 +45,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -5117,6 +5117,55 @@ func _check_companions(wc: WorldCombat, player: PlayerController, spawner: MobSp
 	for body: CreatureAvatar in wc.avatars:
 		near = near and body.mode == CreatureAvatar.Mode.FOLLOW and WorldCombat._flat_dist(body, player) < 5.0
 	_check(near, "after the fight the whole trio follows the trainer")
+
+
+## MapData, MapMath and the baked texture (stage 1 of the maps slice).
+func _test_maps() -> void:
+	var map := CreatureDB.get_map(&"route1")
+	_check(map != null and map.display_name != "" and map.size() == Vector2(1024.0, 1024.0), "route1 MapData loads with 1024 m bounds")
+	if map == null:
+		return
+	var worst: float = 0.0
+	var corners: Array[Vector2] = [map.world_min, map.world_max, Vector2(map.world_min.x, map.world_max.y),
+		Vector2(map.world_max.x, map.world_min.y), (map.world_min + map.world_max) * 0.5, Vector2(2.8, 7.4)]
+	for p: Vector2 in corners:
+		worst = maxf(worst, MapMath.uv_to_world(map, MapMath.world_to_uv(map, p)).distance_to(p))
+	_check(worst < 0.001, "world -> UV -> world round trip on the corners, centre and village (worst %.5f m)" % worst)
+	_check(MapMath.world_to_uv(map, map.world_min).is_equal_approx(Vector2.ZERO) and MapMath.world_to_uv(map, map.world_max).is_equal_approx(Vector2.ONE)
+		and MapMath.world_to_uv(map, Vector2.ZERO).is_equal_approx(Vector2(0.5, 0.5)), "UV corners: north-west (0,0), south-east (1,1), centre (0.5,0.5)")
+	_check(MapMath.world_to_uv(map, Vector2(0.0, -100.0)).y < 0.5, "north (-Z) is up on the map")
+	var outside: Array[String] = []
+	for area: AreaData in map.get_areas():
+		for edge: Vector2 in [Vector2(area.radius, 0), Vector2(-area.radius, 0), Vector2(0, area.radius), Vector2(0, -area.radius)]:
+			if not MapMath.contains(map, area.center + edge):
+				outside.append(String(area.id))
+				break
+	for poi: MapPoi in map.pois:
+		if not MapMath.contains(map, poi.position):
+			outside.append(String(poi.id))
+	_check(map.get_areas().size() == CreatureDB.get_areas().size() and outside.is_empty(), "all %d areas and %d points of interest lie inside the map (outside: %s)" % [map.get_areas().size(), map.pois.size(), outside])
+	var kinds: Dictionary = {}
+	var hubs_ok := true
+	for poi: MapPoi in map.pois:
+		kinds[poi.kind] = int(kinds.get(poi.kind, 0)) + 1
+		if poi.kind == MapPoi.Kind.HUB and not CreatureDB.get_npcs().any(func(n: NpcData) -> bool: return n.hub == poi.hub):
+			hubs_ok = false
+	_check(int(kinds.get(MapPoi.Kind.VILLAGE, 0)) == 1 and int(kinds.get(MapPoi.Kind.GATE, 0)) == 1 and int(kinds.get(MapPoi.Kind.HUB, 0)) == 6 and hubs_ok
+		and map.get_poi(&"route1.village").always_known, "points of interest: the village (always known), 6 hubs with their givers, the east gate")
+	var tex := map.get_texture()
+	_check(tex != null and tex.get_width() == roundi(map.size().x) and tex.get_height() == roundi(map.size().y), "baked texture matches the bounds (1 texel = 1 m): %s" % (tex.get_size() if tex != null else "missing"))
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map/route1.json"))
+	var info_ok: bool = info is Dictionary and Vector2(info["world_min"][0], info["world_min"][1]) == map.world_min and Vector2(info["world_max"][0], info["world_max"][1]) == map.world_max
+	_check(info_ok, "tools/bake_map.py baked the same bounds as the MapData")
+	var no_tex := MapData.new()
+	no_tex.texture_path = "res://assets/map/missing.png"
+	_check(no_tex.get_texture() == null, "a missing map texture gives null (the UI draws a plain background)")
+	var c := Vector2(100.0, -50.0)
+	var back := MapMath.from_minimap(MapMath.to_minimap(Vector2(130.0, -10.0), c, 1.7, 0.6), c, 1.7, 0.6)
+	_check(back.distance_to(Vector2(130.0, -10.0)) < 0.001 and MapMath.to_minimap(Vector2(100.0, -60.0), c, 1.0, 0.0).is_equal_approx(Vector2(0.0, -10.0)),
+		"minimap offsets: north is up when unrotated, and the rotation round-trips")
+	_check(MapMath.clamp_to_rim(Vector2(300.0, 400.0), 80.0).is_equal_approx(Vector2(48.0, 64.0)) and MapMath.clamp_to_rim(Vector2(10.0, 0.0), 80.0) == Vector2(10.0, 0.0), "edge arrows clamp to the minimap rim")
+	_check(is_equal_approx(MapMath.heading(Basis.IDENTITY), 0.0) and is_equal_approx(MapMath.heading(Basis(Vector3.UP, -PI / 2.0)), PI / 2.0), "heading: 0 facing north, +90 degrees facing east")
 
 
 func _test_world_tutorial() -> void:
