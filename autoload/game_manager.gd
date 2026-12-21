@@ -28,6 +28,8 @@ const _KEY_BINDINGS: Dictionary = {
 	&"mute": [KEY_M],
 	&"controls": [KEY_H],
 	&"quest_log": [KEY_L],
+	&"minimap_zoom_in": [KEY_EQUAL],
+	&"minimap_zoom_out": [KEY_MINUS],
 	# World combat: Tab / Shift+Tab cycle targets (Shift read from the event), 1-6 hotbar, T orb.
 	&"target_next": [KEY_TAB],
 	&"hotbar_1": [KEY_1],
@@ -222,6 +224,21 @@ func visit_zone(zone_id: StringName) -> int:
 	add_tokens(bonus)
 	save_game()
 	return bonus
+
+
+## True once a map point of interest is known (always for the village).
+func is_poi_discovered(poi: MapPoi) -> bool:
+	return poi != null and (poi.always_known or save_data.discovered_pois.has(String(poi.id)))
+
+
+## Marks a point of interest found: saves and emits poi_discovered. Returns false if it was already known.
+func discover_poi(poi: MapPoi) -> bool:
+	if poi == null or is_poi_discovered(poi):
+		return false
+	save_data.discovered_pois.append(String(poi.id))
+	save_game()
+	emit_event(&"poi_discovered", {"poi_id": poi.id})
+	return true
 
 
 # --- Gacha pity -------------------------------------------------------------

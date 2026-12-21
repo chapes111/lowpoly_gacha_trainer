@@ -9,6 +9,8 @@ var music_slider: HSlider = null
 var mute_check: CheckBox
 var reduced_check: CheckBox
 var skip_cine_check: CheckBox
+var minimap_check: CheckBox
+var rotate_check: CheckBox
 var replay_button: Button
 
 
@@ -41,6 +43,8 @@ func _build_ui() -> void:
 			AudioManager.set_muted(on))
 	reduced_check = _add_check(col, "Reduced effects (no sparks or flashing)", FxSettings.set_reduced)
 	skip_cine_check = _add_check(col, "Skip summon cinematics", FxSettings.set_skip_summon_cinematics)
+	minimap_check = _add_check(col, "Show minimap", MapSettings.set_show_minimap)
+	rotate_check = _add_check(col, "Rotate minimap with the camera", MapSettings.set_rotate)
 
 	replay_button = UIKit.make_button("Replay tutorial", Vector2(0.0, 42.0))
 	replay_button.pressed.connect(_on_replay)
@@ -93,6 +97,8 @@ func _refresh() -> void:
 	mute_check.set_pressed_no_signal(AudioManager.is_muted())
 	reduced_check.set_pressed_no_signal(FxSettings.is_reduced())
 	skip_cine_check.set_pressed_no_signal(FxSettings.skips_summon_cinematics())
+	minimap_check.set_pressed_no_signal(MapSettings.shows_minimap())
+	rotate_check.set_pressed_no_signal(MapSettings.rotates())
 
 
 func _on_replay() -> void:

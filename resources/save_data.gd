@@ -35,3 +35,5 @@ const TUTORIAL_DONE: int = 100
 @export var completed_quests: Array[String] = []
 ## The quest the gold beam points at ("" = none).
 @export var focused_quest: String = ""
+## Map points of interest found (MapPoi ids such as "route1.hub_millbrook_mill"). The village is always known.
+@export var discovered_pois: Array[String] = []

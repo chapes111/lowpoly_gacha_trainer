@@ -120,12 +120,12 @@ func _build_card() -> void:
 	add_child(card_layer)
 	card = UIKit.make_panel(Color(0.1, 0.08, 0.06, 0.95), 12)
 	card.name = "TipCard"
-	# Top right, under the toast strip: clear of the battle menu and log at the bottom.
+	# Top right, under the minimap: clear of the battle menu and log at the bottom.
 	card.anchor_left = 1.0
 	card.anchor_right = 1.0
 	card.offset_left = -376.0
 	card.offset_right = -16.0
-	card.offset_top = 84.0
+	card.offset_top = Minimap.MARGIN + Minimap.SIZE + Minimap.LABEL_HEIGHT + 16.0
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_layer.add_child(card)

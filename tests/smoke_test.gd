@@ -31,6 +31,7 @@ func _ready() -> void:
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	GameManager.new_game()
 	_run.call_deferred()
 
@@ -45,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -707,6 +708,7 @@ func _test_reel_fx(slot: SlotMachineUI, reels: SlotReels3D, dbg: DebugPanel) -> 
 	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"])
 	_check(slot.last_fx_report.contains("reduced=true") and reels.is_fx_idle(), "reduced jackpot reports and ends cleanly")
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	var cfg := ConfigFile.new()
 	cfg.load(TEST_SETTINGS)
 	_check(FxSettings.is_reduced() and cfg.has_section("audio") and bool(cfg.get_value("graphics", "reduced_effects", false)),
@@ -1221,6 +1223,7 @@ func _test_summon_cinematic() -> void:
 	await _wait_summon_done(gacha)
 	_check(_rows_match(gacha) and GameManager._input_locks == locks_open, "skipped-cinematic summon shows its rows")
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	var cfg := ConfigFile.new()
 	cfg.load(TEST_SETTINGS)
 	_check(FxSettings.skips_summon_cinematics() and bool(cfg.get_value("graphics", "skip_summon_cinematics", false)),
@@ -5166,6 +5169,135 @@ func _test_maps() -> void:
 		"minimap offsets: north is up when unrotated, and the rotation round-trips")
 	_check(MapMath.clamp_to_rim(Vector2(300.0, 400.0), 80.0).is_equal_approx(Vector2(48.0, 64.0)) and MapMath.clamp_to_rim(Vector2(10.0, 0.0), 80.0) == Vector2(10.0, 0.0), "edge arrows clamp to the minimap rim")
 	_check(is_equal_approx(MapMath.heading(Basis.IDENTITY), 0.0) and is_equal_approx(MapMath.heading(Basis(Vector3.UP, -PI / 2.0)), PI / 2.0), "heading: 0 facing north, +90 degrees facing east")
+
+
+## The HUD minimap: settings, zoom, icons, discovery, edge arrow, layout, no per-frame allocations.
+func _test_minimap() -> void:
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	MapSettings.set_show_minimap(true)
+	MapSettings.set_rotate(false)
+	MapSettings.set_zoom(MapSettings.DEFAULT_ZOOM)
+	var main: Node3D = await _spawn_main()
+	var hud := get_tree().get_first_node_in_group(&"hud") as GameHUD
+	var mm := hud.minimap
+	var qm := main.get_node("QuestManager") as QuestManager
+	var player := main.get_node("Player") as PlayerController
+	await _frames(3)
+	_check(mm != null and hud.is_ancestor_of(mm) and mm.frame.visible and mm.map != null and mm._mat.shader != null and mm._mat.get_shader_parameter(&"has_tex"),
+		"the minimap is in the HUD (hidden with it in cinematics), drawing the baked map")
+	var cfg := ConfigFile.new()
+	_check(cfg.load(TEST_SETTINGS) == OK and bool(cfg.get_value("map", "show_minimap", false)), "Show minimap is on by default and saved in settings.cfg")
+	MapSettings.set_show_minimap(false)
+	await _frames(2)
+	var hidden: bool = not mm.frame.visible
+	MapSettings.set_show_minimap(true)
+	MapSettings.load_settings()
+	await _frames(2)
+	_check(hidden and mm.frame.visible and MapSettings.shows_minimap(), "Show minimap off hides it; the setting survives a reload")
+	# Zoom: - / = and the buttons, clamped, saved.
+	var before: float = mm.get_metres_per_px()
+	var plus := InputEventAction.new()
+	plus.action = &"minimap_zoom_in"
+	plus.pressed = true
+	mm._unhandled_input(plus)
+	var zoomed_in: bool = mm.get_metres_per_px() < before
+	for i: int in 6:
+		mm.zoom_out_button.pressed.emit()
+	_check(zoomed_in and MapSettings.zoom() == MapSettings.ZOOM_METRES.size() - 1 and mm.zoom_out_button.disabled and not mm.zoom_in_button.disabled,
+		"= zooms in, the buttons zoom out and stop at the last step")
+	var keys: Dictionary = {}
+	var shared: Array[String] = []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue
+		for ev: InputEvent in InputMap.action_get_events(action):
+			var k := ev as InputEventKey
+			if k == null:
+				continue
+			var key: String = "%d/%s" % [k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode, k.shift_pressed]
+			if keys.has(key):
+				shared.append("%s+%s" % [keys[key], action])
+			keys[key] = action
+	_check(shared.is_empty() and InputMap.has_action(&"minimap_zoom_out"), "no two game actions share a key (zoom on - and =): %s" % str(shared))
+	MapSettings.set_zoom(MapSettings.DEFAULT_ZOOM)
+	mm._apply_zoom()
+	# Icons: near Brightfield Farmstead the hub is discovered and the givers' markers match QuestRules.
+	var hub: MapPoi = mm.map.get_poi(&"route1.hub_brightfield_farmstead")
+	GameManager.save_data.completed_quests.append("route1.welcome_wilds")  # Tobin's and Maren's next quests open
+	qm.quest_changed.emit(&"route1.welcome_wilds")
+	player.global_position = Vector3(hub.position.x - 20.0, WorldTerrain.height_at(hub.position.x - 20.0, hub.position.y) + 0.5, hub.position.y)
+	await _frames(2)
+	mm.discover_nearby()
+	mm.collect_icons()
+	var snap := mm.icon_snapshot()
+	var ids: Array = snap.map(func(e: Array) -> StringName: return e[0])
+	_check(GameManager.save_data.discovered_pois.has(String(hub.id)) and ids.has(hub.id) and not ids.has(&"route1.hub_millbrook_mill"),
+		"walking up to a hub discovers it; undiscovered hubs stay off the minimap")
+	var wrong: Array[String] = []
+	var shown_npcs: int = 0
+	for npc: NpcData in CreatureDB.get_npcs():
+		var m := qm.marker_for(npc.npc_id)
+		var off := MapMath.to_minimap(Vector2(npc.position.x, npc.position.z), mm._center, mm.get_metres_per_px(), 0.0)
+		var entry: Array = []
+		for e: Array in snap:
+			if e[0] == npc.npc_id:
+				entry = e
+		var expect: bool = m != QuestRules.Marker.NONE and off.length() <= mm.icon_radius()
+		if expect != not entry.is_empty() or (expect and int(entry[1]) != Minimap.marker_icon(m)):
+			wrong.append(String(npc.npc_id))
+		shown_npcs += 1 if expect else 0
+	_check(wrong.is_empty() and shown_npcs >= 1, "minimap quest icons equal QuestRules.marker_for for every NPC in range (%d shown; wrong: %s)" % [shown_npcs, wrong])
+	_check(snap.all(func(e: Array) -> bool: return (e[2] as Vector2).length() <= mm.icon_radius()), "every icon sits inside the rim")
+	# Edge arrow toward an out-of-range beam target.
+	var tracker := qm.get_node("QuestTracker") as QuestTracker
+	var far := _make_quest("mm_far", &"test.x", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"thornreach"})] as Array[ObjectiveData])
+	qm.register(far)
+	qm.accept(far.id)
+	qm.set_focus(far.id)
+	await _seconds(0.6)
+	mm.collect_icons()
+	_check(tracker.marker.get_target() != null and mm.has_goal_arrow(), "an out-of-range quest goal shows an arrow on the rim")
+	qm.abandon(far.id)
+	# Rotation follows the camera when set.
+	MapSettings.set_rotate(true)
+	var cam := get_viewport().get_camera_3d()
+	await _frames(2)
+	_check(cam != null and is_equal_approx(mm.get_angle(), MapMath.heading(cam.global_basis)), "Rotate minimap turns it with the camera")
+	MapSettings.set_rotate(false)
+	await _frames(2)
+	_check(mm.get_angle() == 0.0, "north up by default")
+	# Layout: clear of the stats panel, trackers, toast, target frame, combat log and creature frame.
+	var ob := main.get_node("Onboarding") as Onboarding
+	var combat := main.get_node("CombatHUD") as CombatHUD
+	GameManager.set_tutorial_step(4)
+	GameManager.emit_event(&"tutorial_changed")
+	hud.show_toast("A rather long toast message that would run all the way across the top of the screen if nothing stopped it")
+	await _frames(3)
+	var box := Rect2(mm.get_global_rect().position, Vector2(Minimap.SIZE, Minimap.SIZE + Minimap.LABEL_HEIGHT))
+	var others := {"stats and trackers": hud.tracker_slot.get_parent().get_global_rect(), "tutorial tracker": ob.tracker.get_global_rect(),
+		"toast": hud._toast_label.get_global_rect(), "target frame": combat.target_frame.get_global_rect(),
+		"combat log": combat._log_label.get_global_rect(), "creature frame": combat.creature_frame.get_global_rect(),
+		"tip card": ob.card.get_global_rect()}
+	var hits: Array[String] = []
+	for key: String in others:
+		if box.intersects(others[key] as Rect2):
+			hits.append(key)
+	var screen := get_viewport().get_visible_rect()
+	_check(hits.is_empty() and screen.encloses(box), "the minimap overlaps nothing on the HUD and stays on screen (%s)" % str(hits))
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	# No per-frame allocations: objects and static memory stay flat over 300 frames of minimap updates.
+	for i: int in 30:
+		mm._process(0.016)
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	var memory: float = Performance.get_monitor(Performance.MEMORY_STATIC)
+	for i: int in 300:
+		mm._process(0.016)
+	var d_obj: float = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
+	var d_mem: float = Performance.get_monitor(Performance.MEMORY_STATIC) - memory
+	_check(d_obj == 0.0 and d_mem < 16384.0, "300 minimap frames allocate nothing that stays (objects %+d, memory %+d bytes)" % [d_obj, d_mem])
+	main.queue_free()
+	await _frames(2)
 
 
 func _test_world_tutorial() -> void:
