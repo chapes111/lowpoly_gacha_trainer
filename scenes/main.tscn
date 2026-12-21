@@ -1,4 +1,4 @@
-[gd_scene load_steps=600 format=3]
+[gd_scene load_steps=601 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -31,9 +31,10 @@
 [ext_resource type="Resource" path="res://resources/npcs/route1.captain_brann.tres" id="ext_29"]
 [ext_resource type="Resource" path="res://resources/npcs/route1.warden_sol.tres" id="ext_30"]
 [ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_31"]
-[ext_resource type="Script" path="res://scripts/quests/quest_manager.gd" id="ext_32"]
-[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_33"]
-[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_34"]
+[ext_resource type="Script" path="res://scripts/map/world_map.gd" id="ext_32"]
+[ext_resource type="Script" path="res://scripts/quests/quest_manager.gd" id="ext_33"]
+[ext_resource type="Script" path="res://scripts/combat/world_combat.gd" id="ext_34"]
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="ext_35"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.21, 0.46, 0.8, 1)
@@ -11258,11 +11259,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 10)
 
 [node name="ControlsPanel" parent="." instance=ExtResource("ext_17")]
 
-[node name="QuestManager" type="Node" parent="."]
+[node name="WorldMap" type="CanvasLayer" parent="."]
 script = ExtResource("ext_32")
 
-[node name="WorldCombat" type="Node" parent="."]
+[node name="QuestManager" type="Node" parent="."]
 script = ExtResource("ext_33")
 
-[node name="CombatHUD" type="CanvasLayer" parent="."]
+[node name="WorldCombat" type="Node" parent="."]
 script = ExtResource("ext_34")
+
+[node name="CombatHUD" type="CanvasLayer" parent="."]
+script = ExtResource("ext_35")

@@ -25,7 +25,7 @@ const _KEY_BINDINGS: Dictionary = {
 	&"jump": [KEY_SPACE],
 	&"interact": [KEY_E, KEY_F],
 	&"party": [KEY_P],
-	&"mute": [KEY_M],
+	&"world_map": [KEY_M],
 	&"controls": [KEY_H],
 	&"quest_log": [KEY_L],
 	&"minimap_zoom_in": [KEY_EQUAL],
@@ -43,6 +43,11 @@ const _KEY_BINDINGS: Dictionary = {
 	&"control_1": [KEY_Z],
 	&"control_2": [KEY_X],
 	&"control_3": [KEY_C],
+}
+
+## Bound with Shift held (checked against the exact modifiers, so plain M stays the world map).
+const _SHIFT_KEY_BINDINGS: Dictionary = {
+	&"mute": [KEY_M],
 }
 
 var save_data: SaveData
@@ -491,4 +496,12 @@ func _register_input_actions() -> void:
 		for keycode: int in _KEY_BINDINGS[action]:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keycode as Key
+			InputMap.action_add_event(action, ev)
+	for action: StringName in _SHIFT_KEY_BINDINGS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for keycode: int in _SHIFT_KEY_BINDINGS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keycode as Key
+			ev.shift_pressed = true
 			InputMap.action_add_event(action, ev)

@@ -4,6 +4,7 @@ extends Node
 ##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [area=<id>] [shots=<dir>]
 ## drop=<node>,<node>: frees those world nodes after loading (A/B a system's cost, e.g. drop=Quests,QuestManager).
 ## only=hud (asked for by name): a still of the HUD with a tutorial goal, five tracked quests and a fight, for layout checks.
+## only=map (asked for by name): the world map with half the areas discovered, a focused quest and a waypoint.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
 ## areas = a run through the area with the most mobs and a fight there, all its camps awake.
@@ -173,6 +174,8 @@ func _run() -> void:
 
 	if _only.has("hud"):
 		await _phase_hud()
+	if _only.has("map"):
+		await _phase_map()
 	if _only.has("look"):
 		await _phase_look()
 	if _only.has("firstuse"):
@@ -753,6 +756,45 @@ func _phase_hud() -> void:
 	if wc.unit != null:
 		wc.unit.heal_full()
 	await _shot("hud_%dx%d" % [get_window().size.x, get_window().size.y])
+
+
+func _phase_map() -> void:
+	_status("map")
+	var areas := CreatureDB.get_areas()
+	for i: int in areas.size():
+		if i % 2 == 0 and not GameManager.save_data.visited_zones.has(String(areas[i].id)):
+			GameManager.save_data.visited_zones.append(String(areas[i].id))
+	var map := CreatureDB.get_map(&"route1")
+	for poi: MapPoi in map.pois.slice(0, 4):
+		GameManager.discover_poi(poi)
+	var qm := world.get_node("QuestManager") as QuestManager
+	var q := QuestData.new()
+	q.id = &"bench.map"
+	q.title = "Bench map quest"
+	q.giver_npc_id = &"route1.scout_pell"
+	q.turn_in_npc_id = &"route1.scout_pell"
+	var obj := ObjectiveData.new()
+	obj.type = ObjectiveData.Type.KILL
+	obj.species = &"voltlynx"
+	obj.area_id = &"galewatch"
+	obj.count = 4
+	q.objectives.append(obj)
+	qm.register(q)
+	qm.accept(q.id)
+	qm.set_focus(q.id)
+	(qm.get_node("QuestTracker") as QuestTracker).set_waypoint(Vector2(300.0, 250.0))
+	_place(_on_ground(150.0, 20.0), PI * 0.75, -18.0, 9.0)
+	await _wait(1.5)
+	var wm := world.get_node("WorldMap") as WorldMap
+	wm.open()
+	await _wait(1.0)
+	var hover := InputEventMouseMotion.new()
+	hover.position = wm.world_to_overlay(CreatureDB.get_area(&"goldmeadow_grass").center)
+	wm._on_overlay_input(hover)
+	await _wait(0.5)
+	await _shot("map_%dx%d" % [get_window().size.x, get_window().size.y])
+	wm.close()
+	await _wait(1.0)  # let the close sound finish before the bench quits
 
 
 func _phase_fight() -> void:

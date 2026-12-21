@@ -3,18 +3,27 @@ extends Node
 ## HUD list of up to QuestManager.MAX_TRACKED quests (under the tutorial tracker; finished objectives turn green) and a
 ## gold beam for the focused quest's next step: the nearest camp of the species in its area, the area to visit, or
 ## the NPC to talk to or turn in with. With no quest taken after the tutorial, the beam points at the first giver.
-## The beam waits while a tutorial goal shows its own.
+## The beam waits while a tutorial goal shows its own. A waypoint set on the world map (right-click) wins over the
+## quest until it is reached (WAYPOINT_ARRIVE m) or cleared; it lasts for the session only.
 
 ## The first quest on the map: the beam shows its giver once the tutorial is over and nothing is taken yet.
 const FIRST_QUEST: StringName = &"route1.welcome_wilds"
 const COLOR_DONE: Color = Color(0.45, 0.9, 0.45)
 const RETARGET_SECONDS: float = 0.5
+const WAYPOINT_ARRIVE: float = 8.0
+## Ring radius (m) on the world map around an NPC objective (TALK or turn-in).
+const NPC_RING_RADIUS: float = 16.0
+
+signal waypoint_changed
 
 var panel: PanelContainer
 var marker: GoalMarker
 var _rows: VBoxContainer
 var _quests: QuestManager
 var _point: Node3D
+var _waypoint_point: Node3D
+var _waypoint: Vector2 = Vector2.ZERO
+var _has_waypoint: bool = false
 var _retarget: float = 0.0
 ## panel_top() at the last refresh: the tutorial tracker above can grow or go.
 var _fitted_top: float = -1.0
@@ -26,6 +35,10 @@ func _ready() -> void:
 	_point.name = "BeamPoint"
 	add_child(_point)
 	_point.top_level = true
+	_waypoint_point = Node3D.new()
+	_waypoint_point.name = "WaypointPoint"
+	add_child(_waypoint_point)
+	_waypoint_point.top_level = true
 	marker = GoalMarker.new()
 	marker.name = "QuestBeam"
 	add_child(marker)
@@ -143,6 +156,11 @@ func _process(delta: float) -> void:
 	if _retarget > 0.0:
 		return
 	_retarget = RETARGET_SECONDS
+	if _has_waypoint:
+		var player := get_tree().get_first_node_in_group(&"player") as Node3D
+		if player != null and MapMath.flat(player.global_position).distance_to(_waypoint) <= WAYPOINT_ARRIVE:
+			clear_waypoint()
+			GameManager.toast("Waypoint reached")
 	if panel.visible and not is_equal_approx(panel_top(), _fitted_top):
 		refresh()
 	var goal := beam_goal()
@@ -150,8 +168,62 @@ func _process(delta: float) -> void:
 		marker.set_target(goal[0] as Node3D, String(goal[1]))
 
 
+## Sets the waypoint (world x/z): the beam and the minimap's rim arrow point there until it is reached or cleared.
+func set_waypoint(world: Vector2) -> void:
+	_waypoint = world
+	_has_waypoint = true
+	_waypoint_point.global_position = Vector3(world.x, WorldTerrain.height_at(world.x, world.y), world.y)
+	_retarget = 0.0
+	waypoint_changed.emit()
+
+
+func clear_waypoint() -> void:
+	if not _has_waypoint:
+		return
+	_has_waypoint = false
+	_retarget = 0.0
+	waypoint_changed.emit()
+
+
+func has_waypoint() -> bool:
+	return _has_waypoint
+
+
+func get_waypoint() -> Vector2:
+	return _waypoint
+
+
+## [centre x/z, radius m] of the focused quest's next objective for the world map's ring: the area for kill,
+## collect, catch and visit, a small ring around the NPC for talk and turn-in; [] with nothing focused.
+func objective_ring() -> Array:
+	var quest := _quests.focused()
+	if quest == null:
+		return []
+	var progress := _quests.progress(quest.id)
+	for i: int in quest.objectives.size():
+		var obj: ObjectiveData = quest.objectives[i]
+		if progress[i] >= obj.count:
+			continue
+		if obj.type == ObjectiveData.Type.TALK:
+			return _npc_ring(obj.npc_id)
+		var area := CreatureDB.get_area(obj.area_id)
+		if area != null:
+			return [area.center, area.radius]
+	return _npc_ring(quest.turn_in_npc_id)
+
+
+func _npc_ring(npc_id: StringName) -> Array:
+	var npc := CreatureDB.get_npc(npc_id)
+	if npc == null:
+		var node := giver_node(npc_id)
+		return [MapMath.flat(node.global_position), NPC_RING_RADIUS] if node != null else []
+	return [Vector2(npc.position.x, npc.position.z), NPC_RING_RADIUS]
+
+
 ## [node, label] the beam points at, or [null, ""].
 func beam_goal() -> Array:
+	if _has_waypoint:
+		return [_waypoint_point, "Waypoint"]
 	var quest := _quests.focused()
 	if quest == null:
 		if GameManager.is_tutorial_active() or _quests.state(FIRST_QUEST) != QuestRules.State.AVAILABLE:

@@ -38,7 +38,7 @@ func _build_ui() -> void:
 	if AudioManager.has_music():
 		music_slider = _add_slider(col, "Music", func(v: float) -> void: AudioManager.set_volume(AudioManager.BUS_MUSIC, v / 100.0))
 
-	mute_check = _add_check(col, "Mute all sound (M)", func(on: bool) -> void:
+	mute_check = _add_check(col, "Mute all sound (Shift+M)", func(on: bool) -> void:
 		if on != AudioManager.is_muted():
 			AudioManager.set_muted(on))
 	reduced_check = _add_check(col, "Reduced effects (no sparks or flashing)", FxSettings.set_reduced)
