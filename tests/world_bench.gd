@@ -797,10 +797,42 @@ func _phase_gates() -> void:
 	_place(_on_ground(-22.0, 14.0, 0.5), -PI * 0.3, -12.0, 9.0)
 	await _wait(1.5)
 	await _shot("larkhaven_plaza")
+	var closed := world.get_node("Map/Gates/Gate_east_gate") as Gate
+	_place(_on_ground(closed.global_position.x - 12.0, closed.global_position.z, 0.5), WALK_YAW_EAST, -10.0, 7.0)
+	await _wait(1.0)
+	player.teleport(closed.global_position + Vector3.UP * 0.5)
+	await _wait(0.7)
+	await _shot("larkhaven_closed_gate")
+	var dp := world.get_node("DebugPanel") as DebugPanel
+	dp.open()
+	await _wait(0.8)
+	await _shot("f1_maps_and_helpers")
+	dp.close()
+	await _wait(0.3)
 	maps.travel(CreatureDB.get_map(&"larkhaven").get_gate(&"larkhaven.west_gate"))
 	await maps.travelled
 	travels.append(maps.last_report)
+	await _wait(3.0)
+	# A fight by the gate: steering the creature into it is refused.
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	gate = world.get_node("Map/Gates/Gate_east_gate") as Gate  # Route 1 was loaded again
+	g = gate.global_position
+	var back_dir: Vector3 = gate.global_transform.basis.z
+	_place(_on_ground(g.x + back_dir.x * 10.0, g.z + back_dir.z * 10.0, 0.5), WALK_YAW_EAST, -14.0, 9.0)
 	await _wait(1.0)
+	var foe := spawner.spawn_at(player.global_position + back_dir * 4.0 + Vector3(0.0, 0.0, 2.0))
+	wc.avatar.snap_to_trainer()
+	wc.set_target(foe)
+	wc.begin_possession()
+	foe.pull(wc.avatar)
+	await _wait(1.0)
+	wc.avatar.global_position = g + Vector3.UP * 0.5
+	await _wait(0.6)
+	await _shot("gate_in_combat")
+	wc.end_possession()
+	spawner.release(foe)
+	await _wait(0.5)
 	var worst: int = 0
 	for r: Dictionary in travels:
 		worst = maxi(worst, int(r["ms"]))
