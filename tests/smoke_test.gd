@@ -5780,6 +5780,7 @@ func _test_gates() -> void:
 	_fresh_game(100)
 	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
 	MapManager.gates_forced_open = false
+	WorldCombat.enabled = true  # the fight by the gate
 	var main: Node3D = await _spawn_main()
 	var maps := main.get_node("MapManager") as MapManager
 	maps.fade_seconds = 0.02
@@ -5816,6 +5817,29 @@ func _test_gates() -> void:
 	wc.in_combat = false
 	_check(toasts.has("Can't leave while in combat") and not maps.get_confirm().is_open and not gate_node.get_node("Barrier").visible,
 		"in combat: \"Can't leave while in combat\"; the barrier is down once the quest is done")
+	# A real fight by the gate: steering the creature into the gate is refused too (playtest: no dialog, no toast).
+	var near: Vector3 = gate_node.global_position + gate_node.global_transform.basis.z * 9.0
+	player.teleport(Vector3(near.x, WorldTerrain.height_at(near.x, near.z) + 0.5, near.z))
+	for i: int in 6:
+		await get_tree().physics_frame
+	var foe := spawner.spawn_at(player.global_position + gate_node.global_transform.basis.z * 4.0)
+	var steered := wc.avatar
+	steered.snap_to_trainer()
+	wc.set_target(foe)
+	var possessed: bool = wc.begin_possession()
+	foe.pull(steered)
+	toasts.clear()
+	steered.global_position = gate_node.global_position + Vector3.UP * 0.5
+	for i: int in 6:
+		await get_tree().physics_frame
+	_check(possessed and toasts.has("Can't leave while in combat") and not maps.get_confirm().is_open and MapManager.current_id() == &"route1"
+		and steered.global_position.distance_to(gate_node.global_position) > east.radius,
+		"steering your creature into the gate mid-fight: \"Can't leave while in combat\", and it steps back out (toasts: %s)" % [toasts])
+	wc.end_possession()
+	spawner.release(foe)
+	wc.in_combat = false
+	steered.snap_to_trainer()
+	await _frames(2)
 	# Stay: nothing changes.
 	await walk_in.call(gate_node)
 	var confirm := maps.get_confirm()
@@ -5880,11 +5904,15 @@ func _test_gates() -> void:
 	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
 		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
 	MobSpawner.respawn_scale = 10.0
-	var slow_camp: MobSpawner.Camp = spawner.camps.filter(func(c: MobSpawner.Camp) -> bool: return c.mobs.any(func(m: WildMob) -> bool: return m != null)).front() if spawner.camps.any(func(c: MobSpawner.Camp) -> bool: return c.mobs.any(func(m: WildMob) -> bool: return m != null)) else null
+	var slow_camp: MobSpawner.Camp = spawner.camps[0]
 	var slow_ok: bool = false
-	if slow_camp != null:
-		var place: int = slow_camp.mobs.find(slow_camp.mobs.filter(func(m: WildMob) -> bool: return m != null).front())
-		spawner.release(slow_camp.mobs[place])
+	var slow_mob := spawner.spawn_at(player.global_position + Vector3(4.0, 0.0, 0.0))
+	if slow_mob != null:
+		var place: int = 0
+		if slow_camp.mobs[place] != null:
+			spawner.release(slow_camp.mobs[place])
+		slow_camp.mobs[place] = slow_mob  # as if it were this camp's
+		spawner.release(slow_mob)
 		slow_ok = absf(slow_camp.ready_at[place] - spawner.clock - slow_camp.data.respawn_delay * 10.0) < 0.1
 	MobSpawner.respawn_scale = 1.0
 	_check(slow_ok, "F1 Slow camp respawns makes a cleared place wait 10 times longer")
@@ -5913,6 +5941,7 @@ func _test_gates() -> void:
 	if DisplayServer.get_name() != "headless":
 		_check(worst <= 3000, "travel takes at most 3.0 s on the desktop (worst %d ms; target %d)" % [worst, MapManager.TARGET_MS])
 	MapManager.gates_forced_open = false
+	WorldCombat.enabled = false
 	GameManager.toast_requested.disconnect(on_toast)
 	main.queue_free()
 	await _frames(2)

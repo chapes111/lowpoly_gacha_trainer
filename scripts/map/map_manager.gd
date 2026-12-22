@@ -116,13 +116,15 @@ func refusal(gate: GateData) -> String:
 
 
 ## A Gate's trigger was entered: refuse (toast, step back) or ask "Travel to X?".
-func request_travel(gate: Gate) -> void:
+func request_travel(gate: Gate, who: Node3D = null) -> void:
 	if is_travelling or _confirm.is_open or GameManager.is_input_locked:
 		return
 	var why := refusal(gate.data)
+	if who is CreatureAvatar and why.is_empty():
+		why = "Can't leave while in combat"  # steering a creature means a fight is on
 	if not why.is_empty():
 		GameManager.toast(why)
-		_step_back(gate)
+		_step_back(gate, who)
 		return
 	_pending = gate
 	_confirm.ask(CreatureDB.get_map(gate.data.target_map).title_with_band())
@@ -141,15 +143,19 @@ func _on_answered(go: bool) -> void:
 
 ## Moves the trainer out of the gate's trigger, back down the road (the gate's local +Z: travellers go through
 ## along -Z, tools/worldkit.py gate()).
-func _step_back(gate: Gate) -> void:
-	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
-	if player == null:
-		return
+func _step_back(gate: Gate, who: Node3D = null) -> void:
 	var away: Vector3 = gate.global_transform.basis.z
 	away.y = 0.0
 	var at := gate.global_position + away.normalized() * (gate.data.radius + STEP_BACK)
 	at.y = WorldTerrain.height_at(at.x, at.z) + 0.5
-	player.teleport(at)
+	if who is CreatureAvatar:
+		var creature := who as CreatureAvatar
+		creature.global_position = at
+		creature.velocity = Vector3.ZERO
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player != null:
+		player.teleport(at)
 
 
 ## Debug: travels to `map_id` through the current map's gate that leads there (any lock ignored), else to its
