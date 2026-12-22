@@ -127,7 +127,8 @@ area or place found after the tutorial, explains the world map (M) and waypoints
     creature must face its target (the front half, `CombatConfig.FACING_HALF_ANGLE`) to swing, start an
     ability or throw; turning in place never interrupts a cast, moving does. The target has a red ring
     under it, and every nearby, hurt or fighting mob shows an HP bar under its name (red border on your
-    target). Kills pay tokens and XP, T throws an orb. A fainted creature swaps to the next one; with none
+    target). Kills pay tokens and XP (less XP from creatures 3 or more levels under yours, see
+    `CombatConfig.xp_level_share`), T throws an orb. A fainted creature swaps to the next one; with none
     left you white out. Mobs give up past 30 m from home or at the village edge (the village is a safe zone).
   - The old turn-based battle opens only from F1 ("Turn-based battle").
 - **Quest hubs**: Elder Maren at the fountain, then six hubs with crates, barrels and torches: Brightfield
@@ -343,7 +344,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   only while the objective is open), catch, visit an area and talk to an NPC; kills and catches count only
   inside the quest's area. Progress is saved in `SaveData.quests`, turned-in ids in `completed_quests`.
   Turn-in pays XP to the active creature, tokens and items, once. Rewards follow formulas: tokens are 25% of what
-  same-level kills pay in the time the quest takes (`Economy.QUEST_TOKEN_SHARE`), XP is 5 same-level kills
+  same-level kills pay in the time the quest takes (`Economy.QUEST_TOKEN_SHARE`), XP is 1 same-level kill
   (`Leveling.QUEST_XP_KILLS`). The HUD tracker lists up to 5 tracked quests under the tutorial goal and folds
   them to one line each when space runs out; the gold beam points to the focused quest's next objective.
   Quest items are never sold or used and are removed on turn-in or abandon. Givers animate only within 60 m.

@@ -27,6 +27,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Leafkits stash sweet clover in their fur, the little thieves. Bring me four sprigs and I'll bake you something nice."
 progress_text = "Leafkits in Goldmeadow carry the clover. Four sprigs, please!"
 complete_text = "Oh, they smell lovely! The pie will be ready by supper. Here's something for your trouble."
-reward_xp = 88
+reward_xp = 18
 reward_tokens = 27
 reward_items = {}

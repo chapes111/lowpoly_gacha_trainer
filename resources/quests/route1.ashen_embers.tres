@@ -27,6 +27,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Emberpups in Ashen Hollow shed embers that stay warm for days. Bring me five; I want to know why."
 progress_text = "Ashen Hollow is west of the camp. The emberpups drop the embers."
 complete_text = "Still warm! Fascinating. Thank you, trainer."
-reward_xp = 158
+reward_xp = 32
 reward_tokens = 44
 reward_items = {}

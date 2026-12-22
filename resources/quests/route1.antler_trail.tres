@@ -27,6 +27,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "The old Thornstags of the Greenwood shed their antlers each season. Four would mend the lodge's roof beams."
 progress_text = "The Old Greenwood is south of the lodge."
 complete_text = "Mossy and strong. The lodge will stand another hundred years."
-reward_xp = 368
+reward_xp = 74
 reward_tokens = 68
 reward_items = {"revive_herb": 1}

@@ -31,6 +31,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj
 offer_text = "We've lost track of what lives in the Mirefen. Scout the marsh and clear out the Reefclaws by the water."
 progress_text = "The Mirefen is north of the post."
 complete_text = "A clear report and a safer marsh. Exactly what I needed."
-reward_xp = 341
+reward_xp = 68
 reward_tokens = 56
 reward_items = {"ultra_orb": 1}

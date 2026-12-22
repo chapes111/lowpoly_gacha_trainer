@@ -14,7 +14,7 @@ const REWARD_VARIANCE: float = 0.1
 ## Share of the reward for a capture (fleeing or losing gives nothing).
 const CAPTURE_SHARE: float = 0.5
 ## Quest XP = this many same-level kills of the quest's species (Economy.quest_tier), at its recommended level.
-const QUEST_XP_KILLS: int = 5
+const QUEST_XP_KILLS: int = 1
 const TIER_MULT: Dictionary = {
 	CreatureData.Tier.COMMON: 1.0,
 	CreatureData.Tier.RARE: 1.5,
@@ -71,7 +71,7 @@ static func quest_chain_order(quests: Array[QuestData]) -> Array[QuestData]:
 
 
 ## Simulates one creature doing every quest in chain order, earning the average XP of the kills each quest takes (at
-## the area's middle level), its catches (CAPTURE_SHARE) and the quest XP. Before a quest whose level_min it hasn't
+## the area's middle level, after the level falloff), its catches (CAPTURE_SHARE) and the quest XP. Before a quest whose level_min it hasn't
 ## reached, it fights same-level kills of a Common creature until it has. One entry per quest:
 ## {quest, level (at unlock), extra (kills needed), after (level after turn-in), flagged}.
 static func quest_pacing() -> Array[Dictionary]:
@@ -94,7 +94,8 @@ static func quest_pacing() -> Array[Dictionary]:
 				continue
 			var area := CreatureDB.get_area(obj.area_id)
 			var mob_level: float = (area.min_level + area.max_level) / 2.0 if area != null else float(quest.recommended_level)
-			var per_kill: float = REWARD_PER_LEVEL * mob_level * float(TIER_MULT.get(data.tier, 1.0))
+			var per_kill: float = REWARD_PER_LEVEL * mob_level * float(TIER_MULT.get(data.tier, 1.0)) \
+				* CombatConfig.xp_level_share(roundi(mob_level), level)
 			match obj.type:
 				ObjectiveData.Type.KILL:
 					gain += per_kill * obj.count

@@ -24,6 +24,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "The road east leads to the next town. Warden Sol keeps the gate; go and hear what news there is."
 progress_text = "Warden Sol stands at the end of the road east."
 complete_text = "You came from Brann? The road beyond is closed until the bridge to the next town is rebuilt. When it opens, you'll be the first through."
-reward_xp = 245
+reward_xp = 49
 reward_tokens = 14
 reward_items = {}

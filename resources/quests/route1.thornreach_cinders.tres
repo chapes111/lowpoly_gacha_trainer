@@ -25,6 +25,6 @@ objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
 offer_text = "Ash from Thornreach is falling on my boats. The Cinderfoxes there are fierce. Are you up for it?"
 progress_text = "Thornreach is east of the landing, past the rocks."
 complete_text = "Clean decks again! You're the bravest trainer I've met."
-reward_xp = 446
+reward_xp = 89
 reward_tokens = 59
 reward_items = {"ultra_orb": 1}
