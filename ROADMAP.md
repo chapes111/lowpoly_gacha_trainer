@@ -18,10 +18,12 @@ The long-term direction; plans should follow it.
   village, 18 quests in short chains that end at the east gate.
 - **Next:** Town 2 east of the gate. Warden Sol's "road east" quest says the way is closed until the bridge is
   rebuilt; opening it is the hook for the next map.
-- **Map screens:** each map is one `MapData` (`resources/maps/<map>.tres`: bounds, places, texture) plus its baked
-  texture (`tools/bake_map.py`). The minimap and the world map draw whatever `MapData` they are given, so a new map
-  adds those two files, not UI code. Today `tools/generate_quests.py` writes Route 1's `MapData` (it knows the hubs
-  and the gate); when the second map is added, move the map data into its own generator.
+- **Map screens:** each map is one `MapData` (`resources/maps/<map>.tres`: bounds, places, textures) plus its baked
+  textures (`tools/bake_map.py`). The minimap and the world map draw whatever `MapData` they are given, so a new map
+  adds those files, not UI code.
+- **Map framework:** each map is a config module (`tools/maps/<id>.py`) that every generator reads with
+  `--map <id>`, a scene (`scenes/maps/<id>.tscn`) and a `MapData`. The shell (`scenes/main.tscn`) holds the current
+  map as its `Map` node; `MapManager` knows its rules (safe zones, town name, spawn point).
 
 ## Open items
 Branch `feature/slot-shrine-juice` (3D slot reels, win sounds and glow are done; handoff 2026-12-17):
@@ -180,6 +182,17 @@ Branch `feature/xp-pacing` (2026-12-21):
   is out of reach through quest XP alone: with no quest XP at all the quests' own kills still arrive at the
   recommended level
 - [ ] Pacing: revisit after a full playthrough; next lever is a steeper XP curve.
+
+Branch `feature/map-framework` (2026-12-21):
+- [x] Stage 1, map framework (no behaviour change): per-map config `tools/maps/route1.py` (the data moved out of
+  `generate_quests.py`, `generate_camps.py`, `generate_heightmap.py` and `generate_world.py`), shared kit
+  `tools/worldkit.py`, every generator and both bakers take `--map <id>`; `scenes/main.tscn` is now the shell and
+  Route 1 is `scenes/maps/route1.tscn`; `MapData` carries kind, town name, scene, terrain, spawn, safe zones and
+  scatter rules; `MapManager`/`MapRoot`; `CreatureDB` filters areas and NPCs by map. Regenerated Route 1 is
+  identical (heightmap, camps, quests, all 1,816 world nodes, world map pixels); Galewatch bench 91 -> 95 fps (noise)
+- [ ] Stage 2: gate transition to a stub flat Larkhaven (playtest)
+- [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
+- [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

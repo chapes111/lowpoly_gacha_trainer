@@ -378,12 +378,13 @@ func _on_print_curve() -> String:
 	return report
 
 
-## "Town" and every area: Marker3Ds under the world's TeleportPoints node (tools/generate_world.py).
+## "Town", every area and hub of the current map: Marker3Ds under its TeleportPoints node (tools/generate_world.py).
 static func teleport_names() -> Array[String]:
 	var out: Array[String] = ["Town"]
-	for area: AreaData in CreatureDB.get_areas():
+	var map_id: StringName = MapManager.current_id()
+	for area: AreaData in CreatureDB.get_areas(map_id):
 		out.append(area.display_name)
-	for npc: NpcData in CreatureDB.get_npcs():
+	for npc: NpcData in CreatureDB.get_npcs(map_id):
 		if npc.hub != "Village" and not out.has(npc.hub):
 			out.append(npc.hub)
 	return out
@@ -392,7 +393,7 @@ static func teleport_names() -> Array[String]:
 ## Moves the player to a TeleportPoints marker and closes the panel. Returns false if it is missing.
 func teleport(point: String) -> bool:
 	var world := get_parent()
-	var marker := world.get_node_or_null("TeleportPoints/" + point) as Node3D
+	var marker := world.get_node_or_null("Map/TeleportPoints/" + point) as Node3D
 	var player := world.get_node_or_null("Player") as PlayerController
 	if marker == null or player == null:
 		GameManager.toast("No teleport point '%s' in this scene." % point)

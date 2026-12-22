@@ -69,10 +69,15 @@ Actions > Deploy Web Build > Run workflow. Pushing or merging publishes nothing.
 exports and publishes it, in the pinned image `barichello/godot-ci:4.7.2`. Its steps are in
 `.github/scripts/web_build.sh`; an error from the addon or a script, or a missing web file, stops the deploy.
 
-**World and terrain:** `tools/generate_heightmap.py` makes the hills, their tint and the grove list
-(`tools/make_ground_textures.py` packs the painted textures), `godot --headless res://tools/bake_terrain3d.tscn`
-turns them into Terrain3D data, and `tools/generate_world.py` writes `scenes/main.tscn` with every prop on the ground.
-Game code asks `WorldTerrain` for heights. Without the addon, plain placeholder ground is built instead.
+**Maps, world and terrain:** every map is a config module, `tools/maps/<id>.py` (Route 1: `tools/maps/route1.py`):
+size, terrain shape, areas and camps, quest givers, hubs, quests, safe zones, scatter rules and its town. Every
+generator takes `--map <id>` (default `route1`) and reads it through `tools/maplib.py`:
+`tools/generate_heightmap.py` makes the hills, their tint and the grove list (`tools/make_ground_textures.py` packs
+the painted textures, shared by every map), `godot --headless res://tools/bake_terrain3d.tscn -- map=<id>` turns
+them into Terrain3D data, `tools/generate_camps.py` places the camps, `tools/generate_quests.py` writes the quests,
+NPCs and the map's `MapData`, `tools/generate_world.py` writes the map's scene `scenes/maps/<id>.tscn` (built with
+the shared kit in `tools/worldkit.py`) and the shell `scenes/main.tscn`, and `tools/bake_map.py` bakes its map
+textures. Game code asks `WorldTerrain` for heights. Without the addon, plain placeholder ground is built instead.
 
 **Benchmark:** `godot res://tests/world_bench.tscn -- novsync`, or export the `WebBench` preset and run
 `python3 tools/serve_bench.py`.
@@ -161,7 +166,8 @@ res://
 ├── .github/workflows/deploy-web.yml  # publish to GitHub Pages (started by hand)
 ├── assets/                        # models/ + asset_manifest.json (see assets/README.md); map/route1{,_minimap}.webp (tools/bake_map.py)
 ├── scenes/
-│   ├── main.tscn                  # world: town, tavern, wild zone, player, HUD, battle UI
+│   ├── main.tscn                  # the shell: the current map as "Map", player, HUD, menus, combat (tools/generate_world.py)
+│   ├── maps/route1.tscn           # one map: terrain, town, wild areas, quest givers, scatter (tools/generate_world.py)
 │   ├── player/player.tscn
 │   ├── props/lowpoly_tree.tscn
 │   ├── interactables/slot_machine_station.tscn
@@ -195,31 +201,36 @@ res://
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
 ├── tools/bake_map.py              # bakes the world map (and, from a render, the minimap) textures (--check: up to date?)
-└── tools/{generate_content.py,generate_quests.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
+├── tools/maps/<id>.py, maplib.py  # per-map config read by every generator (--map <id>); worldkit.py = shared building kit
+└── tools/{generate_content.py,generate_quests.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / scenes / sound effects (make_sfx.py <id> = only that one), serve web build
 ```
 
 ## Scene trees
 ```
-Main (Node3D, main.gd)
-├── WorldEnvironment            # procedural sky + fog
-├── Sun (DirectionalLight3D)
-├── SpawnPoint (Marker3D)
-├── Terrain
-│   ├── Ground (StaticBody3D)   # layer 1 "world"
-│   ├── TownPlaza, WildPath     # flat meshes (+ Ground_whisperwood/thornreach tints)
-│   └── WorldBounds             # invisible walls
-├── Town
-│   ├── Tavern                  # Floor, Walls (StaticBody3D), Roof, BarCounter, Tables, lights
-│   │   └── SlotMachine0..2     # instances of slot_machine_station.tscn
-│   ├── GachaShrine             # instance of gacha_shrine.tscn
-│   ├── HouseA..C, LampPosts, Gate, Trees
-├── WildZone
-│   ├── Grass_<area id>_<n>       # grass to look at (tall_grass_zone.tscn, encounters off)
-│   ├── Sign_<area id>            # sign: name + level range
-│   ├── MobSpawner                # fills the spawn camps near the player with WildMobs (layer 7 "mob")
-│   └── WildTree*, Rock*, Decor*, DeadTree*
-├── Quests                      # Hub_<name> (props) with Giver_<npc> (quest_giver.gd, an Interactable)
-├── TeleportPoints              # Marker3Ds: Town, one per area and one per hub (F1 teleports)
+Main (Node3D, main.gd)          # scenes/main.tscn: the shell, loaded once
+├── Map (MapRoot, map_root.gd)  # the current map: an instance of scenes/maps/<id>.tscn (Route 1 at start)
+│   ├── WorldEnvironment        # procedural sky + fog
+│   ├── Sun (DirectionalLight3D)
+│   ├── SpawnPoint (Marker3D)   # whiteouts, falls and new games land here
+│   ├── Terrain
+│   │   ├── WorldTerrain        # terrain3d_backend.gd: the map's Terrain3D ground (layer 1 "world") or placeholder
+│   │   ├── TownPlaza, FarGround
+│   │   └── WorldBounds         # invisible walls
+│   ├── Backdrop                # mountain ring outside the map's edge
+│   ├── Town
+│   │   ├── Tavern              # Floor, Walls (StaticBody3D), Roof, BarCounter, Tables, lights
+│   │   │   └── SlotMachine0..2 # instances of slot_machine_station.tscn
+│   │   ├── GachaShrine         # instance of gacha_shrine.tscn
+│   │   ├── HouseA..C, LampPosts, Gate, Trees
+│   ├── WildZone
+│   │   ├── Grass_<area id>_<n> # grass to look at (tall_grass_zone.tscn, encounters off)
+│   │   ├── Sign_<area id>      # sign: name + level range
+│   │   └── WildTree*, Rock*, Decor*, DeadTree*
+│   ├── TeleportPoints          # Marker3Ds: Town, one per area and one per hub (F1 teleports)
+│   ├── Quests                  # Hub_<name> (props) with Giver_<npc> (quest_giver.gd, an Interactable)
+│   └── Scatter                 # world_scatter.gd: trees, bushes and rocks (MultiMeshes per cell)
+├── MapManager (Node)           # the current map's MapData: safe zones, town name, spawn point
+├── MobSpawner                  # fills the current map's spawn camps near the player with WildMobs (layer 7 "mob")
 ├── Player                      # instance of player.tscn
 ├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel; Minimap top right)
 ├── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
@@ -321,7 +332,7 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
   frames is built but off, kept for dungeons (`WorldCombat.party_size = 3`). A mob brings only its camp partner.
 - **Areas and camps** (`AreaData`, `SpawnCamp`, `resources/areas/*.tres`): each area is a circle with a level band
   and its camps (place, species and weights, levels, one mob or a pair). `python3 tools/generate_camps.py` writes
-  them from its `AREAS` table: at least 24 m apart, under 25 degrees, 20 m off the path, never near the village.
+  them from the `AREAS` table in the map's config (`tools/maps/route1.py`): at least 24 m apart, under 25 degrees, 20 m off the path, never near the village.
   To place a camp by hand, edit it and set `locked`; the generator then keeps it. `MobSpawner` wakes camps within
   110 m and puts them to sleep beyond 150 m; a camp refills 30 s after a kill. Epics are 2% of three far areas,
   Legendaries are summon-only.
@@ -363,13 +374,13 @@ See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edi
 ## Adding content
 - New creature: duplicate any file in `resources/creatures/`, edit it in the Inspector. It joins the gacha pool of its
   tier automatically. To make it appear in the wild, add it to an area in `tools/generate_camps.py`.
-- New wild area: add a line to `AREAS` in `tools/generate_camps.py` (place, radius, levels, species, grass colour),
+- New wild area: add a line to `AREAS` in the map's config, `tools/maps/<id>.py` (place, radius, levels, species, grass colour),
   run it, then run `tools/generate_world.py` (grass, sign, props, teleport point).
 - New move: duplicate a file in `resources/moves/` and reference its id in a creature's `move_ids`.
 - Tune the economy in `Economy` (pull cost, rewards, bonuses), `GachaSystem` (rates, pity), item prices in
   `resources/items/*.tres`, and `SlotMachineLogic` (weights, payouts).
 - New item: duplicate a `resources/items/*.tres` and give it a new `id`; it appears in the shop automatically.
-- New quest, quest giver or hub: edit the tables in `tools/generate_quests.py` (rewards come from the formulas),
+- New quest, quest giver or hub: edit the tables in the map's config, `tools/maps/<id>.py` (rewards come from the formulas in `tools/generate_quests.py`),
   run it (`--check` validates only, `--table` prints the quest table), then run `tools/generate_world.py`.
 
 ## Testing

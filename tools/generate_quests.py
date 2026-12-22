@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Writes the Route 1 quest content from the tables below (standard library only):
+"""Writes a map's quest content and its MapData from its config, tools/maps/<id>.py (standard library only):
 
     resources/items/<map>.<item>.tres     quest items (ItemData kind QUEST)
     resources/npcs/<map>.<npc>.tres       quest givers (NpcData), placed at their hub
     resources/quests/<map>.<quest>.tres   quests (QuestData with ObjectiveData)
-    resources/maps/<map>.tres             the map (MapData): bounds, baked texture, the hubs as points of interest
+    resources/maps/<map>.tres             the map (MapData): bounds, scene, terrain, safe zones, scatter rules,
+                                          textures and the hubs as points of interest
 
-    python3 tools/generate_quests.py          # write; then tools/generate_world.py places the hubs and givers
-    python3 tools/generate_quests.py --check  # write nothing; exit 1 if the files on disk differ
+    python3 tools/generate_quests.py [--map route1]          # write; then tools/generate_world.py places the givers
+    python3 tools/generate_quests.py [--map route1] --check  # write nothing; exit 1 if the files on disk differ
 
 Ids carry the map id ("route1.leafkit_trouble"), so later maps can reuse names. Rewards come from the same formulas
 as Economy.quest_tokens and Leveling.quest_xp (the smoke test checks they match). Each hub moves to the flattest
@@ -21,154 +22,16 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAP = "route1"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import maplib  # noqa: E402
+
+M = maplib.load()
+MAP = M.ID
 KIND_QUEST = 3  # ItemData.Kind.QUEST
+QUEST_ITEMS, NPCS, HUBS, QUESTS = M.QUEST_ITEMS, M.NPCS, M.HUBS, M.QUESTS
+HUB_SEARCH, HUB_CAMP_CLEAR, HUB_PATH_CLEAR = M.HUB_SEARCH, M.HUB_CAMP_CLEAR, M.HUB_PATH_CLEAR
+HUB_BESIDE_PATH, HUB_MAP_EDGE = M.HUB_BESIDE_PATH, M.HUB_MAP_EDGE
 
-# id, name, description, colour
-QUEST_ITEMS = [
-    ("sweet_clover", "Sweet Clover", "A fragrant clover from Goldmeadow. Wren wants a basketful.", (0.55, 0.85, 0.45)),
-    ("warm_ember", "Warm Ember", "Still glowing. Scout Pell is studying them.", (0.95, 0.55, 0.25)),
-    ("smooth_pebble", "Smooth Pebble", "A round, polished stone from Rockfall Downs.", (0.75, 0.72, 0.65)),
-    ("shed_antler", "Shed Antler", "A mossy antler shed by a Thornstag in the Old Greenwood.", (0.70, 0.58, 0.40)),
-]
-
-
-# --- NPCs and hubs ------------------------------------------------------------------------------------------------
-
-# id, name, model (asset_manifest id), placeholder colour
-NPCS = [
-    ("elder_maren", "Elder Maren", "npc_elder", (0.55, 0.35, 0.6)),
-    ("farmer_tobin", "Farmer Tobin", "npc_worker_male", (0.55, 0.45, 0.25)),
-    ("wren", "Wren", "npc_worker_female", (0.45, 0.6, 0.3)),
-    ("miller_ada", "Miller Ada", "npc_worker_female", (0.7, 0.62, 0.45)),
-    ("ranger_holt", "Ranger Holt", "npc_ranger", (0.3, 0.45, 0.25)),
-    ("scout_pell", "Scout Pell", "npc_ranger", (0.6, 0.4, 0.25)),
-    ("fisher_nell", "Fisher Nell", "npc_worker_male", (0.3, 0.45, 0.6)),
-    ("captain_brann", "Captain Brann", "npc_knight", (0.5, 0.5, 0.58)),
-    ("warden_sol", "Warden Sol", "npc_knight", (0.35, 0.35, 0.45)),
-]
-
-HUB_SEARCH = 15.0      # metres around the listed point
-HUB_CAMP_CLEAR = 30.0  # from every spawn camp
-HUB_PATH_CLEAR = 20.0  # off-path hubs stay this far from the path
-HUB_BESIDE_PATH = (7.0, 12.0)  # path hubs stand this far from its centre line
-HUB_MAP_EDGE = 492.0   # the world wall is at 506
-
-# name, listed point (x, z), on the path?, [(npc id, dx, dz)] around the hub centre, props
-# The village hub is fixed (the fountain at (0, 3)); the others search for flat ground.
-HUBS = [
-    ("Village", (2.8, 7.4), None, [("elder_maren", 0.0, 0.0)], "none"),
-    ("Brightfield Farmstead", (165.0, 4.0), True, [("farmer_tobin", -1.6, 0.0), ("wren", 1.6, 0.6)], "farm"),
-    ("Millbrook Mill", (-200.0, 55.0), False, [("miller_ada", 0.0, 0.0)], "mill"),
-    ("Greenwood Lodge", (-330.0, -150.0), False, [("ranger_holt", 0.0, 0.0)], "camp"),
-    ("Northwatch Camp", (170.0, -260.0), False, [("scout_pell", 0.0, 0.0)], "camp"),
-    ("Saltmarsh Landing", (265.0, 300.0), False, [("fisher_nell", 0.0, 0.0)], "dock"),
-    ("Eastwatch Post", (465.0, 4.0), True, [("captain_brann", 0.0, 0.0)], "post"),
-    ("East Gate", (488.0, 4.0), True, [("warden_sol", 0.0, 0.0)], "barricade"),
-]
-
-# --- Quests --------------------------------------------------------------------------------------------------------
-# Objectives: ("kill", species, area, n) / ("collect", item, species, area, n, chance) / ("catch", species, area, n)
-#             ("visit", area) / ("talk", npc)
-# id, title, giver, turn-in, log area ("" = Journeys), level min, recommended, prerequisites, objectives,
-# reward items {id: n}, offer, progress, complete
-QUESTS = [
-    ("welcome_wilds", "Welcome to the Wilds", "elder_maren", "farmer_tobin", "", 1, 4, [],
-     [("talk", "farmer_tobin")], {"basic_orb": 2},
-     "Welcome, young trainer! Farmer Tobin at Brightfield Farmstead could use a hand. Follow the road east past "
-     "the gate and say hello for me.",
-     "Brightfield Farmstead is east along the road, just past Goldmeadow.",
-     "Elder Maren sent you? Wonderful. Here, a couple of orbs to get you started."),
-    ("leafkit_trouble", "Trouble in the Rows", "farmer_tobin", "farmer_tobin", "goldmeadow_grass", 3, 4, ["welcome_wilds"],
-     [("kill", "leafkit", "goldmeadow_grass", 6)], {"potion": 1},
-     "Those Leafkits are nibbling my seedlings to stubs. Could you thin them out in Goldmeadow, just north of here?",
-     "Still Leafkits in the rows? Goldmeadow is just north of the farm.",
-     "My rows are already perking up. Take this for the road."),
-    ("clover_basket", "A Basket of Clover", "wren", "wren", "goldmeadow_grass", 3, 5, ["leafkit_trouble"],
-     [("collect", "sweet_clover", "leafkit", "goldmeadow_grass", 4, 0.6)], {},
-     "Leafkits stash sweet clover in their fur, the little thieves. Bring me four sprigs and I'll bake you something nice.",
-     "Leafkits in Goldmeadow carry the clover. Four sprigs, please!",
-     "Oh, they smell lovely! The pie will be ready by supper. Here's something for your trouble."),
-    ("pebble_pup", "The Pup on Pebble Rise", "farmer_tobin", "farmer_tobin", "pebble_rise", 4, 5, ["leafkit_trouble"],
-     [("catch", "pebblepup", "pebble_rise", 1), ("kill", "pebblepup", "pebble_rise", 4)], {"basic_orb": 2},
-     "Pebblepups keep rolling down from Pebble Rise and denting my cart. Catch one for the farm, it'd make a fine "
-     "guard, and chase a few more back up the hill.",
-     "Pebble Rise is just south of the road. Weaken a pup before you throw an orb.",
-     "A proper guard pup! It's already sniffing round the cart. Thank you, friend."),
-    ("millbrook_letter", "A Letter for the Mill", "elder_maren", "miller_ada", "", 4, 5, ["welcome_wilds"],
-     [("talk", "miller_ada")], {},
-     "Would you carry this letter to Miller Ada? Her mill sits by the brook, west of the village.",
-     "The mill is west of the village, past Millbrook.",
-     "A letter from Maren! She worries too much. Thank you for coming all this way."),
-    ("splash_wheel", "Jammed Waterwheel", "miller_ada", "miller_ada", "millbrook", 5, 6, ["millbrook_letter"],
-     [("kill", "splashling", "millbrook", 6)], {"potion": 1},
-     "Splashlings keep playing in my waterwheel and jamming it. Shoo some away from the brook, would you?",
-     "Millbrook is right by the mill. The splashlings love the shallows.",
-     "Listen to that wheel turn! The flour will be fine this week."),
-    ("sparkwind_static", "Static on the Hill", "wren", "scout_pell", "sparkwind_hill", 7, 8, ["clover_basket"],
-     [("kill", "sparkmouse", "sparkwind_hill", 6)], {"great_orb": 1},
-     "Sparkmice on Sparkwind Hill zap everything that passes. Clear a few, then tell Scout Pell at Northwatch Camp "
-     "the hill is safer.",
-     "Sparkwind Hill is east of the farm. Then report to Scout Pell, far to the north.",
-     "Wren sent you? Good work on the hill. Northwatch could use someone like you."),
-    ("whisperwood_watch", "Antlers in the Dark", "scout_pell", "scout_pell", "whisperwood", 8, 9, [],
-     [("kill", "thornstag", "whisperwood", 4)], {"super_potion": 1},
-     "Thornstags have taken over the Whisperwood paths. Drive a few back so our scouts can pass.",
-     "Whisperwood lies east of the camp. Thornstags hit hard; bring potions.",
-     "The paths are open again. You've earned this."),
-    ("ashen_embers", "Embers for Study", "scout_pell", "scout_pell", "ashen_hollow", 8, 9, [],
-     [("collect", "warm_ember", "emberpup", "ashen_hollow", 5, 0.6)], {},
-     "Emberpups in Ashen Hollow shed embers that stay warm for days. Bring me five; I want to know why.",
-     "Ashen Hollow is west of the camp. The emberpups drop the embers.",
-     "Still warm! Fascinating. Thank you, trainer."),
-    ("rockfall_survey", "Rockfall Survey", "miller_ada", "ranger_holt", "rockfall_downs", 9, 10, ["splash_wheel"],
-     [("visit", "rockfall_downs"), ("collect", "smooth_pebble", "pebblepup", "rockfall_downs", 4, 0.6)], {"great_orb": 1},
-     "I need good millstones. Walk Rockfall Downs to the south and gather smooth pebbles from the pups there, then show "
-     "them to Ranger Holt at Greenwood Lodge. Holt knows stone.",
-     "Rockfall Downs is south of the mill. Then take the pebbles to Greenwood Lodge in the north-west.",
-     "Ada's millstones, is it? These will do nicely. Stay a while; the lodge has work too."),
-    ("duskmere_claws", "Claws at the Landing", "fisher_nell", "fisher_nell", "duskmere", 10, 11, [],
-     [("kill", "reefclaw", "duskmere", 5)], {"super_potion": 1},
-     "Reefclaws keep cutting my nets in Duskmere. Teach a few of them some manners?",
-     "Duskmere is west of the landing. Reefclaws are tough; let them come to you.",
-     "Not a single torn net this morning. Here, with my thanks."),
-    ("galewatch_storm", "Storm over Galewatch", "ranger_holt", "ranger_holt", "galewatch", 11, 12, ["rockfall_survey"],
-     [("kill", "voltlynx", "galewatch", 4), ("kill", "sparkmouse", "galewatch", 4)], {"revive_herb": 1},
-     "Something has the creatures of Galewatch all charged up. Calm the Voltlynx and Sparkmice there before the storm spreads.",
-     "Galewatch is east of the lodge. Voltlynx first, if you can manage it.",
-     "The air feels lighter already. Well done."),
-    ("emberfall_patrol", "Emberfall Patrol", "captain_brann", "captain_brann", "emberfall_ridge", 11, 12, [],
-     [("kill", "cinderfox", "emberfall_ridge", 4)], {"super_potion": 1},
-     "Cinderfoxes on Emberfall Ridge are setting the grass alight. Patrol the ridge and drive some off.",
-     "Emberfall Ridge is south-west of the post.",
-     "Smoke's clearing. Good patrol, trainer."),
-    ("mirefen_survey", "Into the Mirefen", "captain_brann", "captain_brann", "mirefen", 12, 13, ["emberfall_patrol"],
-     [("visit", "mirefen"), ("kill", "reefclaw", "mirefen", 5)], {"ultra_orb": 1},
-     "We've lost track of what lives in the Mirefen. Scout the marsh and clear out the Reefclaws by the water.",
-     "The Mirefen is north of the post.",
-     "A clear report and a safer marsh. Exactly what I needed."),
-    ("antler_trail", "The Antler Trail", "ranger_holt", "ranger_holt", "old_greenwood", 13, 14, ["galewatch_storm"],
-     [("collect", "shed_antler", "thornstag", "old_greenwood", 4, 0.5)], {"revive_herb": 1},
-     "The old Thornstags of the Greenwood shed their antlers each season. Four would mend the lodge's roof beams.",
-     "The Old Greenwood is south of the lodge.",
-     "Mossy and strong. The lodge will stand another hundred years."),
-    ("stormcrag_howl", "The Howl of Stormcrag", "scout_pell", "scout_pell", "stormcrag", 15, 16, ["whisperwood_watch"],
-     [("kill", "voltlynx", "stormcrag", 6)], {"ultra_orb": 1},
-     "Voltlynx packs howl on Stormcrag every night. Thin the packs; some say something darker runs with them.",
-     "Stormcrag is the high ground east of the camp.",
-     "Quiet nights at last. Did you see anything else up there?"),
-    ("thornreach_cinders", "Cinders of Thornreach", "fisher_nell", "fisher_nell", "thornreach", 16, 17, ["duskmere_claws"],
-     [("kill", "cinderfox", "thornreach", 6)], {"ultra_orb": 1},
-     "Ash from Thornreach is falling on my boats. The Cinderfoxes there are fierce. Are you up for it?",
-     "Thornreach is east of the landing, past the rocks.",
-     "Clean decks again! You're the bravest trainer I've met."),
-    ("road_east", "The Road East", "captain_brann", "warden_sol", "", 13, 14, ["mirefen_survey"],
-     [("talk", "warden_sol")], {},
-     "The road east leads to the next town. Warden Sol keeps the gate; go and hear what news there is.",
-     "Warden Sol stands at the end of the road east.",
-     "You came from Brann? The road beyond is closed until the bridge to the next town is rebuilt. When it opens, "
-     "you'll be the first through."),
-]
 
 # --- Reward formulas (Economy / Leveling) --------------------------------------------------------------------------
 
@@ -243,7 +106,7 @@ def camp_points():
 def hub_spots():
     """{hub name: (x, y, z)}: each hub's centre on flat, clear ground."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from generate_world import ground  # noqa: E402
+    from worldkit import ground  # noqa: E402
     import generate_camps as camps  # noqa: E402
     pts = camp_points()
     out = {}
@@ -260,7 +123,7 @@ def hub_spots():
                     continue
                 if any(math.hypot(x - cx, z - cz) < HUB_CAMP_CLEAR for cx, cz in pts):
                     continue
-                off = camps.off_path(x, z) if x > 24 else 99.0
+                off = M.path_distance(x, z)
                 if on_path and not (HUB_BESIDE_PATH[0] <= off <= HUB_BESIDE_PATH[1]):
                     continue
                 if not on_path and off < HUB_PATH_CLEAR:
@@ -278,7 +141,7 @@ def hub_spots():
 def npc_positions(spots):
     """{npc id: (x, y, z, hub name)}."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from generate_world import ground  # noqa: E402
+    from worldkit import ground  # noqa: E402
     out = {}
     for name, _, on_path, members, _ in HUBS:
         hx, _, hz = spots[name]
@@ -336,37 +199,42 @@ def npc_tres(npc, pos):
     ])
 
 
-MAP_NAME = "Route 1"
-MAP_BOUNDS = ((-512, -512), (512, 512))  # the baked texture covers the whole heightmap (tools/bake_map.py)
-MAP_TEXTURE = "res://assets/map/%s.webp" % MAP              # the painted world map (tools/bake_map.py)
-MAP_MINIMAP_TEXTURE = "res://assets/map/%s_minimap.webp" % MAP  # the orthographic render (bake_map.py --render)
-POI_KIND = {"Village": 0, "East Gate": 2}  # MapPoi.Kind; everything else is a hub (1)
+MAP_KIND = {"route": 0, "town": 1, "dungeon": 2}  # MapData.Kind
 
 
 def poi_id(hub_name):
-    if hub_name == "Village":
-        return "%s.village" % MAP
-    if hub_name == "East Gate":
-        return "%s.east_gate" % MAP
+    if hub_name in M.POI_IDS:
+        return "%s.%s" % (MAP, M.POI_IDS[hub_name])
     return "%s.hub_%s" % (MAP, re.sub(r"[^a-z0-9]+", "_", hub_name.lower()).strip("_"))
 
 
+def packed4(rows):
+    return "PackedVector4Array(%s)" % ", ".join("%g, %g, %g, %g" % r for r in rows)
+
+
 def map_tres(spots):
-    """MapData with one MapPoi per hub (the village is always known)."""
+    """MapData: bounds, places (one MapPoi per hub; the village is always known), scene, terrain and rules."""
     lines = ['[gd_resource type="Resource" script_class="MapData" format=3]', "",
              '[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]',
              '[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]', ""]
     for i, (name, _, _, _, _) in enumerate(HUBS):
         x, _, z = spots[name]
         lines += ['[sub_resource type="Resource" id="Poi_%d"]' % i, 'script = ExtResource("2_poi")',
-                  'id = &"%s"' % poi_id(name), "display_name = %s" % q("Goldmeadow Village" if name == "Village" else name),
-                  "kind = %d" % POI_KIND.get(name, 1), "position = Vector2(%g, %g)" % (x, z), "hub = %s" % q(name),
+                  'id = &"%s"' % poi_id(name), "display_name = %s" % q(M.TOWN_NAME if name == "Village" else name),
+                  "kind = %d" % M.POI_KIND.get(name, 1), "position = Vector2(%g, %g)" % (x, z), "hub = %s" % q(name),
                   "always_known = %s" % ("true" if name == "Village" else "false"), ""]
-    (x0, z0), (x1, z1) = MAP_BOUNDS
-    lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(MAP_NAME),
-              "world_min = Vector2(%g, %g)" % (x0, z0), "world_max = Vector2(%g, %g)" % (x1, z1),
-              "texture_path = %s" % q(MAP_TEXTURE),
-              "minimap_texture_path = %s" % q(MAP_MINIMAP_TEXTURE),
+    half = M.SIZE // 2  # the baked textures cover the whole heightmap (tools/bake_map.py)
+    circles = ", ".join("%g, %g, %g" % c for c in M.SCATTER_CLEAR_CIRCLES)
+    lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(M.NAME),
+              "kind = %d" % MAP_KIND[M.KIND], "town_name = %s" % q(M.TOWN_NAME),
+              "world_min = Vector2(%g, %g)" % (-half, -half), "world_max = Vector2(%g, %g)" % (half, half),
+              "scene_path = %s" % q(M.SCENE), "terrain_dir = %s" % q("res://" + M.TERRAIN_DIR),
+              "ground_scene = %s" % q(M.GROUND_SCENE), "spawn = Vector3(%g, %g, %g)" % M.SPAWN,
+              "safe_zones = %s" % packed4(M.SAFE_ZONES),
+              "scatter_half = %g" % M.SCATTER_HALF, "scatter_clear_circles = PackedVector3Array(%s)" % circles,
+              "scatter_clear_boxes = %s" % packed4(M.SCATTER_CLEAR_BOXES),
+              "texture_path = %s" % q("res://assets/map/%s.webp" % MAP),
+              "minimap_texture_path = %s" % q("res://assets/map/%s_minimap.webp" % MAP),
               'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(HUBS))), ""]
     return "\n".join(lines)
 

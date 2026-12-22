@@ -3,13 +3,11 @@ extends Node3D
 ## About 2,000 trees, bushes and rocks over the hills: groves with clearings between them (their places come from
 ## terrain.json, which also darkens the ground under them), a few lone trees, and rock clusters on steeper ground.
 ## MultiMeshes per CELL with a visibility range, plus one StaticBody3D per cell holding the trunk and rock
-## colliders (bushes have none). Deterministic (SCATTER_SEED). Keeps clear of the village and the
-## path. Looks only: nothing here affects spawns.
+## colliders (bushes have none). Deterministic (SCATTER_SEED). Keeps clear of the town and the path (the map's
+## MapData.scatter_* rules) and of its quest givers. Looks only: nothing here affects spawns.
 
 const SCATTER_SEED: int = 99
 const CELL: float = 128.0
-const HALF: float = 500.0
-const TERRAIN_JSON: String = "res://assets/terrain/hills/terrain.json"
 const GROVE_TREES: int = 1400
 const LONE_TREES: int = 150
 const BUSHES: int = 150
@@ -46,11 +44,14 @@ var _bodies: Dictionary = {}
 var _shapes: Dictionary = {}
 ## kind -> cell -> Array of [Transform3D, Color]
 var _placed: Dictionary = {}
+## The map this scatter belongs to (its MapRoot's), set in _ready.
+var _map: MapData = null
 
 
 func _ready() -> void:
 	_rng.seed = SCATTER_SEED
-	_place_groves(load_groves())
+	_map = MapRoot.data_of(self)
+	_place_groves(load_groves(_map))
 	_place_lone_trees()
 	_place_rocks()
 	for id: String in _placed:
@@ -61,34 +62,37 @@ func _ready() -> void:
 	_placed.clear()
 
 
-## [x, z, radius, "broad" or "pine"] each, written by tools/generate_heightmap.py.
-static func load_groves() -> Array:
-	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(TERRAIN_JSON)) if FileAccess.file_exists(TERRAIN_JSON) else null
+## [x, z, radius, "broad" or "pine"] each, written by tools/generate_heightmap.py into the map's terrain.json.
+static func load_groves(map: MapData = null) -> Array:
+	var m: MapData = map if map != null else MapManager.current()
+	var path: String = m.terrain_dir.path_join("terrain.json")
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	return (meta as Dictionary).get("groves", []) if meta is Dictionary else []
 
 
 ## Nothing grows this close to a quest giver (the hub's props stand within about 6 m).
 const HUB_CLEAR: float = 12.0
 
-static var _hubs: PackedVector2Array = PackedVector2Array()
-static var _hubs_loaded: bool = false
+## Map id -> PackedVector2Array of its quest givers' x/z.
+static var _hubs: Dictionary = {}
 
 
-## Clear of the village, the field outside the gate and the path (which winds within |z| < 18): where groves may be.
-static func is_clear_of_town(x: float, z: float) -> bool:
-	return absf(x) < HALF and absf(z) < HALF and Vector2(x, z).length() > 75.0 \
-		and not (x > 20.0 and x < 60.0 and absf(z) < 36.0) and not (x > 20.0 and absf(z) < 22.0)
+## Clear of the map's town, the field outside its gate and its path (MapData.is_scatter_clear): where groves may be.
+static func is_clear_of_town(x: float, z: float, map: MapData = null) -> bool:
+	return (map if map != null else MapManager.current()).is_scatter_clear(x, z)
 
 
-## is_clear_of_town and away from the quest hubs: where a tree or rock may stand.
-static func is_clear(x: float, z: float) -> bool:
-	if not is_clear_of_town(x, z):
+## is_clear_of_town and away from the map's quest givers: where a tree or rock may stand.
+static func is_clear(x: float, z: float, map: MapData = null) -> bool:
+	var m: MapData = map if map != null else MapManager.current()
+	if not m.is_scatter_clear(x, z):
 		return false
-	if not _hubs_loaded:
-		_hubs_loaded = true
-		for npc: NpcData in CreatureDB.get_npcs():
-			_hubs.append(Vector2(npc.position.x, npc.position.z))
-	for hub: Vector2 in _hubs:
+	if not _hubs.has(m.id):
+		var spots := PackedVector2Array()
+		for npc: NpcData in CreatureDB.get_npcs(m.id):
+			spots.append(Vector2(npc.position.x, npc.position.z))
+		_hubs[m.id] = spots
+	for hub: Vector2 in _hubs[m.id] as PackedVector2Array:
 		if hub.distance_squared_to(Vector2(x, z)) < HUB_CLEAR * HUB_CLEAR:
 			return false
 	return true
@@ -129,7 +133,7 @@ func _place_lone_trees() -> void:
 	var left: int = LONE_TREES
 	while left > 0:
 		var kind: String = BROAD[_rng.randi() % BROAD.size()]
-		if _try_place(kind, _rng.randf_range(-HALF, HALF), _rng.randf_range(-HALF, HALF), TREE_SLOPE):
+		if _try_place(kind, _rng.randf_range(-_map.scatter_half, _map.scatter_half), _rng.randf_range(-_map.scatter_half, _map.scatter_half), TREE_SLOPE):
 			left -= 1
 
 
@@ -137,8 +141,8 @@ func _place_lone_trees() -> void:
 func _place_rocks() -> void:
 	var left: int = ROCKS
 	while left > 0:
-		var x: float = _rng.randf_range(-HALF, HALF)
-		var z: float = _rng.randf_range(-HALF, HALF)
+		var x: float = _rng.randf_range(-_map.scatter_half, _map.scatter_half)
+		var z: float = _rng.randf_range(-_map.scatter_half, _map.scatter_half)
 		if WorldTerrain.slope_deg_at(x, z) < 13.0 and _rng.randf() > 0.12:
 			continue
 		for i: int in mini(left, _rng.randi_range(2, 5)):
@@ -148,7 +152,7 @@ func _place_rocks() -> void:
 
 
 func _try_place(id: String, x: float, z: float, max_slope: float) -> bool:
-	if not is_clear(x, z) or WorldTerrain.slope_deg_at(x, z) > max_slope:
+	if not is_clear(x, z, _map) or WorldTerrain.slope_deg_at(x, z) > max_slope:
 		return false
 	var kind: Dictionary = KINDS[id]
 	var size: float = _rng.randf_range(float(kind["lo"]), float(kind["hi"]))

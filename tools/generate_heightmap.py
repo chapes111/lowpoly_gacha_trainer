@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Writes the 1024 x 1024 m test terrain (seeded, standard library only).
+"""Writes a map's terrain (seeded, standard library only), from its config in tools/maps/<id>.py.
 
-    python3 tools/generate_heightmap.py            # writes assets/terrain/hills/{heightmap.r16,layers.rgb,tint.rgb,terrain.json}
+    python3 tools/generate_heightmap.py [--map route1]   # writes <TERRAIN_DIR>/{heightmap.r16,layers.rgb,tint.rgb,terrain.json}
 
-heightmap.r16: 1024 x 1024 little-endian uint16, one sample per metre, world x/z -512..511.
+heightmap.r16: SIZE x SIZE little-endian uint16, one sample per metre, world x/z -SIZE/2..SIZE/2-1.
                metres = value / 65535 * (max_height - min_height) + min_height (both in terrain.json).
-layers.rgb:    1024 x 1024 x 3 bytes: grass, dirt, rock weights (sum 255).
-tint.rgb:      1024 x 1024 x 3 bytes: sRGB colour the ground is multiplied by (lush valleys, golden hilltops, groves).
+layers.rgb:    SIZE x SIZE x 3 bytes: grass, dirt, rock weights (sum 255).
+tint.rgb:      SIZE x SIZE x 3 bytes: sRGB colour the ground is multiplied by (lush valleys, golden hilltops, groves).
 terrain.json:  heights, statistics and "groves": [x, z, radius, "broad" or "pine"], where WorldScatter puts trees.
 Flat at y = 0 within PLATEAU of the village, blended out to BLEND. Exits 1 if a target is missed.
 """
@@ -18,47 +18,45 @@ import random
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "assets", "terrain", "hills")
-SEED = 4711
-SIZE = 1024
-HALF = SIZE // 2
-PLATEAU, BLEND = 70.0, 120.0
-MIN_H = -32.0                     # encoding range; MAX_H makes 0 m exactly 32768
-MAX_H = MIN_H + 32.0 * 65535 / 32768
-FLOOR, CEIL = -18.0, 25.0         # PlayerController respawns below -25
-OCTAVES = [(230.0, 44.0), (95.0, 13.0), (38.0, 1.8)]  # wavelength m, amplitude m
-CLIFFS = 5                        # steeper patches
-PATH_X0, PATH_HALF, PATH_SOFT = 24.0, 2.2, 1.6
-GROVES = 46
-TINT_LUSH, TINT_MID, TINT_GOLD = (0.74, 0.92, 0.74), (0.88, 0.93, 0.80), (1.0, 0.93, 0.66)
-TINT_SHADE = (0.72, 0.80, 0.72)   # times the above under trees
-TINT_PLAIN = 0.94                 # paths and rock keep their own colour
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import maplib  # noqa: E402
+from maplib import smooth  # noqa: E402,F401
 
+M = maplib.load()
+OUT = os.path.join(ROOT, M.TERRAIN_DIR)
+SEED = M.HEIGHT_SEED
+SIZE = M.SIZE
+HALF = SIZE // 2
+PLATEAU, BLEND = M.PLATEAU, M.BLEND
+MIN_H, MAX_H = M.MIN_H, M.MAX_H
+FLOOR, CEIL = M.FLOOR, M.CEIL
+OCTAVES = M.OCTAVES
+CLIFFS = M.CLIFFS
+GROVES = M.GROVES
+TINT_LUSH, TINT_MID, TINT_GOLD = M.TINT_LUSH, M.TINT_MID, M.TINT_GOLD
+TINT_SHADE = M.TINT_SHADE
+TINT_PLAIN = M.TINT_PLAIN
+path_z = M.path_z
 
 def mix(a, b, t):
     return [p + (q - p) * t for p, q in zip(a, b)]
 
 
 def make_groves(h):
-    """Clear of the village, the wild zones and the path; broadleaf low, pine high."""
+    """Where M.grove_blocked allows (clear of the village and the path); broadleaf low, pine high."""
     rng = random.Random(SEED + 1)
     out = []
     for _ in range(20000):
         if len(out) == GROVES:
             break
-        x, z, r = rng.uniform(-455, 455), rng.uniform(-455, 455), rng.uniform(16, 36)
-        if math.hypot(x, z) < 88 + r or (x > 20 and abs(z) < 24 + r) or (10 < x < 130 and abs(z) < 40 + r):
+        x, z, r = rng.uniform(-M.GROVE_RANGE, M.GROVE_RANGE), rng.uniform(-M.GROVE_RANGE, M.GROVE_RANGE), rng.uniform(16, 36)
+        if M.grove_blocked(x, z, r):
             continue
         if any(math.hypot(x - a, z - b) < (r + c) * 1.15 for a, b, c, _ in out):
             continue
         y = h[int(z) + HALF][int(x) + HALF]
         out.append([round(x, 1), round(z, 1), round(r, 1), "pine" if y + rng.uniform(-5, 5) > 8 else "broad"])
     return out
-
-
-def smooth(a, b, x):
-    t = min(1.0, max(0.0, (x - a) / (b - a)))
-    return t * t * (3.0 - 2.0 * t)
 
 
 class Noise:
@@ -93,18 +91,13 @@ class Noise:
         return out
 
 
-def path_z(x):
-    """The dirt path leaves the gate straight, then winds."""
-    return smooth(60.0, 150.0, x) * 16.0 * math.sin((x - 60.0) / 60.0)
-
-
 def main():
     rng = random.Random(SEED)
     layers = [(Noise(rng), w, a) for w, a in OCTAVES]
     cliffs = []
     while len(cliffs) < CLIFFS:
-        x, z, ang = rng.uniform(-420, 420), rng.uniform(-420, 420), rng.uniform(0, math.tau)
-        if math.hypot(x, z) > 210 and abs(z - path_z(x)) > 70:
+        x, z, ang = rng.uniform(-M.CLIFF_RANGE, M.CLIFF_RANGE), rng.uniform(-M.CLIFF_RANGE, M.CLIFF_RANGE), rng.uniform(0, math.tau)
+        if M.cliff_ok(x, z):
             cliffs.append((x, z, math.cos(ang), math.sin(ang)))
     h = []
     for j in range(SIZE):
@@ -145,10 +138,7 @@ def main():
             s = math.degrees(math.atan(math.hypot(sx, down[i] - up[i]) / 2.0))
             slopes.append(s)
             rock = smooth(26.0, 34.0, s)
-            dirt = 0.0
-            if x >= PATH_X0 - 2:
-                slant = math.hypot(1.0, (path_z(x + 1) - path_z(x - 1)) / 2.0)
-                dirt = 1.0 - smooth(PATH_HALF, PATH_HALF + PATH_SOFT, abs(z - path_z(x)) / slant)
+            dirt = M.path_dirt(x, z)
             r8 = round(rock * (1.0 - dirt) * 255)
             d8 = round(dirt * 255)
             rgb += bytes((255 - r8 - d8, d8, r8))
@@ -186,7 +176,8 @@ def main():
     print({k: v for k, v in stats.items() if k != "groves"}, "groves", len(groves))
     plateau = max(abs(h[j][i]) for j in range(SIZE) for i in range(SIZE)
                   if math.hypot(i - HALF, j - HALF) <= PLATEAU)
-    ok = (plateau == 0.0 and -25 < min(flat) <= -12 and 12 <= max(flat) <= 25
+    (lo0, lo1), (hi0, hi1) = M.HEIGHT_TARGETS
+    ok = (plateau == 0.0 and lo0 < min(flat) <= lo1 and hi0 <= max(flat) <= hi1
           and len(groves) == GROVES and stats["share_under_25_deg"] > 0.9 and stats["slope_max"] > 30)
     print("TARGETS", "OK" if ok else "MISSED", "plateau max |y| =", plateau)
     sys.exit(0 if ok else 1)

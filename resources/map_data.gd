@@ -1,11 +1,31 @@
 class_name MapData
 extends Resource
-## One map of the world (Route 1 today): its bounds, baked textures (world map and minimap), areas and points of interest. The minimap and the
-## world map draw whatever MapData they are given, so a new map is a new .tres plus its baked textures
-## (resources/maps/<id>.tres, found through CreatureDB.get_map).
+## One map of the world: its scene, terrain, bounds, rules (safe zones, scatter), baked textures (world map and
+## minimap), areas and points of interest. Written by tools/generate_quests.py from the map's config
+## (tools/maps/<id>.py) into resources/maps/<id>.tres and found through CreatureDB.get_map. The shell's MapManager
+## loads the map's scene; the minimap and the world map draw whatever MapData they are given.
+
+enum Kind { ROUTE, TOWN, DUNGEON }
 
 @export var id: StringName
 @export var display_name: String = ""
+@export var kind: Kind = Kind.ROUTE
+## The banner's name inside the map's safe zone ("Goldmeadow Village").
+@export var town_name: String = ""
+## scenes/maps/<id>.tscn (tools/generate_world.py).
+@export_file("*.tscn") var scene_path: String = ""
+## Folder of the terrain data (tools/generate_heightmap.py, tools/bake_terrain3d.tscn) and the Terrain3D ground scene.
+@export_dir var terrain_dir: String = ""
+@export_file("*.tscn") var ground_scene: String = ""
+## Where a whiteout, a fall or a new game puts the trainer.
+@export var spawn: Vector3 = Vector3(0.0, 0.5, 10.0)
+## Safe zones, each (centre x, centre z, radius, east edge x): no aggro, no engaging; chasing mobs evade at the edge.
+@export var safe_zones: PackedVector4Array = PackedVector4Array()
+## WorldScatter: trees and rocks within scatter_half of the centre, clear of these circles (x, z, radius) and
+## boxes (x0, z0, x1, z1).
+@export var scatter_half: float = 500.0
+@export var scatter_clear_circles: PackedVector3Array = PackedVector3Array()
+@export var scatter_clear_boxes: PackedVector4Array = PackedVector4Array()
 ## World x/z of the texture's top-left (north-west) and bottom-right corners. The image top is north (-Z).
 @export var world_min: Vector2 = Vector2(-512.0, -512.0)
 @export var world_max: Vector2 = Vector2(512.0, 512.0)
@@ -14,7 +34,7 @@ extends Resource
 ## The minimap's texture: an orthographic render of the world (tools/bake_map.py --render). Empty or missing = the
 ## world map's texture.
 @export_file("*.png", "*.webp") var minimap_texture_path: String = ""
-## AreaData ids on this map; empty = every area in CreatureDB.
+## AreaData ids on this map; empty = every area whose map_id is this map's id.
 @export var area_ids: Array[StringName] = []
 @export var pois: Array[MapPoi] = []
 
@@ -26,6 +46,26 @@ var _minimap_loaded: bool = false
 
 func size() -> Vector2:
 	return world_max - world_min
+
+
+func is_safe(pos: Vector3) -> bool:
+	for zone: Vector4 in safe_zones:
+		if pos.x < zone.w and Vector2(pos.x - zone.x, pos.z - zone.y).length() < zone.z:
+			return true
+	return false
+
+
+## WorldScatter may put a tree or rock here: inside scatter_half and clear of the town, the gate field and the path.
+func is_scatter_clear(x: float, z: float) -> bool:
+	if absf(x) >= scatter_half or absf(z) >= scatter_half:
+		return false
+	for c: Vector3 in scatter_clear_circles:
+		if Vector2(x - c.x, z - c.y).length() <= c.z:
+			return false
+	for b: Vector4 in scatter_clear_boxes:
+		if x > b.x and x < b.z and z > b.y and z < b.w:
+			return false
+	return true
 
 
 ## The baked texture, or null when its file is missing (callers draw a plain background).
@@ -48,7 +88,7 @@ func get_minimap_texture() -> Texture2D:
 
 func get_areas() -> Array[AreaData]:
 	var out: Array[AreaData] = []
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(id):
 		if area_ids.is_empty() or area_ids.has(area.id):
 			out.append(area)
 	return out

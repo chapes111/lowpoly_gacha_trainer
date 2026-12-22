@@ -18,7 +18,6 @@ const POI_PICK_PX: float = 14.0
 const ICON_SCALE: float = 1.5
 const COMPASS_RADIUS: float = 34.0
 const CARTOUCHE_INSET: float = 22.0
-const DEFAULT_MAP: StringName = &"route1"
 
 const COLOR_AREA: Color = Color(1.0, 0.86, 0.45)
 const COLOR_FOG: Color = Color(0.32, 0.3, 0.27, 0.62)
@@ -50,7 +49,7 @@ var _tri: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, V
 
 
 func _ready() -> void:
-	map = CreatureDB.get_map(DEFAULT_MAP)
+	map = MapManager.current()
 	_areas = map.get_areas() if map != null else ([] as Array[AreaData])
 	super._ready()
 	layer = 12
@@ -270,7 +269,7 @@ func poi_at_px(px: Vector2) -> MapPoi:
 func poi_tooltip_text(poi: MapPoi) -> String:
 	var lines: PackedStringArray = [poi.display_name]
 	var givers: PackedStringArray = []
-	for npc: NpcData in CreatureDB.get_npcs():
+	for npc: NpcData in CreatureDB.get_npcs(map.id):
 		if npc.hub != poi.hub:
 			continue
 		var mark := ""
@@ -365,7 +364,7 @@ func _draw_overlay() -> void:
 			continue
 		MapIcons.draw_poi(overlay, poi.kind, world_to_overlay(poi.position), ICON_SCALE)
 	if _quests != null:
-		for npc: NpcData in CreatureDB.get_npcs():
+		for npc: NpcData in CreatureDB.get_npcs(map.id):
 			var poi := _poi_of(npc)
 			if poi != null and not GameManager.is_poi_discovered(poi):
 				continue

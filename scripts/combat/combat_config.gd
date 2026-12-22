@@ -124,9 +124,6 @@ const TARGET_HALF_ANGLE_DEG: float = 60.0
 const ORB_CAST: float = 2.5
 const ORB_RANGE: float = 25.0
 
-## The village (west of the gate at SAFE_EDGE_X and within SAFE_RADIUS of the fountain) is a safe zone: no aggro, no engaging; chasing mobs evade at its edge.
-const SAFE_EDGE_X: float = 24.0
-const SAFE_RADIUS: float = 70.0
 
 ## Floating combat text pool.
 const TEXT_POOL: int = 20
@@ -134,8 +131,11 @@ const TEXT_RISE: float = 1.2
 const TEXT_SECONDS: float = 1.0
 
 
+## Inside a safe zone of the current map (MapData.safe_zones; Route 1's is the village west of its gate): no aggro,
+## no engaging; chasing mobs evade at its edge.
 static func is_safe(pos: Vector3) -> bool:
-	return pos.x < SAFE_EDGE_X and Vector2(pos.x, pos.z).length() < SAFE_RADIUS
+	return MapManager.is_safe(pos)
+
 
 ## The attacker must face its target within this half-angle (degrees) to swing, start an ability or throw.
 const FACING_HALF_ANGLE: float = 90.0

@@ -50,9 +50,15 @@ Follow these in every plan, and say so when a request or an existing system conf
   and copy only the files actually used from `~/game-assets`.
 - **Spawn camps are generated** by `tools/generate_camps.py` into `resources/areas/`. Hand-edit a camp only together
   with `locked = true`, or the next run undoes it.
-- **`scenes/main.tscn` is generated** by `tools/generate_world.py`. Change the generator and rerun it
-  (`python3 tools/generate_world.py`), after `tools/generate_heightmap.py` and `tools/bake_terrain3d.tscn` if the
-  ground changed. Don't hand-edit main.tscn, because the next regeneration would undo it.
+- **Scenes are generated** by `tools/generate_world.py`: `scenes/main.tscn` (the shell) and `scenes/maps/<id>.tscn`
+  (one per map). Change the generator, the map's config (`tools/maps/<id>.py`) or the kit (`tools/worldkit.py`) and
+  rerun it (`python3 tools/generate_world.py --map <id>`), after `tools/generate_heightmap.py --map <id>` and
+  `godot --headless res://tools/bake_terrain3d.tscn -- map=<id>` if the ground changed. Don't hand-edit these
+  scenes, because the next regeneration would undo it.
+- **Maps are data.** Everything about a map lives in its config, `tools/maps/<id>.py`, and in the `MapData` that
+  `tools/generate_quests.py --map <id>` writes from it. Game code asks `MapManager.current()` (safe zones, town name,
+  spawn point) and filters `CreatureDB` by map; never hard-code a map's coordinates or names in scripts. Route 1's
+  area and camp ids are unprefixed; every other map prefixes all of its ids with `<id>.`.
 - **The map textures are baked** by `tools/bake_map.py` (needs numpy and Pillow): `assets/map/route1.webp` (world
   map, painted) and `route1_minimap.webp` (minimap, from `godot --resolution 512x512 res://tests/world_bench.tscn --
   only=ortho shots=DIR`, then `bake_map.py --render DIR/ortho.png`). Rerun both whenever the ground, the scatter or

@@ -71,10 +71,16 @@ static func get_zones() -> Array[WildZoneData]:
 	return _zones.duplicate()
 
 
-## Every area of the open world, lowest level first.
-static func get_areas() -> Array[AreaData]:
+## The areas of one map (empty map_id = every map's), lowest level first.
+static func get_areas(map_id: StringName = &"") -> Array[AreaData]:
 	_ensure_loaded()
-	return _areas.duplicate()
+	if map_id.is_empty():
+		return _areas.duplicate()
+	var out: Array[AreaData] = []
+	for area: AreaData in _areas:
+		if area.map_id == map_id:
+			out.append(area)
+	return out
 
 
 static func get_area(id: StringName) -> AreaData:
@@ -85,11 +91,12 @@ static func get_area(id: StringName) -> AreaData:
 	return null
 
 
-## The area at this point of the world, or null in the wilds between them.
-static func area_at(pos: Vector3) -> AreaData:
+## The area of a map (empty = the current map) at this point, or null in the wilds between them.
+static func area_at(pos: Vector3, map_id: StringName = &"") -> AreaData:
 	_ensure_loaded()
+	var on_map: StringName = map_id if not map_id.is_empty() else MapManager.current_id()
 	for area: AreaData in _areas:
-		if area.contains(pos):
+		if area.map_id == on_map and area.contains(pos):
 			return area
 	return null
 
@@ -107,12 +114,21 @@ static func get_quest(id: StringName) -> QuestData:
 	return null
 
 
-static func get_npcs() -> Array[NpcData]:
+## The NPCs of one map (empty map_id = every map's). An NPC's map is its id's prefix ("route1.elder_maren").
+static func get_npcs(map_id: StringName = &"") -> Array[NpcData]:
 	_ensure_loaded()
 	var out: Array[NpcData] = []
 	for npc: NpcData in _npcs.values():
-		out.append(npc)
+		if map_id.is_empty() or map_of(npc.npc_id) == map_id:
+			out.append(npc)
 	return out
+
+
+## The map a prefixed id belongs to ("larkhaven.reeve" -> larkhaven); an unprefixed id is Route 1's.
+static func map_of(id: StringName) -> StringName:
+	var s := String(id)
+	var dot: int = s.find(".")
+	return StringName(s.left(dot)) if dot > 0 else &"route1"
 
 
 static func get_npc(id: StringName) -> NpcData:

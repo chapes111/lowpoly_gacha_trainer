@@ -167,7 +167,7 @@ func _run() -> void:
 	result["world_load_ms"] = Time.get_ticks_msec() - t0
 	if _web:
 		result["first_world_frame_ms"] = roundi(JavaScriptBridge.eval("performance.now()"))
-	result["scattered"] = (world.get_node("Scatter") as WorldScatter).instance_total
+	result["scattered"] = (world.get_node("Map/Scatter") as WorldScatter).instance_total
 	await _boot_menu()
 	GameManager.input_lock_changed.connect(_on_lock)
 	WildMob.aggro_enabled = false  # nobody interrupts the route; the fight phase pulls by hand
@@ -264,8 +264,8 @@ func _phase_look() -> void:
 		"shrine": [Vector3(11.0, 0.5, 4.0), 0.0, -8.0, 6.0],
 		"hills": [_on_ground(150.0, 120.0), WALK_YAW_EAST, -14.0, 8.0],
 	}
-	var env: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
-	var sun := world.get_node("Sun") as DirectionalLight3D
+	var env: Environment = (world.get_node("Map/WorldEnvironment") as WorldEnvironment).environment
+	var sun := world.get_node("Map/Sun") as DirectionalLight3D
 	for view: String in views:
 		_place(views[view][0], views[view][1], views[view][2], views[view][3])
 		await _wait(1.2)
@@ -310,7 +310,7 @@ func _phase_first_use() -> void:
 	_status("first use of each combat effect")
 	result["first_use_ms"] = {}
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
@@ -373,7 +373,7 @@ func _phase_first_use() -> void:
 func _phase_engage() -> void:
 	_status("first fight in Goldmeadow")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	_place(Vector3(15.0, 0.5, 0.0), WALK_YAW_EAST, -12.0, 7.0)
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
@@ -442,7 +442,7 @@ func _phase_engage() -> void:
 ## The area with the most mobs in reach: a run through the middle, then a fight with a pair while the rest live on.
 func _phase_areas() -> void:
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	var best: AreaData = null
 	var most: int = 0
 	for area: AreaData in CreatureDB.get_areas():
@@ -526,6 +526,8 @@ func _load_world(path: String) -> void:
 		patch.set_physics_process(false)
 	for node_path: String in _drop:
 		var dropped := world.get_node_or_null(node_path)
+		if dropped == null:  # map nodes (Quests, Scatter...) sit under the shell's Map
+			dropped = world.get_node_or_null("Map/" + node_path)
 		if dropped != null:
 			print("BENCH dropped ", node_path)
 			dropped.free()
@@ -743,7 +745,7 @@ func _phase_hud() -> void:
 		qm.register(q)
 		qm.accept(q.id)
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	var area := CreatureDB.get_area(&"goldmeadow_grass")
 	_place(_on_ground(area.center.x, area.center.y + 30.0), PI, -18.0, 9.0)
 	await _wait(2.0)
@@ -814,12 +816,12 @@ func _phase_ortho() -> void:
 	for n: Node in world.find_children("*", "Node3D", true, false):
 		if n is WildMob or n is GoalMarker or n is Label3D or n == player:
 			(n as Node3D).visible = false
-	(world.get_node("Backdrop") as Node3D).visible = false  # the mountain ring reaches inside the map's edge
+	(world.get_node("Map/Backdrop") as Node3D).visible = false  # the mountain ring reaches inside the map's edge
 	(world.get_node("WorldCombat") as WorldCombat).avatar.visible = false
-	var env: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var env: Environment = (world.get_node("Map/WorldEnvironment") as WorldEnvironment).environment
 	env.fog_enabled = false
 	env.volumetric_fog_enabled = false
-	var sun := world.get_node("Sun") as DirectionalLight3D
+	var sun := world.get_node("Map/Sun") as DirectionalLight3D
 	sun.directional_shadow_max_distance = 300.0
 	rig.process_mode = Node.PROCESS_MODE_DISABLED
 	arm.process_mode = Node.PROCESS_MODE_DISABLED
@@ -850,7 +852,7 @@ func _phase_ortho() -> void:
 func _phase_fight() -> void:
 	_status("fight: 6 mobs on a hillside")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)
@@ -925,7 +927,7 @@ func _phase_fight() -> void:
 func _phase_party() -> void:
 	_status("party fight: 3 creatures, 8 mobs")
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	var spawner := world.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := world.get_node("MobSpawner") as MobSpawner
 	spawner.set_physics_process(false)
 	for m: WildMob in spawner.mobs:
 		spawner.release(m)

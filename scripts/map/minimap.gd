@@ -14,7 +14,6 @@ const LABEL_HEIGHT: float = 24.0
 const ICON_INSET: float = 12.0
 const ICON_SECONDS: float = 0.1
 const DISCOVER_SECONDS: float = 0.5
-const DEFAULT_MAP: StringName = &"route1"
 const SHADER: Shader = preload("res://scripts/map/minimap.gdshader")
 
 enum Icon { VILLAGE, HUB, GATE, MARK_AVAILABLE, MARK_TOO_LOW, MARK_ACTIVE, MARK_READY }
@@ -69,8 +68,8 @@ func _ready() -> void:
 	offset_right = -MARGIN
 	offset_top = MARGIN
 	offset_bottom = MARGIN + SIZE + LABEL_HEIGHT
-	map = CreatureDB.get_map(DEFAULT_MAP)
-	_npcs = CreatureDB.get_npcs()
+	map = MapManager.current()
+	_npcs = CreatureDB.get_npcs(map.id if map != null else MapManager.DEFAULT_MAP)
 	_build()
 	var capacity: int = _npcs.size() + (map.pois.size() if map != null else 0)
 	_icon_pos.resize(capacity)

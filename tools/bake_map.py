@@ -35,10 +35,14 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "assets", "terrain", "hills")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import maplib  # noqa: E402
+
+M = maplib.load()
+SRC = os.path.join(ROOT, M.TERRAIN_DIR)
 OUT_DIR = os.path.join(ROOT, "assets", "map")
-MAP_ID = "route1"
-SIZE = 1024          # metres across (= samples in the heightmap)
+MAP_ID = M.ID
+SIZE = M.SIZE        # metres across (= samples in the heightmap)
 HALF = SIZE // 2
 SCALE = 2            # texels per metre
 N = SIZE * SCALE
@@ -70,12 +74,8 @@ RENDER_BRIGHTNESS = 1.04
 EDGE = 44                   # texels of parchment fade at the edge
 BORDER = (16, 22)           # inset of the outer and inner border lines (texels)
 
-# Village (world x, z, width x, depth z, roof), from tools/generate_world.py
-PLAZA = (0.0, 4.0, 40.0, 32.0)
-FOUNTAIN = (0.0, 3.0, 3.0)
-BUILDINGS = [(-10.0, -12.0, 10.0, 14.0, 0), (7.0, -17.0, 6.0, 6.0, 1), (17.0, -13.0, 5.0, 6.0, 2),
-             (-22.0, 9.0, 6.0, 5.0, 0), (-20.0, 18.0, 5.0, 5.0, 2), (11.0, -3.0, 5.0, 5.0, 1)]
-WINDMILL = (-24.0, -26.0)
+# The town (world x, z, width x, depth z, roof), from the map's config
+PLAZA, FOUNTAIN, BUILDINGS, WINDMILL = M.PLAZA, M.FOUNTAIN, M.BUILDINGS, M.WINDMILL
 
 
 # --- Sources and helpers --------------------------------------------------------------------------------------------
@@ -86,6 +86,8 @@ def source_hash():
         with open(os.path.join(SRC, name), "rb") as fh:
             h.update(fh.read())
     with open(os.path.abspath(__file__), "rb") as fh:
+        h.update(fh.read())
+    with open(os.path.abspath(M.__file__), "rb") as fh:  # the map's config (the town layout)
         h.update(fh.read())
     return h.hexdigest()
 

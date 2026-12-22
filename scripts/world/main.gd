@@ -1,9 +1,8 @@
 extends Node3D
-## World root: places the player at the spawn marker, wires the HUD prompt and shows
-## WoW-style zone banners for the area the player is actually in:
-## an AreaData's name inside its circle, the village inside the gate, "Wilds" elsewhere.
+## Shell root (scenes/main.tscn): places the player at the current map's spawn point, wires the HUD prompt and shows
+## WoW-style zone banners for the area the player is actually in: an AreaData's name inside its circle, the map's
+## town name (MapData.town_name) inside its safe zone, "Wilds" elsewhere.
 
-const TOWN_NAME: String = "Goldmeadow Village"
 const WILDS_NAME: String = "Wilds"
 ## Seconds outside every area before the banner switches to "Wilds" (no flicker on the path).
 const WILDS_DELAY: float = 1.5
@@ -15,11 +14,11 @@ var _visited_zones: Dictionary = {}
 
 @onready var _player: PlayerController = $Player
 @onready var _hud: GameHUD = $HUD
-@onready var _spawn: Marker3D = $SpawnPoint
+@onready var _maps: MapManager = $MapManager
 
 
 func _ready() -> void:
-	_player.spawn_position = _spawn.global_position
+	_player.spawn_position = _maps.spawn_point()
 	_player.respawn()
 	_player.prompt_changed.connect(_hud.set_prompt)
 	# The welcome toast comes from StartMenu once the boot menu closes (and not during the tutorial).
@@ -28,15 +27,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var area := CreatureDB.area_at(_player.global_position)
+	var town: String = MapManager.current().town_name
 	if area != null:
 		_outside_time = 0.0
 		_set_area(area.display_name, area.level_text(), area)
 	elif CombatConfig.is_safe(_player.global_position):
 		_outside_time = 0.0
-		_set_area(TOWN_NAME, "", null)
+		_set_area(town, "", null)
 	else:
 		_outside_time += delta
-		if _outside_time >= WILDS_DELAY or _area == TOWN_NAME or _area.is_empty():
+		if _outside_time >= WILDS_DELAY or _area == town or _area.is_empty():
 			_set_area(WILDS_NAME, "", null)
 
 

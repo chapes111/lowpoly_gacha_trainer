@@ -1,6 +1,7 @@
 class_name MobSpawner
 extends Node3D
-## Fills the world's spawn camps (AreaData.camps) near the player. A camp wakes within WAKE_RADIUS and sleeps beyond
+## Fills the current map's spawn camps (AreaData.camps) near the player. It lives in the shell (scenes/main.tscn), so
+## its pool outlasts map changes. A camp wakes within WAKE_RADIUS and sleeps beyond
 ## SLEEP_RADIUS unless one of its mobs is fighting; its respawn timers keep running while it sleeps. Mobs come from one
 ## shared pool of CombatConfig.MAX_MOBS bodies (created once, reused), nearest camps first, one spawn per physics frame.
 ## Freezes itself and its mobs while any menu holds the input lock.
@@ -39,7 +40,7 @@ func _ready() -> void:
 	add_to_group(&"mob_spawner")
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	_shape.radius = 0.6
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(MapManager.current_id()):
 		for data: SpawnCamp in area.camps:
 			var camp := Camp.new()
 			camp.data = data

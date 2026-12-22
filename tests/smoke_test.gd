@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -352,7 +352,7 @@ func _test_scene_ui() -> void:
 	rig._unhandled_input(esc)
 	_check(not rig.is_mouse_look(), "Esc frees the mouse")
 	rig._unhandled_input(click)
-	var slot_ui := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
+	var slot_ui := main.get_node("Map/Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
 	slot_ui.open()
 	_check(not rig.is_mouse_look() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "opening a menu frees the mouse")
 	slot_ui.close()
@@ -361,7 +361,7 @@ func _test_scene_ui() -> void:
 	rig.set_mouse_look(false)
 
 	# Slots: every bet, one spin each.
-	var slot := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
+	var slot := main.get_node("Map/Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
 	slot.open()
 	_check(slot.is_open and GameManager.is_input_locked, "slot UI opens and locks input")
 	for i: int in SlotMachineUI.BETS.size():
@@ -378,7 +378,7 @@ func _test_scene_ui() -> void:
 	_check(not slot.is_open and not GameManager.is_input_locked, "slot UI closes and unlocks")
 
 	# Gacha.
-	var gacha := main.get_node("Town/GachaShrine/GachaUI") as GachaUI
+	var gacha := main.get_node("Map/Town/GachaShrine/GachaUI") as GachaUI
 	gacha.cinematic_speed = 20.0
 	gacha.open()
 	var roster_before: int = GameManager.save_data.total_pulls
@@ -534,7 +534,7 @@ func _test_reels() -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _frames(3)
-	var station := main.get_node("Town/Tavern/SlotMachine0") as SlotMachineStation
+	var station := main.get_node("Map/Town/Tavern/SlotMachine0") as SlotMachineStation
 	var slot := station.get_ui()
 	var reels := slot.get_reels_3d()
 	_check(reels != null and not slot._reels_box_2d.visible, "slot UI uses the 3D reels")
@@ -1157,7 +1157,7 @@ func _test_summon_cinematic() -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _frames(3)
-	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var shrine := main.get_node("Map/Town/GachaShrine") as GachaShrine
 	var gacha := shrine.get_node("GachaUI") as GachaUI
 	var cine := shrine.get_cinematic()
 	var player := main.get_node("Player") as Node3D
@@ -1450,7 +1450,7 @@ func _test_shop() -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _frames(3)
-	var merchant := main.get_node("Town/Merchant") as Merchant
+	var merchant := main.get_node("Map/Town/Merchant") as Merchant
 	var hud := main.get_node("HUD") as GameHUD
 	var player := main.get_node("Player") as PlayerController
 	_check(merchant != null and merchant.get_prompt() == "[E] Shop at the Merchant", "merchant stands in town")
@@ -1633,7 +1633,7 @@ func _test_zones() -> void:
 		return not g.encounters and not g.monitoring and not g.is_physics_processing()), "grass is only for looks: %d patches, no turn-based encounters" % patches.size())
 	var signs_ok: bool = true
 	for area: AreaData in CreatureDB.get_areas():
-		var label := main.get_node_or_null("WildZone/Sign_%s/Label" % area.id) as Label3D
+		var label := main.get_node_or_null("Map/WildZone/Sign_%s/Label" % area.id) as Label3D
 		signs_ok = signs_ok and label != null and label.text.contains(area.level_text()) and label.text.contains(area.display_name)
 	_check(signs_ok, "each area has a sign with its name and levels")
 	var hud := main.get_node("HUD") as GameHUD
@@ -1676,7 +1676,7 @@ func _test_zones() -> void:
 			hubs[npc.hub] = true
 	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size() + hubs.size()
 	for point: String in DebugPanel.teleport_names():
-		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("TeleportPoints/" + point).global_position) < 0.6
+		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("Map/TeleportPoints/" + point).global_position) < 0.6
 	_check(tp_ok, "every debug teleport point moves the player")
 	dbg.teleport("Thornreach")
 	await _seconds(0.3)
@@ -2040,12 +2040,12 @@ func _test_party() -> void:
 	esc.pressed = true
 	party._unhandled_input(esc)
 	_check(not party.is_open and not GameManager.is_input_locked, "Esc closes the party screen and unlocks input")
-	var slot_ui := main.get_node("Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
+	var slot_ui := main.get_node("Map/Town/Tavern/SlotMachine0/SlotMachineUI") as SlotMachineUI
 	slot_ui.open()
 	party._unhandled_input(p_key)
 	_check(not party.is_open and GameManager._input_locks == 1, "P is ignored while another menu is open")
 	slot_ui.close()
-	var gacha := main.get_node("Town/GachaShrine/GachaUI") as GachaUI
+	var gacha := main.get_node("Map/Town/GachaShrine/GachaUI") as GachaUI
 	gacha.open()
 	gacha._open_party()
 	await _frames(2)
@@ -2346,14 +2346,14 @@ func _test_onboarding_walkthrough() -> void:
 	var ob := main.get_node("Onboarding") as Onboarding
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	var player := main.get_node("Player") as PlayerController
-	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var shrine := main.get_node("Map/Town/GachaShrine") as GachaShrine
 	var gacha := shrine.get_node("GachaUI") as GachaUI
-	var merchant := main.get_node("Town/Merchant") as Merchant
+	var merchant := main.get_node("Map/Town/Merchant") as Merchant
 	var battle := main.get_node("BattleUI") as BattleUI
-	var camp: SpawnCamp = (main.get_node("WildZone/MobSpawner") as MobSpawner).nearest_camp(shrine.global_position, TutorialSteps.AREA_ID)
+	var camp: SpawnCamp = (main.get_node("MobSpawner") as MobSpawner).nearest_camp(shrine.global_position, TutorialSteps.AREA_ID)
 
 	# Five-minute budget: the marked route is short.
-	var spawn := (main.get_node("SpawnPoint") as Node3D).global_position
+	var spawn := (main.get_node("Map/SpawnPoint") as Node3D).global_position
 	var route: float = spawn.distance_to(shrine.global_position) + shrine.global_position.distance_to(camp.position) \
 		+ camp.position.distance_to(merchant.global_position)
 	_check(route / player.walk_speed < 60.0, "walking the tutorial route takes %.0f s (< 60 s)" % (route / player.walk_speed))
@@ -2540,7 +2540,7 @@ func _test_onboarding_cinematic_hold() -> void:
 	GameManager.save_game()
 	var main: Node3D = await _spawn_main()
 	var ob := main.get_node("Onboarding") as Onboarding
-	var shrine := main.get_node("Town/GachaShrine") as GachaShrine
+	var shrine := main.get_node("Map/Town/GachaShrine") as GachaShrine
 	var gacha := shrine.get_node("GachaUI") as GachaUI
 	var cine := shrine.get_cinematic()
 	gacha.cinematic_speed = 1.0
@@ -2681,7 +2681,7 @@ func _test_start_menu() -> void:
 	var h_opens: bool = controls.is_open
 	await _tap_key(KEY_H)
 	_check(h_opens and not controls.is_open, "H opens and closes Controls in game")
-	var merchant := main.get_node("Town/Merchant") as Merchant
+	var merchant := main.get_node("Map/Town/Merchant") as Merchant
 	merchant.interact(player)
 	await _frames(1)
 	await _tap_key(KEY_H)
@@ -3093,8 +3093,8 @@ func _test_world_terrain() -> void:
 	_fresh_game(500)
 	var main: Node3D = await _spawn_main()
 	await _frames(2)
-	_check(not main.get_node("Terrain/WorldTerrain").call(&"is_placeholder"), "the world uses Terrain3D, not the placeholder ground")
-	var ground_mat: Resource = main.get_node("Terrain/WorldTerrain/Terrain3D").get(&"material")
+	_check(not main.get_node("Map/Terrain/WorldTerrain").call(&"is_placeholder"), "the world uses Terrain3D, not the placeholder ground")
+	var ground_mat: Resource = main.get_node("Map/Terrain/WorldTerrain/Terrain3D").get(&"material")
 	var ground_shader := ground_mat.get(&"shader_override") as Shader
 	_check(ground_mat.get(&"shader_override_enabled") and ground_shader != null and ground_shader.code.contains("uniform ivec4 _region_map[256];")
 		and not ground_shader.code.contains("int _region_map[1024]"), "the ground shader fits a 16 KB uniform block (Apple GPUs in browsers)")
@@ -3118,7 +3118,7 @@ func _test_world_terrain() -> void:
 	var gap: float = 0.0
 	var props: Array[RID] = []  # rays that land on a tree or rock say nothing about the ground
 	for holder: String in ["Scatter", "WildZone"]:
-		for body: Node in main.get_node(holder).find_children("*", "CollisionObject3D", true, false):
+		for body: Node in main.get_node("Map/" + holder).find_children("*", "CollisionObject3D", true, false):
 			props.append((body as CollisionObject3D).get_rid())
 	for i: int in 100:
 		var x: float = randf_range(130.0, 480.0)
@@ -3128,7 +3128,7 @@ func _test_world_terrain() -> void:
 	_check(gap < 0.1, "collision matches height_at (worst %.3f m)" % gap)
 	(main.get_node("Player") as PlayerController).teleport(Vector3(115.0, WorldTerrain.height_at(115.0, -100.0) + 0.5, -100.0))
 	await _seconds(1.5)
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	var grounded: bool = spawner.alive_count() >= 20
 	for mob: WildMob in spawner.mobs:
 		grounded = grounded and not mob.is_alive() or absf(mob.global_position.y - WorldTerrain.height_at(mob.global_position.x, mob.global_position.z)) < 0.8
@@ -3143,7 +3143,7 @@ func _test_world_terrain() -> void:
 ## Props, grass and colliders follow the hills.
 func _check_props_on_ground(main: Node3D) -> void:
 	var worst: float = 0.0
-	for node: Node in main.get_node("WildZone").get_children():
+	for node: Node in main.get_node("Map/WildZone").get_children():
 		var n := node as Node3D
 		if n == null or n is MobSpawner:
 			continue
@@ -3168,7 +3168,7 @@ func _check_props_on_ground(main: Node3D) -> void:
 			inside = inside and h >= col.global_position.y - half - 0.05 and h + 2.0 <= col.global_position.y + half
 	_check(blades < 0.02, "grass blades follow the slope (worst %.3f m)" % blades)
 	_check(inside, "grass boxes cover a walker on every corner of the slope")
-	var scatter := main.get_node("Scatter") as WorldScatter
+	var scatter := main.get_node("Map/Scatter") as WorldScatter
 	_check(absi(scatter.instance_total - 2000) < 60 and scatter.collider_total > 1780,
 		"about 2,000 scattered trees, bushes and rocks (%d, %d with a collider)" % [scatter.instance_total, scatter.collider_total])
 	_check(scatter.grove_total > 1300, "most trees stand in groves (%d)" % scatter.grove_total)
@@ -3223,7 +3223,7 @@ func _test_placeholder_ground(raw: PackedByteArray, size: int, span: float, lo: 
 func _test_mobs() -> void:
 	_fresh_game(500)
 	var main: Node3D = await _spawn_main()
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	WildMob.aggro_enabled = true  # WorldCombat is off in this test; mobs aggro on a dummy target
 	await _check_streaming(main, spawner)
 	await _check_mob_separation(main, spawner)
@@ -3266,15 +3266,15 @@ func _test_mobs() -> void:
 	await _seconds(0.3)
 	var chased: bool = mob.is_engaged()
 	evade_seen[0] = false
-	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 1.0, 0.5, -13.0)
+	dummy.global_position = Vector3(_route1_safe_edge() - 1.0, 0.5, -13.0)
 	await _seconds(0.3)
 	_check(chased and evade_seen[0] and not mob.is_engaged(), "a mob evades when its target crosses into the village")
 	while mob.state == WildMob.State.EVADE and Time.get_ticks_msec() < limit + 8000:
 		await _frames(2)
 	var town_mob: WildMob = spawner.mobs[1]
-	town_mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0),
-		0.0, Vector3(CombatConfig.SAFE_EDGE_X - 4.0, 0.5, 0.0), 0.0)
-	dummy.global_position = Vector3(CombatConfig.SAFE_EDGE_X - 3.0, 0.5, 0.0)
+	town_mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"leafkit"), 4), Vector3(_route1_safe_edge() - 4.0, 0.5, 0.0),
+		0.0, Vector3(_route1_safe_edge() - 4.0, 0.5, 0.0), 0.0)
+	dummy.global_position = Vector3(_route1_safe_edge() - 3.0, 0.5, 0.0)
 	await _seconds(0.3)
 	_check(not town_mob.is_engaged(), "no aggro inside the village")
 	spawner.release(town_mob)
@@ -3610,7 +3610,7 @@ func _test_world_combat() -> void:
 	var rig := player.get_node("CameraRig") as CameraRig
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	var menu := main.get_node("StartMenu") as StartMenu
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	var avatar := wc.avatar
 	var events: Array[StringName] = []
 	var record := func(id: StringName, _data: Dictionary) -> void: events.append(id)
@@ -4670,7 +4670,7 @@ func _check_quest_events() -> void:
 	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
 	var main: Node3D = await _spawn_main()
 	var wc := main.get_node("WorldCombat") as WorldCombat
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	var player := main.get_node("Player") as PlayerController
 	var area := CreatureDB.get_area(&"goldmeadow_grass")
 	player.teleport(Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
@@ -4726,7 +4726,7 @@ func _test_open_world_party() -> void:
 	var hud := main.get_node("CombatHUD") as CombatHUD
 	var player := main.get_node("Player") as PlayerController
 	var party := main.get_node("PartyUI") as PartyUI
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	var notices: Array[String] = []
 	wc.notice.connect(func(t: String) -> void: notices.append(t))
 	await _frames(3)
@@ -4931,7 +4931,7 @@ func _test_party_combat() -> void:
 	var wc := main.get_node("WorldCombat") as WorldCombat
 	var player := main.get_node("Player") as PlayerController
 	var rig := player.get_node("CameraRig") as CameraRig
-	var spawner := main.get_node("WildZone/MobSpawner") as MobSpawner
+	var spawner := main.get_node("MobSpawner") as MobSpawner
 	var notices: Array[String] = []
 	wc.notice.connect(func(t: String) -> void: notices.append(t))
 	await _frames(3)
@@ -5589,7 +5589,7 @@ func _test_world_tutorial() -> void:
 	var dbg := main.get_node("DebugPanel") as DebugPanel
 	var player := main.get_node("Player") as PlayerController
 	var wc := main.get_node("WorldCombat") as WorldCombat
-	var merchant := main.get_node("Town/Merchant") as Merchant
+	var merchant := main.get_node("Map/Town/Merchant") as Merchant
 	await _frames(2)
 	# Steps 0-2 are covered by the turn-based walkthrough; jump to "Head for Goldmeadow".
 	dbg.skip_to_step(3)
@@ -5675,3 +5675,83 @@ func _test_world_tutorial() -> void:
 	Onboarding.enabled = false
 	WorldCombat.enabled = false
 	FxSettings.set_skip_summon_cinematics(false)
+
+
+## Route 1's village safe zone ends at this x (its gate).
+func _route1_safe_edge() -> float:
+	return CreatureDB.get_map(&"route1").safe_zones[0].w
+
+
+# --- Map framework ----------------------------------------------------------------
+
+## MapData describes a whole map; ids are unique across maps (unprefixed = Route 1, every other map prefixes its
+## own); the shell holds the current map as its "Map" node; Route 1's safe zone and scatter rules are the old ones.
+func _test_map_framework() -> void:
+	var route1 := CreatureDB.get_map(&"route1")
+	_check(route1 != null and route1.kind == MapData.Kind.ROUTE and route1.town_name == "Goldmeadow Village"
+		and ResourceLoader.exists(route1.scene_path) and ResourceLoader.exists(route1.ground_scene)
+		and FileAccess.file_exists(route1.terrain_dir.path_join("terrain.json")) and route1.safe_zones.size() == 1,
+		"route1 MapData describes the map: kind, town, scene, terrain, ground scene and safe zone")
+	# Ids: unique, and carrying their map.
+	var bad: Array[String] = []
+	var seen: Dictionary = {}
+	var note := func(kind: String, id: StringName, map_id: StringName) -> void:
+		var key := "%s:%s" % [kind, id]
+		if seen.has(key):
+			bad.append("duplicate " + key)
+		seen[key] = true
+		var s := String(id)
+		var ok: bool = not s.contains(".") if map_id == &"route1" and kind in ["area", "camp"] else s.begins_with(String(map_id) + ".")
+		if not ok:
+			bad.append("%s %s (map %s)" % [kind, id, map_id])
+	for quest: QuestData in CreatureDB.get_quests():
+		note.call("quest", quest.id, quest.map_id)
+	for npc: NpcData in CreatureDB.get_npcs():
+		note.call("npc", npc.npc_id, CreatureDB.map_of(npc.npc_id))
+	for area: AreaData in CreatureDB.get_areas():
+		note.call("area", area.id, area.map_id)
+		for camp: SpawnCamp in area.camps:
+			note.call("camp", camp.id, area.map_id)
+	for map: MapData in CreatureDB.get_maps():
+		for poi: MapPoi in map.pois:
+			note.call("poi", poi.id, map.id)
+	_check(bad.is_empty() and seen.size() > 300, "quest, NPC, area, camp and POI ids are unique and carry their map (%d ids): %s" % [seen.size(), bad.slice(0, 4)])
+	_check(CreatureDB.get_areas(&"route1").size() == CreatureDB.get_areas().filter(func(a: AreaData) -> bool: return a.map_id == &"route1").size()
+		and CreatureDB.get_areas(&"nowhere").is_empty() and CreatureDB.get_npcs(&"route1").size() == 9
+		and CreatureDB.map_of(&"larkhaven.reeve") == &"larkhaven" and CreatureDB.map_of(&"goldmeadow_grass") == &"route1",
+		"CreatureDB filters areas and NPCs by map; an unprefixed id is Route 1's")
+	# Route 1's safe zone is the old village rule (west of x = 24 and within 70 m of the fountain).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var safe_diff: int = 0
+	var scatter_diff: int = 0
+	for i: int in 4000:
+		var p := Vector3(rng.randf_range(-120.0, 120.0), 0.0, rng.randf_range(-120.0, 120.0))
+		if route1.is_safe(p) != (p.x < 24.0 and Vector2(p.x, p.z).length() < 70.0):
+			safe_diff += 1
+		var q := Vector2(rng.randf_range(-520.0, 520.0), rng.randf_range(-120.0, 120.0))
+		var old_clear: bool = absf(q.x) < 500.0 and absf(q.y) < 500.0 and q.length() > 75.0 \
+			and not (q.x > 20.0 and q.x < 60.0 and absf(q.y) < 36.0) and not (q.x > 20.0 and absf(q.y) < 22.0)
+		if route1.is_scatter_clear(q.x, q.y) != old_clear:
+			scatter_diff += 1
+	_check(safe_diff == 0 and scatter_diff == 0 and CombatConfig.is_safe(Vector3(0, 0, 10)) and not CombatConfig.is_safe(Vector3(30, 0, 0)),
+		"Route 1's safe zone and scatter rules match the old hard-coded ones (%d and %d of 4000 points differ)" % [safe_diff, scatter_diff])
+	# The shell: the map is its "Map" node, MapManager knows it, the spawner fills only its camps.
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	var maps := main.get_node("MapManager") as MapManager
+	var spawner := main.get_node("MobSpawner") as MobSpawner
+	var player := main.get_node("Player") as PlayerController
+	var camp_total: int = 0
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
+		camp_total += area.camps.size()
+	_check(maps.map_node != null and maps.map_node.name == "Map" and maps.map_node.map_id == &"route1" and MapManager.current() == route1
+		and MapManager.current_id() == &"route1" and maps.map_node_at("Town/Merchant") != null,
+		"the shell holds Route 1 as its Map node and MapManager.current() is Route 1")
+	_check(spawner.camps.size() == camp_total and spawner.camps.all(func(c: MobSpawner.Camp) -> bool: return c.area.map_id == &"route1")
+		and player.spawn_position.distance_to(maps.spawn_point()) < 0.01 and maps.spawn_point().distance_to(route1.spawn) < 0.01,
+		"the spawner fills the current map's %d camps; the player spawns at its spawn point" % camp_total)
+	main.queue_free()
+	await _frames(2)
+	_check(MapManager.current() == route1, "with no MapManager in the tree, Route 1 is the current map")

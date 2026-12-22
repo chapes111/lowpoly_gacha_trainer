@@ -1,12 +1,12 @@
 extends Node3D
-## The world's ground and its WorldTerrain provider (the only game script that knows the Terrain3D addon).
-## With the addon it shows GROUND_SCENE. Without it (missing or broken on this platform) it builds plain
-## green placeholder ground with collision from a 4 m height grid, so the game still runs.
+## A map's ground and its WorldTerrain provider (the only game script that knows the Terrain3D addon).
+## With the addon it shows the map's ground scene (MapData.ground_scene). Without it (missing or broken on this
+## platform), or when the map has no Terrain3D data, it builds plain green placeholder ground with collision from a
+## 4 m height grid (<terrain_dir>/placeholder_heights.res; flat when that is missing too), so the game still runs.
 ## Untyped calls on purpose: the script still compiles with the addon removed.
 
-const GROUND_SCENE: String = "res://scenes/world/terrain3d_ground.tscn"
-## FORMAT_RF image of heights, one sample per PLACEHOLDER_STEP metres (tools/bake_terrain3d.gd).
-const PLACEHOLDER_HEIGHTS: String = "res://assets/terrain/hills/placeholder_heights.res"
+## FORMAT_RF image of heights in the map's terrain_dir, one sample per PLACEHOLDER_STEP metres (tools/bake_terrain3d.gd).
+const PLACEHOLDER_FILE: String = "placeholder_heights.res"
 const PLACEHOLDER_STEP: float = 4.0
 const PLACEHOLDER_COLOR: Color = Color(0.36, 0.5, 0.2)
 
@@ -27,14 +27,17 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	if not force_placeholder and ClassDB.class_exists(&"Terrain3D"):
-		var packed := load(GROUND_SCENE) as PackedScene
+	var map: MapData = MapRoot.data_of(self)
+	var ground_scene: String = map.ground_scene if map != null else ""
+	var heights: String = map.terrain_dir.path_join(PLACEHOLDER_FILE) if map != null and not map.terrain_dir.is_empty() else ""
+	if not force_placeholder and ClassDB.class_exists(&"Terrain3D") and ResourceLoader.exists(ground_scene):
+		var packed := load(ground_scene) as PackedScene
 		var terrain: Node = packed.instantiate() if packed != null else null
 		if terrain != null:
 			add_child(terrain)
 			_data = terrain.get(&"data")
 	if _data == null:
-		_build_placeholder()
+		_build_placeholder(heights)
 
 
 func is_placeholder() -> bool:
@@ -79,8 +82,8 @@ func _grid_height(x: float, z: float) -> float:
 	return far + (1.0 - u) * (_grid[i + _grid_size] - far) + (1.0 - v) * (_grid[i + 1] - far)
 
 
-func _build_placeholder() -> void:
-	var image := load(PLACEHOLDER_HEIGHTS) as Image if ResourceLoader.exists(PLACEHOLDER_HEIGHTS) else null
+func _build_placeholder(heights: String) -> void:
+	var image := load(heights) as Image if not heights.is_empty() and ResourceLoader.exists(heights) else null
 	if image != null:
 		_grid_size = image.get_width()
 		_grid = image.get_data().to_float32_array()

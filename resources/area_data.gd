@@ -4,6 +4,8 @@ extends Resource
 ## area in resources/areas/, written by tools/generate_camps.py and found through CreatureDB.get_areas().
 
 @export var id: StringName
+## The map it is on; Route 1's areas leave it at the default (their ids carry no map prefix).
+@export var map_id: StringName = &"route1"
 @export var display_name: String = ""
 @export var center: Vector2
 @export var radius: float = 80.0

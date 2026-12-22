@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Writes resources/areas/<id>.tres: the themed areas and their spawn camps (seeded, standard library only).
+"""Writes resources/areas/<id>.tres: a map's themed areas and their spawn camps (seeded, standard library only).
 
-    python3 tools/generate_camps.py            # then tools/generate_world.py (signs, grass, teleport points)
+    python3 tools/generate_camps.py [--map route1]   # then tools/generate_world.py (signs, grass, teleport points)
+
+The areas, levels, species and placement rules come from the map's config (tools/maps/<id>.py).
 
 Camps fill each area at random, at least SPACING apart (about 30 m to the nearest one on average, like WoW Classic's
 open fields), on ground under MAX_SLOPE degrees, off the main path and out of the village. The same seed gives the same
@@ -16,45 +18,28 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from generate_heightmap import path_z  # noqa: E402
+import maplib  # noqa: E402
 
+M = maplib.load()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "resources", "areas")
-SEED = 2004
-SPACING = 24.0        # metres between camps at least
-SPACING_MAX = 42.0    # each camp asks for a gap between the two, so the spread looks natural
-PAIRS = 0.3           # share of camps with two mobs
-WANDER = 10.0         # less where the next camp is close
-RESPAWN = 30.0
-MAX_SLOPE = 25.0
-PATH_CLEAR = 20.0     # wander + aggro radius: walking the path pulls nobody
-VILLAGE_CLEAR = 88.0  # from the fountain
-EDGE = 480.0
-MIN_CAMPS = 14
-GATE = (24.0, 0.0)
-EPIC = 2.0            # weight out of 100
-
-# id, name, theme, x, z, radius, levels, [(species, weight)], grass tint
-AREAS = [
-    ("goldmeadow_grass", "Goldmeadow", "Grass", 115, -100, 75, (3, 5), [("leafkit", 100)], (0.66, 0.62, 0.22)),
-    ("pebble_rise", "Pebble Rise", "Normal", 115, 100, 75, (4, 6), [("pebblepup", 100)], (0.60, 0.60, 0.32)),
-    ("millbrook", "Millbrook", "Water", -190, -60, 80, (5, 7), [("splashling", 100)], (0.30, 0.56, 0.34)),
-    ("sparkwind_hill", "Sparkwind Hill", "Electric", 260, 105, 75, (7, 9), [("sparkmouse", 100)], (0.74, 0.66, 0.24)),
-    ("whisperwood", "Whisperwood", "Grass", 275, -165, 95, (8, 10), [("leafkit", 65), ("thornstag", 35)], (0.24, 0.45, 0.24)),
-    ("ashen_hollow", "Ashen Hollow", "Fire", 40, -310, 95, (8, 10), [("emberpup", 100)], (0.58, 0.42, 0.24)),
-    ("rockfall_downs", "Rockfall Downs", "Normal", -230, 190, 90, (9, 11), [("pebblepup", 100)], (0.55, 0.55, 0.36)),
-    ("duskmere", "Duskmere", "Water", 130, 330, 95, (10, 12), [("splashling", 60), ("reefclaw", 40)], (0.28, 0.48, 0.42)),
-    ("galewatch", "Galewatch", "Electric", -230, -260, 95, (11, 13), [("sparkmouse", 60), ("voltlynx", 40)], (0.64, 0.64, 0.30)),
-    ("emberfall_ridge", "Emberfall Ridge", "Fire", 420, 115, 80, (11, 13), [("emberpup", 60), ("cinderfox", 40)], (0.66, 0.40, 0.20)),
-    ("mirefen", "Mirefen", "Water", 425, -80, 75, (12, 14), [("reefclaw", 100 - EPIC), ("tideserpent", EPIC)], (0.26, 0.42, 0.30)),
-    ("old_greenwood", "Old Greenwood", "Grass", -400, -30, 85, (13, 15), [("thornstag", 100)], (0.20, 0.42, 0.20)),
-    ("stormcrag", "Stormcrag", "Fanged beasts", 400, -330, 95, (15, 17), [("voltlynx", 100 - EPIC), ("duskwolf", EPIC)], (0.48, 0.48, 0.44)),
-    ("thornreach", "Thornreach", "Fire", 400, 330, 95, (16, 18), [("cinderfox", 100 - EPIC), ("magmadrake", EPIC)], (0.60, 0.38, 0.20)),
-]
+SEED = M.CAMP_SEED
+SPACING, SPACING_MAX = M.SPACING, M.SPACING_MAX
+PAIRS = M.PAIRS
+WANDER = M.WANDER
+RESPAWN = M.RESPAWN
+MAX_SLOPE = M.MAX_SLOPE
+PATH_CLEAR = M.PATH_CLEAR
+VILLAGE_CLEAR = M.VILLAGE_CLEAR
+EDGE = M.EDGE
+MIN_CAMPS = M.MIN_CAMPS
+GATE = M.GATE
+AREAS = M.AREAS
+off_path = M.off_path
 
 
 def make_ground():
-    from generate_world import ground
+    from worldkit import ground
     return ground
 
 
@@ -62,12 +47,8 @@ def slope(ground, x, z):
     return math.degrees(math.atan(math.hypot(ground(x + 1, z) - ground(x - 1, z), ground(x, z + 1) - ground(x, z - 1)) / 2.0))
 
 
-def off_path(x, z):
-    return min(math.hypot(x - px, z - path_z(px)) for px in range(max(24, int(x) - 30), max(25, min(508, int(x) + 31))))
-
-
 def is_free(ground, x, z):
-    if abs(x) > EDGE or abs(z) > EDGE or math.hypot(x, z) < VILLAGE_CLEAR or (x > 0 and off_path(x, z) < PATH_CLEAR):
+    if abs(x) > EDGE or abs(z) > EDGE or math.hypot(x, z) < VILLAGE_CLEAR or M.near_path(x, z, PATH_CLEAR):
         return False
     around = [(x, z)] + [(x + 5 * math.cos(a * math.pi / 4), z + 5 * math.sin(a * math.pi / 4)) for a in range(8)]
     return all(slope(ground, *p) < MAX_SLOPE for p in around)
@@ -159,7 +140,10 @@ def render(ground, area, camps, all_camps):
                 "weights = PackedFloat32Array(%s)" % ", ".join("%g" % w for _, w in species),
                 "min_level = %d" % level, "max_level = %d" % (level + 1), "count = %d" % c["count"],
                 "wander_radius = %g" % round(min(WANDER, gap / 2.0 - 4.0), 1), "respawn_delay = %g" % RESPAWN, ""]
-    out += ["[resource]", 'script = ExtResource("1")', 'id = &"%s"' % aid, 'display_name = "%s"' % name,
+    out += ["[resource]", 'script = ExtResource("1")', 'id = &"%s"' % aid]
+    if M.ID != maplib.DEFAULT_MAP:  # Route 1's areas leave map_id at its default
+        out.append('map_id = &"%s"' % M.ID)
+    out += ['display_name = "%s"' % name,
             "center = Vector2(%g, %g)" % (cx, cz), "radius = %g" % radius, "min_level = %d" % lo, "max_level = %d" % hi,
             'theme = "%s"' % theme, "camps = Array[ExtResource(\"2\")]([%s])" % ", ".join('SubResource("%s")' % c["id"] for c in camps)]
     return "\n".join(out) + "\n"
