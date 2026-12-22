@@ -5857,11 +5857,19 @@ func _test_gates() -> void:
 	toasts.clear()
 	await walk_in.call(main.get_node("Map/Gates/Gate_east_gate") as Gate)
 	_check(toasts.has("Road closed, coming soon") and not maps.get_confirm().is_open, "Larkhaven's east gate: \"Road closed, coming soon\"")
-	GameManager.whiteout()
+	var dp := main.get_node("DebugPanel") as DebugPanel
+	var forced := dp._on_force_nearest()
+	var forced_ok: bool = forced != null and forced.level == GameManager.get_active().level
+	if forced != null:
+		for mob: WildMob in spawner.mobs:
+			if mob.is_alive():
+				spawner.release(mob)
+	_check(forced_ok, "F1 Force encounter works on a map without camps: a wild mob at the active creature's level")
+	dp._on_knock_out()
 	for i: int in 10:
 		await get_tree().physics_frame
 	_check(MapManager.current_id() == &"larkhaven" and player.global_position.distance_to(maps.spawn_point()) < 1.5
-		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "a whiteout in Larkhaven respawns at Larkhaven's spawn point")
+		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "F1 Knock out in Larkhaven respawns at Larkhaven's spawn point")
 	# Back through the west gate, with the confirm.
 	await walk_in.call(main.get_node("Map/Gates/Gate_west_gate") as Gate)
 	_check(maps.get_confirm().is_open and maps.get_confirm().title_label.text == "Travel to Route 1, Lv 3–18?", "the west gate asks \"%s\"" % maps.get_confirm().title_label.text)
@@ -5871,6 +5879,15 @@ func _test_gates() -> void:
 	arrive_ok = Vector2(player.global_position.x - east.arrival_position.x, player.global_position.z - east.arrival_position.z).length() < 0.5
 	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
 		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
+	MobSpawner.respawn_scale = 10.0
+	var slow_camp: MobSpawner.Camp = spawner.camps.filter(func(c: MobSpawner.Camp) -> bool: return c.mobs.any(func(m: WildMob) -> bool: return m != null)).front() if spawner.camps.any(func(c: MobSpawner.Camp) -> bool: return c.mobs.any(func(m: WildMob) -> bool: return m != null)) else null
+	var slow_ok: bool = false
+	if slow_camp != null:
+		var place: int = slow_camp.mobs.find(slow_camp.mobs.filter(func(m: WildMob) -> bool: return m != null).front())
+		spawner.release(slow_camp.mobs[place])
+		slow_ok = absf(slow_camp.ready_at[place] - spawner.clock - slow_camp.data.respawn_delay * 10.0) < 0.1
+	MobSpawner.respawn_scale = 1.0
+	_check(slow_ok, "F1 Slow camp respawns makes a cleared place wait 10 times longer")
 	OS.remove_logger(log)
 	_check(log.count() == 0, "a gate round trip prints no engine warnings (%d): %s" % [log.count(), log.lines[0] if log.count() > 0 else ""])
 	# Leaks: 10 more round trips leave the node and orphan counts where one round trip left them.

@@ -18,6 +18,7 @@ var _step_spin: SpinBox
 var _tp_row: GridContainer
 var _gates_check: CheckBox
 var _map_picker: OptionButton
+var _slow_check: CheckBox
 
 
 func _build_ui() -> void:
@@ -144,7 +145,13 @@ func _build_ui() -> void:
 	_tp_row.add_theme_constant_override("v_separation", 6)
 	right.add_child(_tp_row)
 	_fill_teleports()
-	_add_button(right, "Force encounter (nearest camp's species)", _on_force_nearest)
+	_add_button(right, "Force encounter (nearest camp's species; any map)", _on_force_nearest)
+	_add_button(right, "Knock out now (whiteout on this map)", _on_knock_out)
+	_slow_check = CheckBox.new()
+	_slow_check.text = "Slow camp respawns (x10: 30 s becomes 5 min, this session)"
+	_slow_check.focus_mode = Control.FOCUS_NONE
+	_slow_check.toggled.connect(func(on: bool) -> void: MobSpawner.respawn_scale = 10.0 if on else 1.0)
+	right.add_child(_slow_check)
 	_add_button(right, "Turn-based battle (old mode)", _on_turn_based)
 	_add_button(right, "Print spawn table (50 per area)", _on_print_spawn_table)
 
@@ -293,6 +300,7 @@ func _on_travel_pressed() -> void:
 func _on_opened() -> void:
 	_fill_teleports()
 	_gates_check.set_pressed_no_signal(MapManager.gates_forced_open)
+	_slow_check.set_pressed_no_signal(MobSpawner.respawn_scale > 1.0)
 	for bus: StringName in _volume_sliders:
 		(_volume_sliders[bus] as HSlider).set_value_no_signal(AudioManager.get_volume(bus) * 100.0)
 	_mute_check.set_pressed_no_signal(AudioManager.is_muted())
@@ -473,6 +481,16 @@ func _on_force_nearest() -> CreatureInstance:
 		return null
 	print("Forced mob: %s Lv %d" % [mob.get_instance().data.display_name, mob.get_instance().level])
 	return mob.get_instance()
+
+
+## A whiteout as if the active creature had fallen: token penalty, heal, respawn at this map's spawn point.
+func _on_knock_out() -> void:
+	var wc := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if wc != null and wc.in_combat:
+		GameManager.toast("Finish or flee the fight first.")
+		return
+	close()
+	GameManager.whiteout()
 
 
 ## The turn-based battle screen, kept for later: a creature of the first zone table.

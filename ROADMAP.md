@@ -195,7 +195,8 @@ Branch `feature/map-framework` (2026-12-21):
   locked until "The Road East" (`EAST_GATE_UNLOCK_QUEST`), closed), `MapManager.travel()` (fade, threaded load, free,
   add, warm frames; logs `MAP a->b N ms`), per-map camp timers in session memory, whiteout at the current map's
   spawn, gate tooltips with the destination's level band, F1 "Open all gates" and "Travel" to a map. Windowed travel
-  1.4 s there, 1.7 s back (target 2.0 s). Playtest pending.
+  1.4 s there, 1.7 s back (target 2.0 s). Playtest 1: F1 gained "Knock out now", "Slow camp respawns" (x10) and a
+  Force encounter that works on maps without camps (camps refill after 30 s, faster than a round trip).
 - [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
 - [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
 

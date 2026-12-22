@@ -228,6 +228,10 @@ func spawn_point(center: Vector3, spread: float) -> Vector3:
 
 
 ## Empties the place of a mob that died or was caught: it fills again after the camp's respawn delay.
+## Debug (F1): camp respawn delays are multiplied by this, for this session.
+static var respawn_scale: float = 1.0
+
+
 func _free_place(mob: WildMob) -> void:
 	if mob.partner != null:
 		mob.partner.partner = null
@@ -236,7 +240,7 @@ func _free_place(mob: WildMob) -> void:
 		var i: int = camp.mobs.find(mob)
 		if i >= 0:
 			camp.mobs[i] = null
-			camp.ready_at[i] = clock + camp.data.respawn_delay
+			camp.ready_at[i] = clock + camp.data.respawn_delay * respawn_scale
 			return
 
 
@@ -279,13 +283,16 @@ func nearest_live_camp(pos: Vector3) -> SpawnCamp:
 	return best
 
 
-## Debug: an extra mob of the nearest camp's kind at `pos`, belonging to no camp. Null when the pool is empty.
+## Debug: an extra mob of the nearest camp's kind at `pos`, belonging to no camp; on a map without camps, a wild
+## species at the active creature's level. Null when the pool is empty.
 func spawn_at(pos: Vector3) -> WildMob:
 	var data := nearest_camp(pos)
-	var kind: CreatureData = data.pick_species() if data != null else null
+	var kind: CreatureData = data.pick_species() if data != null else CreatureDB.pick_weighted_wild()
 	var mob := _free_mob(kind) if kind != null else null
 	if mob != null:
-		mob.spawn(CreatureInstance.create(kind, randi_range(data.min_level, data.max_level)), pos, 0.0, pos, 2.0)
+		var active := GameManager.get_active()
+		var level: int = randi_range(data.min_level, data.max_level) if data != null else (active.level if active != null else 5)
+		mob.spawn(CreatureInstance.create(kind, level), pos, 0.0, pos, 2.0)
 		mob_spawned.emit(mob)
 	return mob
 
