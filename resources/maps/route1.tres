@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="MapData" format=3]
+
+[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]
+[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]
+
+[sub_resource type="Resource" id="Poi_0"]
+script = ExtResource("2_poi")
+id = &"route1.village"
+display_name = "Goldmeadow Village"
+kind = 0
+position = Vector2(2.8, 7.4)
+hub = "Village"
+always_known = true
+
+[sub_resource type="Resource" id="Poi_1"]
+script = ExtResource("2_poi")
+id = &"route1.hub_brightfield_farmstead"
+display_name = "Brightfield Farmstead"
+kind = 1
+position = Vector2(156, 7)
+hub = "Brightfield Farmstead"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_2"]
+script = ExtResource("2_poi")
+id = &"route1.hub_millbrook_mill"
+display_name = "Millbrook Mill"
+kind = 1
+position = Vector2(-209, 43)
+hub = "Millbrook Mill"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_3"]
+script = ExtResource("2_poi")
+id = &"route1.hub_greenwood_lodge"
+display_name = "Greenwood Lodge"
+kind = 1
+position = Vector2(-321, -162)
+hub = "Greenwood Lodge"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_4"]
+script = ExtResource("2_poi")
+id = &"route1.hub_northwatch_camp"
+display_name = "Northwatch Camp"
+kind = 1
+position = Vector2(156.5, -266)
+hub = "Northwatch Camp"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_5"]
+script = ExtResource("2_poi")
+id = &"route1.hub_saltmarsh_landing"
+display_name = "Saltmarsh Landing"
+kind = 1
+position = Vector2(251.5, 306)
+hub = "Saltmarsh Landing"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_6"]
+script = ExtResource("2_poi")
+id = &"route1.hub_eastwatch_post"
+display_name = "Eastwatch Post"
+kind = 1
+position = Vector2(453, 11.5)
+hub = "Eastwatch Post"
+always_known = false
+
+[sub_resource type="Resource" id="Poi_7"]
+script = ExtResource("2_poi")
+id = &"route1.east_gate"
+display_name = "East Gate"
+kind = 2
+position = Vector2(491, 4)
+hub = "East Gate"
+always_known = false
+
+[resource]
+script = ExtResource("1_map")
+id = &"route1"
+display_name = "Route 1"
+world_min = Vector2(-512, -512)
+world_max = Vector2(512, 512)
+texture_path = "res://assets/map/route1.webp"
+minimap_texture_path = "res://assets/map/route1_minimap.webp"
+pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1"), SubResource("Poi_2"), SubResource("Poi_3"), SubResource("Poi_4"), SubResource("Poi_5"), SubResource("Poi_6"), SubResource("Poi_7")])

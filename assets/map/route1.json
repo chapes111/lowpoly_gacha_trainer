@@ -1,0 +1,15 @@
+{
+ "map": "route1",
+ "size": 2048,
+ "texels_per_metre": 2,
+ "world_min": [
+  -512,
+  -512
+ ],
+ "world_max": [
+  512,
+  512
+ ],
+ "source_hash": "546f071897ce6f7dd1253c5dbbf7a022d7f8a5e1",
+ "minimap_render_hash": "fd4cf9afa0d11d14f9903ed6ddbe87a5fb7ddcf9"
+}

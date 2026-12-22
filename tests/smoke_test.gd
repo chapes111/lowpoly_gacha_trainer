@@ -31,6 +31,7 @@ func _ready() -> void:
 	AudioManager.load_settings()
 	FxSettings.settings_path = TEST_SETTINGS
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	GameManager.new_game()
 	_run.call_deferred()
 
@@ -45,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -502,7 +503,15 @@ func _test_audio() -> void:
 	m.pressed = true
 	Input.parse_input_event(m)
 	await _frames(2)
-	_check(not AudioManager.is_muted(), "M toggles mute")
+	m.pressed = false
+	Input.parse_input_event(m)
+	await _frames(1)
+	_check(AudioManager.is_muted(), "plain M no longer mutes (it opens the world map)")
+	m.shift_pressed = true
+	m.pressed = true
+	Input.parse_input_event(m)
+	await _frames(2)
+	_check(not AudioManager.is_muted(), "Shift+M toggles mute")
 	m.pressed = false
 	Input.parse_input_event(m)
 	await _frames(1)
@@ -707,6 +716,7 @@ func _test_reel_fx(slot: SlotMachineUI, reels: SlotReels3D, dbg: DebugPanel) -> 
 	await _seconds(SlotReels3D.CELEBRATION_TIME[&"jackpot"])
 	_check(slot.last_fx_report.contains("reduced=true") and reels.is_fx_idle(), "reduced jackpot reports and ends cleanly")
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	var cfg := ConfigFile.new()
 	cfg.load(TEST_SETTINGS)
 	_check(FxSettings.is_reduced() and cfg.has_section("audio") and bool(cfg.get_value("graphics", "reduced_effects", false)),
@@ -1221,6 +1231,7 @@ func _test_summon_cinematic() -> void:
 	await _wait_summon_done(gacha)
 	_check(_rows_match(gacha) and GameManager._input_locks == locks_open, "skipped-cinematic summon shows its rows")
 	FxSettings.load_settings()
+	MapSettings.load_settings()
 	var cfg := ConfigFile.new()
 	cfg.load(TEST_SETTINGS)
 	_check(FxSettings.skips_summon_cinematics() and bool(cfg.get_value("graphics", "skip_summon_cinematics", false)),
@@ -5166,6 +5177,382 @@ func _check_companions(wc: WorldCombat, player: PlayerController, spawner: MobSp
 	for body: CreatureAvatar in wc.avatars:
 		near = near and body.mode == CreatureAvatar.Mode.FOLLOW and WorldCombat._flat_dist(body, player) < 5.0
 	_check(near, "after the fight the whole trio follows the trainer")
+
+
+## MapData, MapMath and the baked texture (stage 1 of the maps slice).
+func _test_maps() -> void:
+	var map := CreatureDB.get_map(&"route1")
+	_check(map != null and map.display_name != "" and map.size() == Vector2(1024.0, 1024.0), "route1 MapData loads with 1024 m bounds")
+	if map == null:
+		return
+	var worst: float = 0.0
+	var corners: Array[Vector2] = [map.world_min, map.world_max, Vector2(map.world_min.x, map.world_max.y),
+		Vector2(map.world_max.x, map.world_min.y), (map.world_min + map.world_max) * 0.5, Vector2(2.8, 7.4)]
+	for p: Vector2 in corners:
+		worst = maxf(worst, MapMath.uv_to_world(map, MapMath.world_to_uv(map, p)).distance_to(p))
+	_check(worst < 0.001, "world -> UV -> world round trip on the corners, centre and village (worst %.5f m)" % worst)
+	_check(MapMath.world_to_uv(map, map.world_min).is_equal_approx(Vector2.ZERO) and MapMath.world_to_uv(map, map.world_max).is_equal_approx(Vector2.ONE)
+		and MapMath.world_to_uv(map, Vector2.ZERO).is_equal_approx(Vector2(0.5, 0.5)), "UV corners: north-west (0,0), south-east (1,1), centre (0.5,0.5)")
+	_check(MapMath.world_to_uv(map, Vector2(0.0, -100.0)).y < 0.5, "north (-Z) is up on the map")
+	var outside: Array[String] = []
+	for area: AreaData in map.get_areas():
+		for edge: Vector2 in [Vector2(area.radius, 0), Vector2(-area.radius, 0), Vector2(0, area.radius), Vector2(0, -area.radius)]:
+			if not MapMath.contains(map, area.center + edge):
+				outside.append(String(area.id))
+				break
+	for poi: MapPoi in map.pois:
+		if not MapMath.contains(map, poi.position):
+			outside.append(String(poi.id))
+	_check(map.get_areas().size() == CreatureDB.get_areas().size() and outside.is_empty(), "all %d areas and %d points of interest lie inside the map (outside: %s)" % [map.get_areas().size(), map.pois.size(), outside])
+	var kinds: Dictionary = {}
+	var hubs_ok := true
+	for poi: MapPoi in map.pois:
+		kinds[poi.kind] = int(kinds.get(poi.kind, 0)) + 1
+		if poi.kind == MapPoi.Kind.HUB and not CreatureDB.get_npcs().any(func(n: NpcData) -> bool: return n.hub == poi.hub):
+			hubs_ok = false
+	_check(int(kinds.get(MapPoi.Kind.VILLAGE, 0)) == 1 and int(kinds.get(MapPoi.Kind.GATE, 0)) == 1 and int(kinds.get(MapPoi.Kind.HUB, 0)) == 6 and hubs_ok
+		and map.get_poi(&"route1.village").always_known, "points of interest: the village (always known), 6 hubs with their givers, the east gate")
+	var tex := map.get_texture()
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map/route1.json"))
+	var per_m: int = int((info as Dictionary).get("texels_per_metre", 1)) if info is Dictionary else 1
+	_check(tex != null and per_m >= 1 and tex.get_width() == roundi(map.size().x) * per_m and tex.get_height() == roundi(map.size().y) * per_m,
+		"baked texture matches the bounds (%d texel(s) per metre): %s" % [per_m, tex.get_size() if tex != null else "missing"])
+	var mini_tex := map.get_minimap_texture()
+	_check(mini_tex != null and mini_tex != tex and mini_tex.get_size() == tex.get_size() and map.texture_path.ends_with(".webp") and map.minimap_texture_path.ends_with(".webp"),
+		"two textures: the painted world map and the rendered minimap, same size, both WebP")
+	var no_mini := MapData.new()
+	no_mini.texture_path = map.texture_path
+	_check(no_mini.get_minimap_texture() == no_mini.get_texture() and no_mini.get_texture() != null, "a map without a minimap texture uses its world map texture")
+	var info_ok: bool = info is Dictionary and Vector2(info["world_min"][0], info["world_min"][1]) == map.world_min and Vector2(info["world_max"][0], info["world_max"][1]) == map.world_max
+	_check(info_ok, "tools/bake_map.py baked the same bounds as the MapData")
+	var no_tex := MapData.new()
+	no_tex.texture_path = "res://assets/map/missing.png"
+	_check(no_tex.get_texture() == null, "a missing map texture gives null (the UI draws a plain background)")
+	var c := Vector2(100.0, -50.0)
+	var back := MapMath.from_minimap(MapMath.to_minimap(Vector2(130.0, -10.0), c, 1.7, 0.6), c, 1.7, 0.6)
+	_check(back.distance_to(Vector2(130.0, -10.0)) < 0.001 and MapMath.to_minimap(Vector2(100.0, -60.0), c, 1.0, 0.0).is_equal_approx(Vector2(0.0, -10.0)),
+		"minimap offsets: north is up when unrotated, and the rotation round-trips")
+	_check(MapMath.clamp_to_rim(Vector2(300.0, 400.0), 80.0).is_equal_approx(Vector2(48.0, 64.0)) and MapMath.clamp_to_rim(Vector2(10.0, 0.0), 80.0) == Vector2(10.0, 0.0), "edge arrows clamp to the minimap rim")
+	_check(is_equal_approx(MapMath.heading(Basis.IDENTITY), 0.0) and is_equal_approx(MapMath.heading(Basis(Vector3.UP, -PI / 2.0)), PI / 2.0), "heading: 0 facing north, +90 degrees facing east")
+
+
+## The HUD minimap: settings, zoom, icons, discovery, edge arrow, layout, no per-frame allocations.
+func _test_minimap() -> void:
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	MapSettings.set_show_minimap(true)
+	MapSettings.set_rotate(false)
+	MapSettings.set_zoom(MapSettings.DEFAULT_ZOOM)
+	var main: Node3D = await _spawn_main()
+	var hud := get_tree().get_first_node_in_group(&"hud") as GameHUD
+	var mm := hud.minimap
+	var qm := main.get_node("QuestManager") as QuestManager
+	var player := main.get_node("Player") as PlayerController
+	await _frames(3)
+	_check(mm != null and hud.is_ancestor_of(mm) and mm.frame.visible and mm.map != null and mm._mat.shader != null and mm._mat.get_shader_parameter(&"has_tex")
+		and mm._mat.get_shader_parameter(&"map_tex") == mm.map.get_minimap_texture(),
+		"the minimap is in the HUD (hidden with it in cinematics), drawing the rendered minimap texture")
+	var cfg := ConfigFile.new()
+	_check(cfg.load(TEST_SETTINGS) == OK and bool(cfg.get_value("map", "show_minimap", false)), "Show minimap is on by default and saved in settings.cfg")
+	MapSettings.set_show_minimap(false)
+	await _frames(2)
+	var hidden: bool = not mm.frame.visible
+	MapSettings.set_show_minimap(true)
+	MapSettings.load_settings()
+	await _frames(2)
+	_check(hidden and mm.frame.visible and MapSettings.shows_minimap(), "Show minimap off hides it; the setting survives a reload")
+	# Zoom: - / = and the buttons, clamped, saved.
+	var before: float = mm.get_metres_per_px()
+	var plus := InputEventAction.new()
+	plus.action = &"minimap_zoom_in"
+	plus.pressed = true
+	mm._unhandled_input(plus)
+	var zoomed_in: bool = mm.get_metres_per_px() < before
+	for i: int in 6:
+		mm.zoom_out_button.pressed.emit()
+	_check(zoomed_in and MapSettings.zoom() == MapSettings.ZOOM_METRES.size() - 1 and mm.zoom_out_button.disabled and not mm.zoom_in_button.disabled,
+		"= zooms in, the buttons zoom out and stop at the last step")
+	var keys: Dictionary = {}
+	var shared: Array[String] = []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue
+		for ev: InputEvent in InputMap.action_get_events(action):
+			var k := ev as InputEventKey
+			if k == null:
+				continue
+			var key: String = "%d/%s" % [k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode, k.shift_pressed]
+			if keys.has(key):
+				shared.append("%s+%s" % [keys[key], action])
+			keys[key] = action
+	_check(shared.is_empty() and InputMap.has_action(&"minimap_zoom_out"), "no two game actions share a key (zoom on - and =): %s" % str(shared))
+	MapSettings.set_zoom(MapSettings.DEFAULT_ZOOM)
+	mm._apply_zoom()
+	# Icons: near Brightfield Farmstead the hub is discovered and the givers' markers match QuestRules.
+	var hub: MapPoi = mm.map.get_poi(&"route1.hub_brightfield_farmstead")
+	GameManager.save_data.completed_quests.append("route1.welcome_wilds")  # Tobin's and Maren's next quests open
+	qm.quest_changed.emit(&"route1.welcome_wilds")
+	player.teleport(Vector3(hub.position.x - 20.0, WorldTerrain.height_at(hub.position.x - 20.0, hub.position.y) + 0.5, hub.position.y))
+	await _frames(2)
+	mm.discover_nearby()
+	mm.collect_icons()
+	var snap := mm.icon_snapshot()
+	var ids: Array = snap.map(func(e: Array) -> StringName: return e[0])
+	_check(GameManager.save_data.discovered_pois.has(String(hub.id)) and ids.has(hub.id) and not ids.has(&"route1.hub_millbrook_mill"),
+		"walking up to a hub discovers it; undiscovered hubs stay off the minimap")
+	var wrong: Array[String] = []
+	var shown_npcs: int = 0
+	for npc: NpcData in CreatureDB.get_npcs():
+		var m := qm.marker_for(npc.npc_id)
+		var off := MapMath.to_minimap(Vector2(npc.position.x, npc.position.z), mm._center, mm.get_metres_per_px(), 0.0)
+		var entry: Array = []
+		for e: Array in snap:
+			if e[0] == npc.npc_id:
+				entry = e
+		var expect: bool = m != QuestRules.Marker.NONE and off.length() <= mm.icon_radius()
+		if expect != not entry.is_empty() or (expect and int(entry[1]) != Minimap.marker_icon(m)):
+			wrong.append(String(npc.npc_id))
+		shown_npcs += 1 if expect else 0
+	_check(wrong.is_empty() and shown_npcs >= 1, "minimap quest icons equal QuestRules.marker_for for every NPC in range (%d shown; wrong: %s)" % [shown_npcs, wrong])
+	_check(snap.all(func(e: Array) -> bool: return (e[2] as Vector2).length() <= mm.icon_radius()), "every icon sits inside the rim")
+	# Edge arrow toward an out-of-range beam target.
+	var tracker := qm.get_node("QuestTracker") as QuestTracker
+	var far := _make_quest("mm_far", &"test.x", [_objective(ObjectiveData.Type.VISIT, {"area_id": &"thornreach"})] as Array[ObjectiveData])
+	qm.register(far)
+	qm.accept(far.id)
+	qm.set_focus(far.id)
+	await _seconds(0.6)
+	mm.collect_icons()
+	_check(tracker.marker.get_target() != null and mm.has_goal_arrow(), "an out-of-range quest goal shows an arrow on the rim")
+	qm.abandon(far.id)
+	# Rotation follows the camera when set.
+	MapSettings.set_rotate(true)
+	var cam := get_viewport().get_camera_3d()
+	await _frames(2)
+	_check(cam != null and is_equal_approx(mm.get_angle(), MapMath.heading(cam.global_basis)), "Rotate minimap turns it with the camera")
+	MapSettings.set_rotate(false)
+	await _frames(2)
+	_check(mm.get_angle() == 0.0, "north up by default")
+	# Layout: clear of the stats panel, trackers, toast, target frame, combat log and creature frame.
+	var ob := main.get_node("Onboarding") as Onboarding
+	var combat := main.get_node("CombatHUD") as CombatHUD
+	GameManager.set_tutorial_step(4)
+	GameManager.emit_event(&"tutorial_changed")
+	hud.show_toast("A rather long toast message that would run all the way across the top of the screen if nothing stopped it")
+	await _frames(3)
+	var box := Rect2(mm.get_global_rect().position, Vector2(Minimap.SIZE, Minimap.SIZE + Minimap.LABEL_HEIGHT))
+	var others := {"stats and trackers": hud.tracker_slot.get_parent().get_global_rect(), "tutorial tracker": ob.tracker.get_global_rect(),
+		"toast": hud._toast_label.get_global_rect(), "target frame": combat.target_frame.get_global_rect(),
+		"combat log": combat._log_label.get_global_rect(), "creature frame": combat.creature_frame.get_global_rect(),
+		"tip card": ob.card.get_global_rect()}
+	var hits: Array[String] = []
+	for key: String in others:
+		if box.intersects(others[key] as Rect2):
+			hits.append(key)
+	var screen := get_viewport().get_visible_rect()
+	_check(hits.is_empty() and screen.encloses(box), "the minimap overlaps nothing on the HUD and stays on screen (%s)" % str(hits))
+	var hint: Label = null
+	for node: Node in hud.find_children("*", "Label", true, false):
+		if (node as Label).text == ControlsPanel.hint_text():
+			hint = node as Label
+	_check(hint != null and hint.get_minimum_size().x + 16.0 <= 1280.0, "the key hint line fits a 1280 px wide screen (%.0f px)" % (hint.get_minimum_size().x if hint != null else -1.0))
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	# No per-frame allocations: objects and static memory stay flat over 300 frames of minimap updates.
+	for i: int in 30:
+		mm._process(0.016)
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	var memory: float = Performance.get_monitor(Performance.MEMORY_STATIC)
+	for i: int in 300:
+		mm._process(0.016)
+	var d_obj: float = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
+	var d_mem: float = Performance.get_monitor(Performance.MEMORY_STATIC) - memory
+	_check(d_obj == 0.0 and d_mem < 16384.0, "300 minimap frames allocate nothing that stays (objects %+d, memory %+d bytes)" % [d_obj, d_mem])
+	main.queue_free()
+	await _frames(2)
+
+
+## Moves the player without physics: long jumps make the physics step print "Vector3 cannot be normalized" while the
+## ground collision catches up (also on main; F1 teleports do it too). These checks only need the position.
+func _jump(player: PlayerController, pos: Vector3) -> void:
+	player.set_physics_process(false)
+	player.teleport(pos)
+
+
+## The world map (M): fog of war, discovery, labels, tooltip, objective ring, waypoint, keys.
+func _test_world_map() -> void:
+	# Old saves: no discovered_pois field loads empty, visited areas kept.
+	GameManager.save_path = OLD_SAVE_FIXTURE
+	GameManager.load_game()  # read only
+	GameManager.save_path = TEST_SAVE
+	_check(GameManager.save_data.discovered_pois.is_empty() and GameManager.save_data.tokens == 321, "the pre_xp save loads with no discovered places and is otherwise unchanged")
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	var main: Node3D = await _spawn_main()
+	var wm := main.get_node("WorldMap") as WorldMap
+	var qm := main.get_node("QuestManager") as QuestManager
+	var tracker := qm.get_node("QuestTracker") as QuestTracker
+	var player := main.get_node("Player") as PlayerController
+	await _frames(3)
+	_check(wm != null and not wm.is_open and wm.map != null and wm.image.texture is Texture2D and wm.area_labels.size() == CreatureDB.get_areas().size(), "the world map is built and closed")
+	# M opens it (exact match: Shift+M does not), it locks input like any menu, M or Esc closes.
+	var m := InputEventKey.new()
+	m.physical_keycode = KEY_M
+	m.pressed = true
+	wm._unhandled_input(m)
+	var opened: bool = wm.is_open and GameManager.is_input_locked
+	wm._unhandled_input(m)
+	var shift_m := m.duplicate() as InputEventKey
+	shift_m.shift_pressed = true
+	wm._unhandled_input(shift_m)
+	_check(opened and not wm.is_open and not GameManager.is_input_locked, "M opens the world map (input locked, combat frozen) and closes it; Shift+M does not")
+	_check(ControlsPanel.CONTROLS.any(func(r: Array) -> bool: return r[0] == "M") and ControlsPanel.CONTROLS.any(func(r: Array) -> bool: return r[0] == "Shift+M" and r[1] == "Mute")
+		and ControlsPanel.hint_text().contains("M world map"), "controls list: M world map, Shift+M mute, - / = zoom; M in the hint line")
+	# Fog of war: every area registers through area_entered.
+	_check(wm.area_labels.all(func(l: Label) -> bool: return l.text == "???"), "a new game shows every area as ???")
+	var entered: Array[String] = []
+	var listener := func(id: StringName, data: Dictionary) -> void:
+		if id == &"area_entered":
+			entered.append(String(data.get("area_id", "")))
+	GameManager.game_event.connect(listener)
+	for area: AreaData in CreatureDB.get_areas():
+		_jump(player, Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
+		await _frames(2)
+	GameManager.game_event.disconnect(listener)
+	var mill: MapPoi = wm.map.get_poi(&"route1.hub_millbrook_mill")
+	_jump(player, Vector3(mill.position.x + 10.0, WorldTerrain.height_at(mill.position.x + 10.0, mill.position.y) + 0.5, mill.position.y))
+	await _frames(2)
+	(get_tree().get_first_node_in_group(&"hud") as GameHUD).minimap.discover_nearby()
+	var missing: Array[String] = []
+	for area: AreaData in CreatureDB.get_areas():
+		if not entered.has(String(area.id)) or not GameManager.save_data.visited_zones.has(String(area.id)):
+			missing.append(String(area.id))
+	_check(missing.is_empty(), "all 14 areas register through area_entered and are discovered (missing: %s)" % str(missing))
+	# The one-time map tip: on the first area (or place) found after the tutorial, old saves too; not during it.
+	var ob := main.get_node("Onboarding") as Onboarding
+	var has_map_tip := func() -> bool:
+		return ob.get_card_id() == "first_map" or ob._card_queue.any(func(c: Dictionary) -> bool: return c.get("id", "") == "first_map")
+	GameManager.game_event.connect(ob._on_tip_event)  # this test runs with Onboarding off; only its tips listen
+	GameManager.save_data.tips_enabled = false  # an old save: no onboarding hints, but this tip still shows
+	GameManager.set_tutorial_step(3)
+	GameManager.save_data.visited_zones.erase("pebble_rise")
+	GameManager.visit_zone(&"pebble_rise")
+	await _frames(2)
+	var during: bool = has_map_tip.call()
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	GameManager.save_data.visited_zones.erase("millbrook")
+	GameManager.visit_zone(&"millbrook")
+	await _frames(2)
+	_check(not during and has_map_tip.call(), "the first area found after the tutorial shows the one-time map tip (old saves too, not during the tutorial)")
+	GameManager.game_event.disconnect(ob._on_tip_event)
+	ob._card_queue.clear()
+	ob.dismiss_card()
+	GameManager.save_game()
+	GameManager.load_game()
+	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and not GameManager.save_data.discovered_pois.is_empty(), "discovered areas and places survive a save and reload")
+	wm.open()
+	await _frames(2)
+	var undiscovered: int = wm.area_labels.filter(func(l: Label) -> bool: return l.text.begins_with("???")).size()
+	_check(undiscovered == 0, "discovered areas show their names")
+	# Labels: no overlaps at 1280x720 and 1920x1080 (names only where a level band would collide).
+	for screen: Vector2 in [Vector2(1280.0, 720.0), Vector2(1920.0, 1080.0)]:
+		var rects := wm.layout_labels(WorldMap.map_rect_for(screen).size)
+		var overlaps: Array[String] = []
+		for i: int in rects.size():
+			for j: int in range(i + 1, rects.size()):
+				if rects[i].intersects(rects[j]):
+					overlaps.append("%s/%s" % [wm._areas[i].id, wm._areas[j].id])
+		var compacted: int = wm.compact.count(true)
+		var side := WorldMap.map_rect_for(screen).size
+		for r: Rect2 in rects:
+			if not Rect2(Vector2.ZERO, side).encloses(r):
+				overlaps.append("outside the map")
+			if r.intersects(wm.cartouche_rect(side)) or r.intersects(wm.compass_rect(side)):
+				overlaps.append("over the cartouche or compass")
+		_check(overlaps.is_empty(), "world map labels don't overlap at %dx%d (%d show the name only): %s" % [screen.x, screen.y, compacted, str(overlaps)])
+	wm._layout()
+	var some: AreaData = CreatureDB.get_area(&"goldmeadow_grass")
+	var tip := wm.tooltip_text(some)
+	_check(tip.contains("Goldmeadow") and tip.contains(some.level_text()) and tip.contains("Leafkit"), "hovering a discovered area shows name, level band and species")
+	var hover := InputEventMouseMotion.new()
+	hover.position = wm.world_to_overlay(some.center)
+	wm._on_overlay_input(hover)
+	_check(wm.tooltip.visible and wm.tooltip_label.text == tip, "the tooltip follows the mouse over an area")
+	GameManager.save_data.visited_zones.erase("goldmeadow_grass")
+	_check(wm.tooltip_text(some).begins_with("???") and not wm.tooltip_text(some).contains("Leafkit"), "an undiscovered area's tooltip hides its species")
+	GameManager.save_data.visited_zones.append("goldmeadow_grass")
+	# Places: hovering a discovered hub, the village or the gate shows its name and quest givers; undiscovered ones
+	# have no marker and no tooltip.
+	var farm := wm.map.get_poi(&"route1.hub_brightfield_farmstead")
+	var gate := wm.map.get_poi(&"route1.east_gate")
+	GameManager.save_data.discovered_pois.erase(String(gate.id))
+	_check(farm != null and gate != null and wm.poi_at_px(wm.world_to_overlay(gate.position)) == null, "an undiscovered gate has no marker to hover")
+	GameManager.discover_poi(farm)
+	var farm_tip := wm.poi_tooltip_text(farm)
+	hover.position = wm.world_to_overlay(farm.position)
+	wm._on_overlay_input(hover)
+	_check(wm.poi_at_px(hover.position) == farm and farm_tip.begins_with("Brightfield Farmstead") and farm_tip.contains("Farmer Tobin") and farm_tip.contains("Wren")
+		and wm.tooltip.visible and wm.tooltip_label.text == farm_tip, "hovering a hub shows its name and quest givers (over the area under it): %s" % farm_tip.replace("\n", " | "))
+	var village_tip := wm.poi_tooltip_text(wm.map.get_poi(&"route1.village"))
+	_check(village_tip.begins_with("Goldmeadow Village") and village_tip.contains("Elder Maren"), "the village tooltip lists its quest giver")
+	_jump(player, Vector3(gate.position.x - 20.0, WorldTerrain.height_at(gate.position.x - 20.0, gate.position.y) + 0.5, gate.position.y))
+	var mini := (get_tree().get_first_node_in_group(&"hud") as GameHUD).minimap
+	mini._process(Minimap.DISCOVER_SECONDS + 0.1)
+	_check(GameManager.is_poi_discovered(gate) and wm.poi_at_px(wm.world_to_overlay(gate.position)) == gate and wm.poi_tooltip_text(gate).contains("Warden Sol"),
+		"walking near the east gate discovers it; it then shows as a marker with a tooltip")
+	# The focused quest's objective ring.
+	var q := _make_quest("wm_ring", &"test.x", [_objective(ObjectiveData.Type.KILL, {"species": &"voltlynx", "area_id": &"stormcrag", "count": 2})] as Array[ObjectiveData])
+	qm.register(q)
+	qm.accept(q.id)
+	qm.set_focus(q.id)
+	var ring := tracker.objective_ring()
+	var storm := CreatureDB.get_area(&"stormcrag")
+	_check(ring.size() == 2 and (ring[0] as Vector2) == storm.center and is_equal_approx(float(ring[1]), storm.radius), "the ring marks the focused quest's objective area")
+	# Waypoint: right-click sets it, again clears it, outside the image and over a button nothing happens.
+	var spot := wm.world_to_overlay(Vector2(200.0, 200.0))
+	var click := func(at: Vector2) -> void:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT
+		ev.pressed = true
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)  # viewport coordinates (the headless window is tiny)
+		var up := ev.duplicate() as InputEventMouseButton
+		up.pressed = false
+		get_viewport().push_input(up, true)
+	click.call(wm.overlay.get_global_rect().position + spot)
+	await _frames(1)
+	var set_ok: bool = tracker.has_waypoint() and tracker.get_waypoint().distance_to(Vector2(200.0, 200.0)) < 2.0
+	await _seconds(0.6)
+	_check(set_ok and tracker.marker.get_target() == tracker._waypoint_point and tracker.marker.get_target_name() == "Waypoint", "right-click on the map sets a waypoint; the gold beam points there")
+	click.call(wm.overlay.get_global_rect().position + spot + Vector2(4.0, 3.0))
+	await _frames(1)
+	_check(not tracker.has_waypoint(), "right-clicking the waypoint clears it")
+	var outside := wm.overlay.get_global_rect().position + Vector2(-20.0, 40.0)
+	click.call(outside)
+	await _frames(1)
+	var over_button := wm.close_button.get_global_rect().get_center()
+	click.call(over_button)
+	await _frames(1)
+	_check(not tracker.has_waypoint() and wm.is_open and not wm.right_click(Vector2(-5.0, 10.0)), "right-clicks outside the map image or on the Close button are ignored")
+	wm.right_click(spot)
+	_check(tracker.has_waypoint(), "waypoint set again")
+	wm.close()
+	_check(not wm.is_open and not GameManager.is_input_locked, "Esc / Close leaves the map")
+	var wp := tracker.get_waypoint()
+	_jump(player, Vector3(wp.x + 3.0, WorldTerrain.height_at(wp.x + 3.0, wp.y) + 0.5, wp.y))
+	await _seconds(0.7)
+	_check(not tracker.has_waypoint() and tracker.marker.get_target() != tracker._waypoint_point, "arriving at the waypoint clears it; the beam goes back to the quest")
+	var dp := main.get_node("DebugPanel") as DebugPanel
+	dp._on_reset_map()
+	var kept: Array[String] = GameManager.save_data.visited_zones.duplicate()
+	_check(GameManager.save_data.discovered_pois.is_empty() and kept.all(func(z: String) -> bool: return Economy.first_visit_bonus(StringName(z)) > 0),
+		"F1 Reset map discovery greys the map but keeps bonus areas found (no bonus pays twice)")
+	dp._on_reveal_map()
+	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and GameManager.save_data.discovered_pois.size() == wm.map.pois.size() - 1,
+		"F1 Reveal map finds every area and place")
+	player.set_physics_process(true)
+	main.queue_free()
+	await _frames(2)
 
 
 func _test_world_tutorial() -> void:

@@ -762,6 +762,8 @@ def build():
     s.node("StartMenu", None, ".", None, instance=r_start)
     s.node("SettingsPanel", None, ".", None, instance=r_settings)
     s.node("ControlsPanel", None, ".", None, instance=r_controls)
+    s.node("WorldMap", "CanvasLayer", ".",
+           {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/map/world_map.gd")})
     s.node("QuestManager", "Node", ".",
            {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/quests/quest_manager.gd")})
     # World combat last: its input handlers run first (Esc clears a target before the pause menu sees it).

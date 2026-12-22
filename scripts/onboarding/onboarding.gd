@@ -120,12 +120,12 @@ func _build_card() -> void:
 	add_child(card_layer)
 	card = UIKit.make_panel(Color(0.1, 0.08, 0.06, 0.95), 12)
 	card.name = "TipCard"
-	# Top right, under the toast strip: clear of the battle menu and log at the bottom.
+	# Top right, under the minimap: clear of the battle menu and log at the bottom.
 	card.anchor_left = 1.0
 	card.anchor_right = 1.0
 	card.offset_left = -376.0
 	card.offset_right = -16.0
-	card.offset_top = 84.0
+	card.offset_top = Minimap.MARGIN + Minimap.SIZE + Minimap.LABEL_HEIGHT + 16.0
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_layer.add_child(card)
@@ -411,6 +411,8 @@ static func tip_text(id: String) -> Array[String]:
 			return ["Your first quest", "Press L for your quest log; the gold beam points to your next objective."]
 		"first_quest_ready":
 			return ["Quest complete", "Return to the giver to turn in."]
+		"first_map":
+			return ["The world map", "Press M for the world map; right-click it to set a waypoint."]
 	return []
 
 
@@ -431,6 +433,10 @@ func _on_tip_event(id: StringName, data: Dictionary) -> void:
 			show_tip("first_quest_accepted", "", true)
 		&"quest_ready":
 			show_tip("first_quest_ready", "", true)
+		&"zone_discovered", &"poi_discovered":
+			# The first area or place found after the tutorial (old saves too).
+			if not GameManager.is_tutorial_active():
+				show_tip("first_map", "", true)
 		&"pull_done":
 			if bool(data.get("any_duplicate", false)):
 				show_tip("first_duplicate")

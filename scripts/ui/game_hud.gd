@@ -1,6 +1,9 @@
 class_name GameHUD
 extends CanvasLayer
-## Always-on overlay: token count, pity, interaction prompt, toasts, control hints.
+## Always-on overlay: token count, pity, interaction prompt, toasts, control hints, the minimap.
+
+## The toast strip stays this far from both sides, so it never runs under the minimap.
+const TOAST_SIDE_MARGIN: float = Minimap.SIZE + Minimap.MARGIN * 2.0
 
 ## Holds the onboarding goal tracker panel under the stats (empty when no goal is active).
 var tracker_slot: VBoxContainer
@@ -14,6 +17,8 @@ var _toast_tween: Tween
 var _banner_label: Label
 var _banner_subtitle: Label
 var _banner_tween: Tween
+## Round map, top right (scripts/map/minimap.gd).
+var minimap: Minimap
 
 
 func _ready() -> void:
@@ -59,6 +64,9 @@ func _ready() -> void:
 	# Toast (top centre)
 	_toast_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD, true)
 	_anchor_strip(_toast_label, true, 24.0, 64.0)
+	_toast_label.offset_left = TOAST_SIDE_MARGIN  # centred, clear of the minimap on the right
+	_toast_label.offset_right = -TOAST_SIDE_MARGIN
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_toast_label.add_theme_constant_override("outline_size", 8)
 	_toast_label.modulate.a = 0.0
@@ -77,6 +85,9 @@ func _ready() -> void:
 	_banner_subtitle.add_theme_constant_override("outline_size", 8)
 	_banner_subtitle.modulate.a = 0.0
 	root.add_child(_banner_subtitle)
+
+	minimap = Minimap.new()
+	root.add_child(minimap)
 
 	# Controls hint (bottom left)
 	var hint := UIKit.make_label(
@@ -117,6 +128,7 @@ func set_prompt(text: String) -> void:
 
 ## Fades the zone name (and an optional subtitle such as "Lv 8-14") in, holds, then fades out.
 func show_zone_banner(zone_name: String, subtitle: String = "") -> void:
+	minimap.set_area_name(zone_name)
 	_banner_label.text = zone_name
 	_banner_subtitle.text = subtitle
 	if _banner_tween != null:

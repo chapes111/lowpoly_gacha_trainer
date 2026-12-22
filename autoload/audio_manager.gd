@@ -48,9 +48,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"mute") and not event.is_echo():
+	if event.is_action_pressed(&"mute", false, true):
 		toggle_mute()
-		GameManager.toast("Sound off (M)" if _muted else "Sound on (M)")
+		GameManager.toast("Sound off (Shift+M)" if _muted else "Sound on (Shift+M)")
 		get_viewport().set_input_as_handled()
 
 

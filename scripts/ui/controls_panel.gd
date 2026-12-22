@@ -12,7 +12,9 @@ const CONTROLS: Array[Array] = [
 	["E", "Interact"],
 	["P", "Party"],
 	["L", "Quest log"],
-	["M", "Mute"],
+	["M", "World map (right-click sets a waypoint)"],
+	["- / =", "Minimap zoom"],
+	["Shift+M", "Mute"],
 	["H", "Controls"],
 	["Tab / Shift+Tab", "Next / previous target"],
 	["1-6", "Your creature's abilities: face your target (hold right mouse to turn)"],
@@ -23,7 +25,7 @@ const CONTROLS: Array[Array] = [
 ]
 
 ## Short form for the HUD's bottom hint line.
-const HINT_KEYS: Array[String] = ["WASD", "Space", "Hold right mouse", "E", "P", "L", "H", "Tab / Shift+Tab", "Esc"]
+const HINT_KEYS: Array[String] = ["WASD", "Hold right mouse", "E", "P", "L", "M", "H", "Tab / Shift+Tab", "Esc"]
 
 
 static func hint_text() -> String:

@@ -4,6 +4,8 @@ extends Node
 ##   desktop: godot res://tests/world_bench.tscn -- [soak] [novsync] [nowarm] [only=<phases>] [area=<id>] [shots=<dir>]
 ## drop=<node>,<node>: frees those world nodes after loading (A/B a system's cost, e.g. drop=Quests,QuestManager).
 ## only=hud (asked for by name): a still of the HUD with a tutorial goal, five tracked quests and a fight, for layout checks.
+## only=map (asked for by name): the world map with half the areas discovered, a focused quest and a waypoint.
+## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
 ## areas = a run through the area with the most mobs and a fight there, all its camps awake.
@@ -173,6 +175,10 @@ func _run() -> void:
 
 	if _only.has("hud"):
 		await _phase_hud()
+	if _only.has("map"):
+		await _phase_map()
+	if _only.has("ortho"):
+		await _phase_ortho()
 	if _only.has("look"):
 		await _phase_look()
 	if _only.has("firstuse"):
@@ -753,6 +759,92 @@ func _phase_hud() -> void:
 	if wc.unit != null:
 		wc.unit.heal_full()
 	await _shot("hud_%dx%d" % [get_window().size.x, get_window().size.y])
+
+
+func _phase_map() -> void:
+	_status("map")
+	var areas := CreatureDB.get_areas()
+	for i: int in areas.size():
+		if i % 2 == 0 and not GameManager.save_data.visited_zones.has(String(areas[i].id)):
+			GameManager.save_data.visited_zones.append(String(areas[i].id))
+	var map := CreatureDB.get_map(&"route1")
+	for poi: MapPoi in map.pois.slice(0, 4) + [map.get_poi(&"route1.east_gate")]:
+		GameManager.discover_poi(poi)
+	var qm := world.get_node("QuestManager") as QuestManager
+	var q := QuestData.new()
+	q.id = &"bench.map"
+	q.title = "Bench map quest"
+	q.giver_npc_id = &"route1.scout_pell"
+	q.turn_in_npc_id = &"route1.scout_pell"
+	var obj := ObjectiveData.new()
+	obj.type = ObjectiveData.Type.KILL
+	obj.species = &"voltlynx"
+	obj.area_id = &"galewatch"
+	obj.count = 4
+	q.objectives.append(obj)
+	qm.register(q)
+	qm.accept(q.id)
+	qm.set_focus(q.id)
+	(qm.get_node("QuestTracker") as QuestTracker).set_waypoint(Vector2(300.0, 250.0))
+	_place(_on_ground(150.0, 20.0), PI * 0.75, -18.0, 9.0)
+	await _wait(1.5)
+	var wm := world.get_node("WorldMap") as WorldMap
+	wm.open()
+	await _wait(1.0)
+	var hover := InputEventMouseMotion.new()
+	hover.position = wm.world_to_overlay(CreatureDB.get_area(&"goldmeadow_grass").center)
+	wm._on_overlay_input(hover)
+	await _wait(0.5)
+	await _shot("map_%dx%d" % [get_window().size.x, get_window().size.y])
+	wm.close()
+	await _wait(1.0)  # let the close sound finish before the bench quits
+
+
+## A top-down orthographic render of the whole map in ORTHO_TILE m tiles, saved as <shots>/ortho.png (2 px per
+## metre) for tools/bake_map.py --render. Run with --resolution 512x512; the player, mobs, beam, 3D labels, the
+## mountain backdrop and the HUD are hidden and the fog is off.
+const ORTHO_TILE: float = 128.0
+const ORTHO_PX: int = 256
+
+
+func _phase_ortho() -> void:
+	_status("orthographic map render")
+	for hud: Node in get_tree().get_nodes_in_group(&"hud"):
+		(hud as CanvasLayer).visible = false
+	for n: Node in world.find_children("*", "Node3D", true, false):
+		if n is WildMob or n is GoalMarker or n is Label3D or n == player:
+			(n as Node3D).visible = false
+	(world.get_node("Backdrop") as Node3D).visible = false  # the mountain ring reaches inside the map's edge
+	(world.get_node("WorldCombat") as WorldCombat).avatar.visible = false
+	var env: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
+	env.fog_enabled = false
+	env.volumetric_fog_enabled = false
+	var sun := world.get_node("Sun") as DirectionalLight3D
+	sun.directional_shadow_max_distance = 300.0
+	rig.process_mode = Node.PROCESS_MODE_DISABLED
+	arm.process_mode = Node.PROCESS_MODE_DISABLED
+	cam.top_level = true
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = ORTHO_TILE
+	cam.near = 1.0
+	cam.far = 400.0
+	var tiles: int = int(1024.0 / ORTHO_TILE)
+	var big := Image.create(tiles * ORTHO_PX, tiles * ORTHO_PX, false, Image.FORMAT_RGB8)
+	for ty: int in tiles:
+		for tx: int in tiles:
+			var c := Vector2(-512.0 + (tx + 0.5) * ORTHO_TILE, -512.0 + (ty + 0.5) * ORTHO_TILE)
+			cam.global_transform = Transform3D(Basis.from_euler(Vector3(-PI * 0.5, 0.0, 0.0)), Vector3(c.x, 120.0, c.y))
+			for i: int in 4:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			img.convert(Image.FORMAT_RGB8)
+			img.resize(ORTHO_PX, ORTHO_PX, Image.INTERPOLATE_LANCZOS)
+			big.blit_rect(img, Rect2i(0, 0, ORTHO_PX, ORTHO_PX), Vector2i(tx * ORTHO_PX, ty * ORTHO_PX))
+	if _shots != "":
+		big.save_png(_shots + "/ortho.png")
+	print("BENCH ortho saved ", big.get_size())
 
 
 func _phase_fight() -> void:

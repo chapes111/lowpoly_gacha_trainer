@@ -19,6 +19,8 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
   - Kenney Nature Kit (`kenney_nature-kit`)
   - Kenney Casino Audio (`kenney_casino-audio`: `tools/make_sfx.py` reads `~/game-assets/kenney_casino-audio/Audio`)
 - **After cloning:** `godot --headless --import`.
+- **Python 3** runs the generators in `tools/` (standard library only), except `tools/bake_map.py`, which needs
+  numpy and Pillow (`pip3 install numpy pillow`).
 - **Save and settings** live in `~/.local/share/godot/app_userdata/Lowpoly Gacha Trainer/` (`savegame.tres`,
   `settings.cfg`). Copy them over to keep your progress.
 
@@ -39,8 +41,10 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | 1-6 | World combat: the abilities of the creature you control (takes control of it). Face your target: hold right mouse to turn |
 | Z / X / C | Make your 1st / 2nd / 3rd party creature the active one (not during combat) |
 | T | World combat: throw your cheapest orb at the target (2.5 s; T again or moving cancels) |
-| M | Mute / unmute |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area and quest hub, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, finish focused quest, reset all quests, quest pacing report, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| M | World map (Esc or M closes it). Right-click on it: set a waypoint for the gold beam; right-click it again to clear it |
+| - / = | Minimap zoom (also the round buttons on its rim) |
+| Shift+M | Mute / unmute (also in Settings) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area and quest hub, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, finish focused quest, reset all quests, quest pacing report, reveal map, reset map discovery, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
 
 ## Desktop builds
 Presets `macOS` (universal, signed ad hoc with the system `codesign`) and `Windows` (x86_64):
@@ -78,7 +82,8 @@ Esc releases the pointer; click the game to lock it again. The game also autosav
 
 ## First start and the tutorial
 The game opens on a start menu: Continue (only when a save exists), New Game (asks before erasing a save,
-then restarts the world), Settings (Volume, Mute, Reduced effects, Skip summon cinematics, Replay tutorial;
+then restarts the world), Settings (Volume, Mute, Reduced effects, Skip summon cinematics, Show minimap, Rotate
+minimap with the camera, Replay tutorial;
 the same values the F1 panel shows) and Controls. The first click is also what lets the browser play sound.
 
 A new game starts a short tutorial: a goal panel under the token count (with Skip tutorial) and a gold beam
@@ -90,7 +95,26 @@ load with it finished and with no hints.
 
 When the tutorial ends (or is skipped), its last card and the gold beam send you to Elder Maren by the fountain,
 the first quest giver. Two one-time tips follow: on the first accepted quest (L opens the log) and when a quest is
-first ready to turn in. They also show on old saves that finished the tutorial.
+first ready to turn in. They also show on old saves that finished the tutorial. A third one-time tip, on the first
+area or place found after the tutorial, explains the world map (M) and waypoints.
+
+## Maps
+- **Minimap** (top right of the HUD, 180 px): the baked map of Route 1 around you, north up (Settings can rotate it
+  with the camera), the current area's name under it. It shows the village, the quest hubs and the gate once found,
+  the givers' quest marks (`!` / `?`) and a gold arrow on its rim towards your quest goal or waypoint. `-` / `=` zoom
+  (80 to 300 m across, saved). Settings > Show minimap hides it.
+- **World map** (M): the whole route with a title cartouche and a compass rose. Areas you haven't visited are grey
+  "???"; visited ones show their name and level band (where labels would overlap, the name only: the levels are in
+  the tooltip). Hover an area for its levels and species, or the village, a hub or the gate for its quest givers.
+  A gold ring marks your focused quest's area. Right-click sets a waypoint (the gold beam follows it until you
+  arrive); right-click it again to clear it. Like every menu it freezes the fight around you.
+- **Discovery**: walking within 40 m of a hub or the gate finds it ("Discovered ..."), and areas count as found
+  when you enter them. Both are saved (`SaveData.discovered_pois`, `visited_zones`); the village is always known.
+- **Data**: one `MapData` per map (`resources/maps/route1.tres`, written by `tools/generate_quests.py`) with its
+  bounds, places and two textures, both baked by `tools/bake_map.py`: the world map is a painted map (hill and
+  tree glyphs, inked ridges and road, parchment), the minimap an orthographic render of the real world
+  (`tests/world_bench.tscn -- only=ortho`, then `bake_map.py --render`). Lossless WebP masters in git, imported
+  as lossy WebP (0.9 and 0.85). Rerun both when the ground changes.
 
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
@@ -123,6 +147,8 @@ res://
 │   ├── item_data.gd               # ItemData: orb / heal / revive / quest item
 │   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
 │   ├── quest_data.gd, objective_data.gd, npc_data.gd  # quests, their objectives, quest givers
+│   ├── map_data.gd, map_poi.gd    # MapData (bounds, texture, places) and MapPoi (village, hub, gate)
+│   ├── maps/route1.tres           # Route 1's map data (tools/generate_quests.py)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves
@@ -132,7 +158,7 @@ res://
 │   └── zones/*.tres               # turn-based tables: goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web, WebBench, macOS and Windows export presets
 ├── .github/workflows/deploy-web.yml  # publish to GitHub Pages (started by hand)
-├── assets/                        # models/ + asset_manifest.json (see assets/README.md)
+├── assets/                        # models/ + asset_manifest.json (see assets/README.md); map/route1{,_minimap}.webp (tools/bake_map.py)
 ├── scenes/
 │   ├── main.tscn                  # world: town, tavern, wild zone, player, HUD, battle UI
 │   ├── player/player.tscn
@@ -155,6 +181,8 @@ res://
 │   ├── onboarding/{tutorial_steps,onboarding,goal_marker}.gd  # tutorial goals, tracker, marker, hint cards
 │   ├── quests/quest_rules.gd      # QuestRules: states, progress, markers (pure, tested)
 │   ├── quests/{quest_manager,quest_giver,quest_dialog,quest_log,quest_tracker}.gd
+│   ├── map/{map_math,map_settings,map_icons}.gd  # map coordinates (pure, tested), minimap settings, map icons
+│   ├── map/{minimap,world_map}.gd, map/minimap.gdshader  # HUD minimap and the world map (M)
 │   ├── battle/{battle_state,battle_ui,battle_rewards,tall_grass_zone}.gd
 │   ├── combat/{combat_config,combat_math,combat_unit,combat_sim}.gd  # world combat rules (pure, tested)
 │   ├── combat/{combat_rules,threat_table,status_effect,companion_ai}.gd  # party rules (pure, tested)
@@ -165,6 +193,7 @@ res://
 │   └── world/main.gd
 ├── tests/smoke_test.{tscn,gd}    # headless smoke test (see Testing)
 ├── tests/fixtures/pre_xp_save.tres  # save from before levelling (old-save compatibility check)
+├── tools/bake_map.py              # bakes the world map (and, from a render, the minimap) textures (--check: up to date?)
 └── tools/{generate_content.py,generate_quests.py,generate_world.py,make_sfx.py,serve_web.py}   # regenerate .tres / main.tscn / sound effects (make_sfx.py <id> = only that one), serve web build
 ```
 
@@ -191,13 +220,14 @@ Main (Node3D, main.gd)
 ├── Quests                      # Hub_<name> (props) with Giver_<npc> (quest_giver.gd, an Interactable)
 ├── TeleportPoints              # Marker3Ds: Town, one per area and one per hub (F1 teleports)
 ├── Player                      # instance of player.tscn
-├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel)
+├── HUD (CanvasLayer)           # layer 5 (TrackerSlot under the stats holds the tutorial goal panel; Minimap top right)
 ├── BattleUI (CanvasLayer)      # layer 10, listens to GameManager.wild_battle_requested
 ├── DebugPanel, PartyUI
 ├── Onboarding (Node)           # tutorial: listens to GameManager.game_event; GoalMarker + TipLayer (layer 25)
 ├── StartMenu (CanvasLayer)     # layer 30: boot menu and Esc pause menu
 ├── SettingsPanel, ControlsPanel  # layer 31
-├── QuestManager (Node)         # quest state; builds QuestDialog, QuestLog and QuestTracker (+ QuestBeam)
+├── WorldMap (CanvasLayer)      # layer 12: the world map (M), a ModalUI
+├── QuestManager (Node)         # quest state; builds QuestDialog, QuestLog and QuestTracker (+ QuestBeam, waypoint)
 ├── WorldCombat (Node)          # last, so its input runs first (Esc clears a target before the pause menu);
 │                               #   CreatureAvatar (layer 6 "creature"), TargetRing, CombatText
 └── CombatHUD (CanvasLayer)     # layer 6: target / creature frames, hotbar, cast bar
@@ -358,7 +388,9 @@ whiteout, orb throws, the HUD, facing, the target ring, HP bars, stable resource
 the tutorial walkthrough in Goldmeadow. For quests it checks states, gating, progress and kill credit by
 area, drops, rewards paid once, abandon, save and reload, givers and markers, the dialog, log, tracker and beam,
 the HUD layout with five tracked quests, the one-time tips and every Route 1 quest's targets, levels and hub
-spacing. It prints PASS/FAIL per check
+spacing. For maps it checks the coordinates, the baked texture and bounds, discovery (save, reload, old saves),
+minimap icons against the quest markers, zoom, settings, no per-frame allocations, the world map's labels at
+1280x720 and 1920x1080, tooltips, the objective ring, waypoints and the M / Shift+M keys. It prints PASS/FAIL per check
 and exits 1 on any failure. It writes only to `user://smoke_test_save.tres` (via `GameManager.save_path`)
 and deletes it afterwards, so your real save is never touched.
 

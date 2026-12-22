@@ -148,6 +148,15 @@ func _build_ui() -> void:
 		qb.add_theme_font_size_override("font_size", 14)
 		qb.pressed.connect(spec[1] as Callable)
 		quest_row.add_child(qb)
+	var map_row := HBoxContainer.new()
+	map_row.add_theme_constant_override("separation", 8)
+	right.add_child(map_row)
+	for spec: Array in [["Reveal map", _on_reveal_map], ["Reset map discovery", _on_reset_map]]:
+		var mb := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.add_theme_font_size_override("font_size", 14)
+		mb.pressed.connect(spec[1] as Callable)
+		map_row.add_child(mb)
 	var preview_row := HBoxContainer.new()
 	preview_row.add_theme_constant_override("separation", 6)
 	right.add_child(preview_row)
@@ -187,7 +196,7 @@ func _build_ui() -> void:
 		vol_row.add_child(slider)
 		_volume_sliders[bus] = slider
 	_mute_check = CheckBox.new()
-	_mute_check.text = "Mute all sound (M)"
+	_mute_check.text = "Mute all sound (Shift+M)"
 	_mute_check.button_pressed = AudioManager.is_muted()
 	_mute_check.toggled.connect(func(on: bool) -> void:
 		if on != AudioManager.is_muted():
@@ -460,6 +469,31 @@ func _on_finish_quest() -> bool:
 			GameManager.add_item(obj.item_id, obj.count - GameManager.get_item_count(obj.item_id))
 	qm._store(quest, qm.progress(quest.id), full)
 	return true
+
+
+## Marks every area visited and every map place discovered (no first-visit tokens).
+func _on_reveal_map() -> void:
+	for area: AreaData in CreatureDB.get_areas():
+		if not GameManager.save_data.visited_zones.has(String(area.id)):
+			GameManager.save_data.visited_zones.append(String(area.id))
+	for map: MapData in CreatureDB.get_maps():
+		for poi: MapPoi in map.pois:
+			if not poi.always_known and not GameManager.save_data.discovered_pois.has(String(poi.id)):
+				GameManager.save_data.discovered_pois.append(String(poi.id))
+	GameManager.save_game()
+	GameManager.toast("Map revealed.")
+
+
+## Forgets the areas and places found. Areas with a first-visit bonus stay found, so no bonus pays twice.
+func _on_reset_map() -> void:
+	var keep: Array[String] = []
+	for zone_id: String in GameManager.save_data.visited_zones:
+		if Economy.first_visit_bonus(StringName(zone_id)) > 0:
+			keep.append(zone_id)
+	GameManager.save_data.visited_zones = keep
+	GameManager.save_data.discovered_pois.clear()
+	GameManager.save_game()
+	GameManager.toast("Map discovery reset (bonus areas stay found, so no bonus pays twice).")
 
 
 ## Forgets every quest, taken or turned in (quest items too).

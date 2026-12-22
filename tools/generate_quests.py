@@ -4,6 +4,7 @@
     resources/items/<map>.<item>.tres     quest items (ItemData kind QUEST)
     resources/npcs/<map>.<npc>.tres       quest givers (NpcData), placed at their hub
     resources/quests/<map>.<quest>.tres   quests (QuestData with ObjectiveData)
+    resources/maps/<map>.tres             the map (MapData): bounds, baked texture, the hubs as points of interest
 
     python3 tools/generate_quests.py          # write; then tools/generate_world.py places the hubs and givers
     python3 tools/generate_quests.py --check  # write nothing; exit 1 if the files on disk differ
@@ -335,6 +336,41 @@ def npc_tres(npc, pos):
     ])
 
 
+MAP_NAME = "Route 1"
+MAP_BOUNDS = ((-512, -512), (512, 512))  # the baked texture covers the whole heightmap (tools/bake_map.py)
+MAP_TEXTURE = "res://assets/map/%s.webp" % MAP              # the painted world map (tools/bake_map.py)
+MAP_MINIMAP_TEXTURE = "res://assets/map/%s_minimap.webp" % MAP  # the orthographic render (bake_map.py --render)
+POI_KIND = {"Village": 0, "East Gate": 2}  # MapPoi.Kind; everything else is a hub (1)
+
+
+def poi_id(hub_name):
+    if hub_name == "Village":
+        return "%s.village" % MAP
+    if hub_name == "East Gate":
+        return "%s.east_gate" % MAP
+    return "%s.hub_%s" % (MAP, re.sub(r"[^a-z0-9]+", "_", hub_name.lower()).strip("_"))
+
+
+def map_tres(spots):
+    """MapData with one MapPoi per hub (the village is always known)."""
+    lines = ['[gd_resource type="Resource" script_class="MapData" format=3]', "",
+             '[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]',
+             '[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]', ""]
+    for i, (name, _, _, _, _) in enumerate(HUBS):
+        x, _, z = spots[name]
+        lines += ['[sub_resource type="Resource" id="Poi_%d"]' % i, 'script = ExtResource("2_poi")',
+                  'id = &"%s"' % poi_id(name), "display_name = %s" % q("Goldmeadow Village" if name == "Village" else name),
+                  "kind = %d" % POI_KIND.get(name, 1), "position = Vector2(%g, %g)" % (x, z), "hub = %s" % q(name),
+                  "always_known = %s" % ("true" if name == "Village" else "false"), ""]
+    (x0, z0), (x1, z1) = MAP_BOUNDS
+    lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(MAP_NAME),
+              "world_min = Vector2(%g, %g)" % (x0, z0), "world_max = Vector2(%g, %g)" % (x1, z1),
+              "texture_path = %s" % q(MAP_TEXTURE),
+              "minimap_texture_path = %s" % q(MAP_MINIMAP_TEXTURE),
+              'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(HUBS))), ""]
+    return "\n".join(lines)
+
+
 def objective_props(o):
     kind = o[0]
     if kind == "kill":
@@ -374,7 +410,9 @@ def outputs():
     out = {}
     for item_id, name, desc, col in QUEST_ITEMS:
         out[os.path.join(ROOT, "resources", "items", "%s.%s.tres" % (MAP, item_id))] = item_tres(item_id, name, desc, col)
-    positions = npc_positions(hub_spots())
+    spots = hub_spots()
+    positions = npc_positions(spots)
+    out[os.path.join(ROOT, "resources", "maps", "%s.tres" % MAP)] = map_tres(spots)
     for npc in NPCS:
         out[os.path.join(ROOT, "resources", "npcs", "%s.%s.tres" % (MAP, npc[0]))] = npc_tres(npc, positions[npc[0]])
     tiers = species_tiers()
