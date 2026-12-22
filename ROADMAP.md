@@ -152,6 +152,7 @@ Branch `feature/xp-pacing` (2026-12-21):
   recommended level or 1-2 over (was 2-4 over) and ends at Lv 17, under the top area level of 18 (was 21). The 1-under target
   is out of reach through quest XP alone: with no quest XP at all the quests' own kills still arrive at the
   recommended level
+- [ ] Pacing: revisit after a full playthrough; next lever is a steeper XP curve.
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
