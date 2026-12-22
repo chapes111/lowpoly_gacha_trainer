@@ -223,6 +223,9 @@ def gate_subs():
     return lines
 
 
+PLACES = getattr(M, "PLACES", [])  # named places without camps: (name, x, z, radius)
+
+
 def packed4(rows):
     return "PackedVector4Array(%s)" % ", ".join("%g, %g, %g, %g" % r for r in rows)
 
@@ -256,6 +259,10 @@ def map_tres(spots):
               "safe_zones = %s" % packed4(M.SAFE_ZONES),
               "scatter_half = %g" % M.SCATTER_HALF, "scatter_clear_circles = PackedVector3Array(%s)" % circles,
               "scatter_clear_boxes = %s" % packed4(M.SCATTER_CLEAR_BOXES),
+              "place_circles = PackedVector3Array(%s)" % ", ".join("%g, %g, %g" % (x, z, r) for _, x, z, r in PLACES),
+              "place_names = PackedStringArray(%s)" % ", ".join(q(n) for n, _, _, _ in PLACES),
+              ] + (["terrain_collision_radius = %d" % M.TERRAIN_COLLISION_RADIUS]
+                   if getattr(M, "TERRAIN_COLLISION_RADIUS", 0) else []) + [
               "texture_path = %s" % q("res://assets/map/%s.webp" % MAP),
               "minimap_texture_path = %s" % q("res://assets/map/%s_minimap.webp" % MAP),
               'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(pois))),

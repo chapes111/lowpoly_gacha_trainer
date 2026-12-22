@@ -39,6 +39,12 @@ enum Kind { ROUTE, TOWN, DUNGEON }
 @export var pois: Array[MapPoi] = []
 ## Ways to other maps (Route 1's east gate to Larkhaven, ...).
 @export var gates: Array[GateData] = []
+## Named places without wild creatures (the zone banner shows them): circles (x, z, radius) and their names.
+@export var place_circles: PackedVector3Array = PackedVector3Array()
+@export var place_names: PackedStringArray = PackedStringArray()
+## Terrain3D collision: 0 builds it for the whole map at once; more builds it only within this many metres of the
+## camera (tools/bake_terrain3d.gd writes it into the ground scene). Keep it above CombatConfig.CAMP_SLEEP_RADIUS.
+@export var terrain_collision_radius: int = 0
 
 var _texture: Texture2D = null
 var _texture_loaded: bool = false
@@ -58,6 +64,15 @@ func get_gate(gate_id: StringName) -> GateData:
 
 
 ## "Lv 18–20": the lowest and highest level of the map's areas ("" for a map without wild areas).
+## The named place (no wild creatures, e.g. "Eastwatch Post") around `pos`, or "".
+func place_at(pos: Vector3) -> String:
+	for i: int in mini(place_circles.size(), place_names.size()):
+		var c: Vector3 = place_circles[i]
+		if Vector2(pos.x - c.x, pos.z - c.y).length() < c.z:
+			return place_names[i]
+	return ""
+
+
 func level_band() -> String:
 	var lo: int = 0
 	var hi: int = 0

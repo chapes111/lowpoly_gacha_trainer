@@ -198,6 +198,12 @@ Branch `feature/map-framework` (2026-12-21):
   1.4 s there, 1.7 s back (target 2.0 s). Playtest 1: F1 gained "Knock out now", "Slow camp respawns" (x10) and a
   Force encounter that works on maps without camps (camps refill after 30 s, faster than a round trip).
 - [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
+  - [x] 3a, terrain and town (look review pending): own 512 m heightmap and Terrain3D ground (a basin, a sunken
+    road, level gates), the Sleeping Lark inn (Innkeeper Mabry heals: `Healer`), square with well, shrine and
+    merchant, 8 houses facing the road, dressing, lamps, fences and signs. Also: gate prefetch within 100 m
+    (`MapManager`, dropped past 130 m), named places (`MapData.place_at`: Eastwatch Post, West/East Road), gate
+    names carved on the beam and the closed sign on top, F1 panel in a scroll box.
+  - [ ] 3b, camps (Lv 18-20), the 3 quests with givers, map art, `new_map` tip
 - [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
 
 ## Test checklist

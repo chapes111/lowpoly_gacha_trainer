@@ -16,6 +16,9 @@ const PLACEHOLDER_COLOR: Color = Color(0.36, 0.5, 0.2)
 var _data: Object = null
 var _grid: PackedFloat32Array = PackedFloat32Array()
 var _grid_size: int = 0
+## The heightmap's extent (MapData.world_min/max): samples are clamped inside it (Terrain3D has no height outside).
+var _min := Vector2(-512.0, -512.0)
+var _max := Vector2(511.0, 511.0)
 
 
 func _enter_tree() -> void:
@@ -29,6 +32,9 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	var map: MapData = MapRoot.data_of(self)
 	var ground_scene: String = map.ground_scene if map != null else ""
+	if map != null:
+		_min = map.world_min
+		_max = map.world_max - Vector2.ONE
 	var heights: String = map.terrain_dir.path_join(PLACEHOLDER_FILE) if map != null and not map.terrain_dir.is_empty() else ""
 	if not force_placeholder and ClassDB.class_exists(&"Terrain3D") and ResourceLoader.exists(ground_scene):
 		var packed := load(ground_scene) as PackedScene
@@ -57,7 +63,8 @@ func terrain_height(x: float, z: float) -> float:
 
 
 func _sample(x: float, z: float) -> float:
-	return _data.call(&"get_height", Vector3(x, 0.0, z))
+	var h: float = _data.call(&"get_height", Vector3(clampf(x, _min.x, _max.x), 0.0, clampf(z, _min.y, _max.y)))
+	return 0.0 if is_nan(h) or is_inf(h) else h
 
 
 # --- Placeholder ----------------------------------------------------------------------

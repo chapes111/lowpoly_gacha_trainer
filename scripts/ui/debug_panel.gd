@@ -19,6 +19,9 @@ var _tp_row: GridContainer
 var _gates_check: CheckBox
 var _map_picker: OptionButton
 var _slow_check: CheckBox
+var _scroll: ScrollContainer
+## Height left for the title, the status line, the bottom buttons and the panel's margins.
+const CHROME_HEIGHT: float = 290.0
 
 
 func _build_ui() -> void:
@@ -36,10 +39,14 @@ func _build_ui() -> void:
 	root.add_child(UIKit.make_label("DEBUG PANEL", 24, Color(0.5, 0.9, 1.0), true))
 	_status = UIKit.make_label("", 14, Color(0.8, 0.8, 0.85), true)
 	root.add_child(_status)
-	# Two columns keep the panel inside a 720p screen.
+	# Two columns in a scroll box; the title and the Save / Wipe / Close row stay put (fits 720p and 1080p).
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(_scroll)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 16)
-	root.add_child(cols)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(cols)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -297,8 +304,15 @@ func _on_travel_pressed() -> void:
 	maps.travel_to(map_id)
 
 
+## The scroll box takes the screen's height minus the fixed rows; it scrolls only when the columns don't fit.
+func _fit_scroll() -> void:
+	var content: float = _scroll.get_child(0).get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = minf(content, maxf(240.0, get_viewport().get_visible_rect().size.y - CHROME_HEIGHT))
+
+
 func _on_opened() -> void:
 	_fill_teleports()
+	_fit_scroll.call_deferred()
 	_gates_check.set_pressed_no_signal(MapManager.gates_forced_open)
 	_slow_check.set_pressed_no_signal(MobSpawner.respawn_scale > 1.0)
 	for bus: StringName in _volume_sliders:

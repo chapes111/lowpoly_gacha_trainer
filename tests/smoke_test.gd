@@ -5795,7 +5795,7 @@ func _test_gates() -> void:
 	OS.add_logger(log)
 	var gate_node := main.get_node("Map/Gates/Gate_east_gate") as Gate
 	var walk_in := func(g: Gate) -> void:
-		var out: Vector3 = g.global_position + Vector3(-(g.data.radius + 4.0), 0.0, 0.0) if g.data.target_map == &"larkhaven" else g.global_position + Vector3(g.data.radius + 4.0, 0.0, 0.0)
+		var out: Vector3 = g.global_position + g.global_transform.basis.z * (g.data.radius + 4.0)  # down the road
 		player.teleport(Vector3(out.x, WorldTerrain.height_at(out.x, out.z) + 0.5, out.z))
 		for i: int in 6:
 			await get_tree().physics_frame
@@ -5894,6 +5894,23 @@ func _test_gates() -> void:
 		await get_tree().physics_frame
 	_check(MapManager.current_id() == &"larkhaven" and player.global_position.distance_to(maps.spawn_point()) < 1.5
 		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "F1 Knock out in Larkhaven respawns at Larkhaven's spawn point")
+	# Larkhaven's town: real ground (the town flat, the outskirts not), the inn's healer, the shrine and the merchant.
+	var healer := get_tree().get_first_node_in_group(&"healer") as Healer
+	var lead_inst := GameManager.get_active()
+	lead_inst.current_hp = 1
+	toasts.clear()
+	if healer != null:
+		healer.interact(player)
+	_check(healer != null and lead_inst.current_hp == lead_inst.get_max_hp() and toasts.size() == 1 and toasts[0].begins_with("Innkeeper Mabry:")
+		and not get_tree().get_nodes_in_group(&"quest_giver").has(healer),
+		"Larkhaven's inn: Innkeeper Mabry heals the team on [E] (and is no quest giver)")
+	_check(absf(WorldTerrain.height_at(0.0, 0.0)) < 0.05 and absf(WorldTerrain.height_at(-150.0, 120.0)) > 2.0
+		and main.get_node_or_null("Map/Town/GachaShrine") != null and main.get_node_or_null("Map/Town/Merchant") != null,
+		"Larkhaven has its own ground (flat town, hills at %.1f m) with the shrine and the merchant in the square" % WorldTerrain.height_at(-150.0, 120.0))
+	var lark_t3d: Array[Node] = main.get_node("Map/Terrain/WorldTerrain").find_children("*", "Terrain3D", true, false)
+	_check(lark.terrain_collision_radius > CombatConfig.CAMP_SLEEP_RADIUS and lark_t3d.size() == 1
+		and int(lark_t3d[0].get(&"collision_mode")) == 1 and int(lark_t3d[0].get(&"collision_radius")) == lark.terrain_collision_radius,
+		"Larkhaven's terrain collision follows the camera out past the camps' wake radius (%d m > %d m)" % [lark.terrain_collision_radius, CombatConfig.CAMP_SLEEP_RADIUS])
 	# Back through the west gate, with the confirm.
 	await walk_in.call(main.get_node("Map/Gates/Gate_west_gate") as Gate)
 	_check(maps.get_confirm().is_open and maps.get_confirm().title_label.text == "Travel to Route 1, Lv 3–18?", "the west gate asks \"%s\"" % maps.get_confirm().title_label.text)
@@ -5903,6 +5920,18 @@ func _test_gates() -> void:
 	arrive_ok = Vector2(player.global_position.x - east.arrival_position.x, player.global_position.z - east.arrival_position.z).length() < 0.5
 	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
 		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
+	# By the gate: Eastwatch Post on the banner, and Larkhaven prefetching; walking away drops it.
+	var waited: int = 0
+	while waited < 300 and not maps.is_prefetched(lark):
+		await get_tree().physics_frame
+		waited += 1
+	_check(maps.prefetch_map == lark and maps.is_prefetched(lark) and (main as Node).call(&"get_current_area") == "Eastwatch Post",
+		"by the open east gate: the banner reads Eastwatch Post and Larkhaven is prefetched (%d ticks)" % waited)
+	player.teleport(Vector3(0.0, 0.5, 10.0))
+	for i: int in 50:
+		await get_tree().physics_frame
+	_check(maps.prefetch_map == null and route1.place_at(Vector3(484.0, 0.0, 8.0)) == "Eastwatch Post" and route1.place_at(Vector3.ZERO).is_empty(),
+		"walking away from the gate drops the prefetch")
 	MobSpawner.respawn_scale = 10.0
 	var slow_camp: MobSpawner.Camp = spawner.camps[0]
 	var slow_ok: bool = false
@@ -5916,6 +5945,12 @@ func _test_gates() -> void:
 		slow_ok = absf(slow_camp.ready_at[place] - spawner.clock - slow_camp.data.respawn_delay * 10.0) < 0.1
 	MobSpawner.respawn_scale = 1.0
 	_check(slow_ok, "F1 Slow camp respawns makes a cleared place wait 10 times longer")
+	dp.open()
+	await _frames(3)
+	var view_h: float = get_viewport().get_visible_rect().size.y
+	_check(dp._scroll.custom_minimum_size.y <= maxf(240.0, view_h - DebugPanel.CHROME_HEIGHT) + 0.5 and dp._scroll.custom_minimum_size.y > 100.0,
+		"the F1 panel's columns scroll inside the screen (%d of %d px)" % [dp._scroll.custom_minimum_size.y, view_h])
+	dp.close()
 	OS.remove_logger(log)
 	_check(log.count() == 0, "a gate round trip prints no engine warnings (%d): %s" % [log.count(), log.lines[0] if log.count() > 0 else ""])
 	# Leaks: 10 more round trips leave the node and orphan counts where one round trip left them.

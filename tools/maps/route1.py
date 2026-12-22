@@ -27,6 +27,8 @@ SAFE_ZONES = [(0.0, 0.0, 70.0, 24.0)]
 SCATTER_HALF = 500.0
 SCATTER_CLEAR_CIRCLES = [(0.0, 0.0, 75.0)]
 SCATTER_CLEAR_BOXES = [(20.0, -36.0, 60.0, 36.0), (20.0, -22.0, 1.0e6, 22.0)]
+# Named places without camps (the zone banner and minimap show them): name, centre x, z, radius.
+PLACES = [("Eastwatch Post", 484.0, 8.0, 24.0)]
 
 # --- Terrain (tools/generate_heightmap.py) --------------------------------------------------------------------------
 HEIGHT_SEED = 4711

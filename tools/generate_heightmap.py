@@ -37,6 +37,7 @@ TINT_LUSH, TINT_MID, TINT_GOLD = M.TINT_LUSH, M.TINT_MID, M.TINT_GOLD
 TINT_SHADE = M.TINT_SHADE
 TINT_PLAIN = M.TINT_PLAIN
 path_z = M.path_z
+SHAPE = getattr(M, "shape", None)
 
 def mix(a, b, t):
     return [p + (q - p) * t for p, q in zip(a, b)]
@@ -117,6 +118,8 @@ def main():
                 y = CEIL - 6.0 * math.exp(-(y - CEIL + 6.0) / 6.0)
             elif y < FLOOR + 6.0:
                 y = FLOOR + 6.0 * math.exp((y - FLOOR - 6.0) / 6.0)
+            if SHAPE is not None:  # the map's own landforms (a basin, a sunken road), before the town plateau
+                y = SHAPE(x, z, y)
             row.append(y * smooth(PLATEAU, BLEND, math.hypot(x, z)))
         h.append(row)
 

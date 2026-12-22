@@ -22,13 +22,13 @@ data_directory = "%s/t3d"
 material = ExtResource("2")
 assets = ExtResource("3")
 save_16_bit = true
-collision_mode = 3
 collision_layer = 1
 """
 
 
 var _dir: String = ""
 var _ground_scene: String = ""
+var _collision_radius: int = 0
 
 
 func _ready() -> void:
@@ -44,6 +44,7 @@ func _ready() -> void:
 		return
 	_dir = map.terrain_dir
 	_ground_scene = map.ground_scene
+	_collision_radius = map.terrain_collision_radius
 	_bake()
 	get_tree().quit()
 
@@ -141,7 +142,11 @@ func _bake() -> void:
 	print("BAKE regions=%d heights=%s" % [t.data.get_region_count(), ", ".join(h)])
 	# Written as text: assigning a new material to a live Terrain3D (1.1.0) crashed the engine here.
 	var out := FileAccess.open(_ground_scene, FileAccess.WRITE)
-	out.store_string(GROUND_SCENE % [_dir, _dir, _dir])
+	# Collision: the whole map (FULL_GAME), or within MapData.terrain_collision_radius of the camera (DYNAMIC_GAME).
+	var collision: String = "collision_mode = 3\n"
+	if _collision_radius > 0:
+		collision = "collision_mode = 1\ncollision_radius = %d\n" % _collision_radius
+	out.store_string(GROUND_SCENE % [_dir, _dir, _dir] + collision)
 	out.close()
 	# Coarse copy for the placeholder ground (Terrain3D missing): one sample per 4 m, edges included.
 	const STEP: int = 4

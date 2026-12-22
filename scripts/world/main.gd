@@ -1,7 +1,8 @@
 extends Node3D
 ## Shell root (scenes/main.tscn): places the player at the current map's spawn point, wires the HUD prompt and shows
 ## WoW-style zone banners for the area the player is actually in: an AreaData's name inside its circle, the map's
-## town name (MapData.town_name) inside its safe zone, "Wilds" elsewhere.
+## town name (MapData.town_name) inside its safe zone, a named place (MapData.place_at) inside its circle, "Wilds"
+## elsewhere.
 
 const WILDS_NAME: String = "Wilds"
 ## Seconds outside every area before the banner switches to "Wilds" (no flicker on the path).
@@ -9,6 +10,7 @@ const WILDS_DELAY: float = 1.5
 
 var _area: String = ""
 var _outside_time: float = 0.0
+var _last_place: String = ""
 ## Zone ids entered this session (for the one-time "Entered ..." toast; SaveData is unchanged).
 var _visited_zones: Dictionary = {}
 
@@ -29,15 +31,20 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var area := CreatureDB.area_at(_player.global_position)
 	var town: String = MapManager.current().town_name
+	var place: String = MapManager.current().place_at(_player.global_position) if area == null else ""
 	if area != null:
 		_outside_time = 0.0
 		_set_area(area.display_name, area.level_text(), area)
+	elif not place.is_empty():
+		_outside_time = 0.0
+		_last_place = place
+		_set_area(place, "", null)
 	elif CombatConfig.is_safe(_player.global_position):
 		_outside_time = 0.0
 		_set_area(town, "", null)
 	else:
 		_outside_time += delta
-		if _outside_time >= WILDS_DELAY or _area == town or _area.is_empty():
+		if _outside_time >= WILDS_DELAY or _area == town or _area.is_empty() or _area == _last_place:
 			_set_area(WILDS_NAME, "", null)
 
 

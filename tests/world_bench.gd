@@ -7,6 +7,8 @@ extends Node
 ## only=map (asked for by name): the world map with half the areas discovered, a focused quest and a waypoint.
 ## only=gates (asked for by name): Route 1's east gate locked (toast), its "Travel to Larkhaven?" confirm, Larkhaven on
 ## arrival and at its plaza (shots), and the real travel time both ways against MapManager.TARGET_MS.
+## only=larkhaven (asked for by name): the look of Larkhaven (arrival, square, inn, shop, outskirts, east gate,
+## Route 1's Eastwatch Post, the F1 panel at this resolution) and travel times both ways, prefetched and cold.
 ## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
@@ -183,6 +185,8 @@ func _run() -> void:
 		await _phase_ortho()
 	if _only.has("gates"):
 		await _phase_gates()
+	if _only.has("larkhaven"):
+		await _phase_larkhaven()
 	if _only.has("look"):
 		await _phase_look()
 	if _only.has("firstuse"):
@@ -838,6 +842,69 @@ func _phase_gates() -> void:
 		worst = maxi(worst, int(r["ms"]))
 	result["phases"]["gates"] = {"travels": travels, "worst_ms": worst, "target_ms": MapManager.TARGET_MS,
 		"within_target": worst <= MapManager.TARGET_MS}
+	GameManager.input_lock_changed.connect(_on_lock)
+
+
+func _phase_larkhaven() -> void:
+	_status("larkhaven")
+	GameManager.input_lock_changed.disconnect(_on_lock)
+	var maps := world.get_node("MapManager") as MapManager
+	MapManager.gates_forced_open = true
+	var times: Dictionary = {}
+	# Route 1: Eastwatch Post and the gate.
+	var east := world.get_node("Map/Gates/Gate_east_gate") as Gate
+	var g: Vector3 = east.global_position
+	_place(_on_ground(g.x - 16.0, g.z, 0.5), WALK_YAW_EAST, -8.0, 8.0)
+	await _wait(2.5)
+	await _shot("route1_eastwatch_post")
+	# Prefetched: the trainer has stood near the gate for a few seconds.
+	await _wait(2.0)
+	maps.travel(CreatureDB.get_map(&"route1").get_gate(&"route1.east_gate"))
+	await maps.travelled
+	times["route1->larkhaven prefetched"] = maps.last_report
+	await _wait(2.0)
+	await _shot("larkhaven_arrival")
+	var shots: Array = [
+		["larkhaven_square", Vector3(0.0, 0.0, 2.0), 0.0, -32.0, 16.0],
+		["larkhaven_inn", Vector3(5.0, 0.0, -12.0), 0.15, -10.0, 9.0],
+		["larkhaven_inn_inside", Vector3(-1.0, 0.0, -27.5), -0.9, -12.0, 4.0],
+		["larkhaven_shop", Vector3(-9.0, 0.0, 9.0), PI * 0.62, -10.0, 7.0],
+		["larkhaven_outskirts_west", Vector3(-150.0, 0.0, 40.0), -PI * 0.55, -10.0, 9.0],
+		["larkhaven_outskirts_north", Vector3(60.0, 0.0, -150.0), PI * 0.9, -12.0, 10.0],
+		["larkhaven_east_gate", Vector3(232.0, 0.0, 2.0), WALK_YAW_EAST, -8.0, 8.0],
+	]
+	for shot: Array in shots:
+		var at: Vector3 = shot[1]
+		_place(_on_ground(at.x, at.z, 0.5), shot[2], shot[3], shot[4])
+		await _wait(1.8)
+		await _shot(shot[0])
+	var dp := world.get_node("DebugPanel") as DebugPanel
+	dp.open()
+	await _wait(0.8)
+	await _shot("f1_panel_%dx%d" % [get_window().size.x, get_window().size.y])
+	dp.close()
+	await _wait(0.3)
+	# Back, prefetched: 60 m from the west gate for a few seconds.
+	var west := CreatureDB.get_map(&"larkhaven").get_gate(&"larkhaven.west_gate")
+	_place(_on_ground(west.position.x + 60.0, 0.0, 0.5), PI * 0.5, -8.0, 8.0)
+	await _wait(4.0)
+	maps.travel(west)
+	await maps.travelled
+	times["larkhaven->route1 prefetched"] = maps.last_report
+	# Cold, both ways: far from any gate (the village, the square).
+	_place(_on_ground(0.0, 10.0, 0.5), WALK_YAW_EAST, -10.0, 8.0)
+	await _wait(3.0)
+	maps.travel_to(&"larkhaven")
+	await maps.travelled
+	times["route1->larkhaven cold"] = maps.last_report
+	_place(_on_ground(0.0, 10.0, 0.5), WALK_YAW_EAST, -10.0, 8.0)
+	await _wait(3.0)
+	maps.travel_to(&"route1")
+	await maps.travelled
+	times["larkhaven->route1 cold"] = maps.last_report
+	await _wait(1.0)
+	result["phases"]["larkhaven"] = {"travels": times, "target_ms": MapManager.TARGET_MS}
+	MapManager.gates_forced_open = false
 	GameManager.input_lock_changed.connect(_on_lock)
 
 

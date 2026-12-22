@@ -344,8 +344,12 @@ def tree_variant(s, tree_path, index):
         s.nodes[-1] = s.nodes[-1].replace("]\n", ' index="1"]\n', 1)
 
 
-def house(s, name, parent, x, z, w, h, d, wall, roof):
-    s.group(name, parent, (x, 0, z))
+def house(s, name, parent, x, z, w, h, d, wall, roof, yaw=0.0):
+    """A half-timbered house; its door faces local +Z, turned by `yaw` degrees."""
+    if yaw:
+        s.node(name, "Node3D", parent, {"transform": xform_rys(x, 0, z, yaw)})
+    else:
+        s.group(name, parent, (x, 0, z))
     p = join(parent, name)
     s.solid_box("Walls", p, (0, h / 2.0, 0), (w, h, d), wall)
     # timber frame stripes for that half-timbered look
@@ -520,8 +524,10 @@ def gate(s, parent, gate_res, gid, name, x, z, through_yaw, closed_text):
     s.box("Beam", a, (0, 4.3, 0), (8.4, 0.6, 1.3), TIMBER)
     s.prism("CapL", a, (-3.6, 4.6, 0), (1.4, 0.8, 1.4), STONE_DARK)
     s.prism("CapR", a, (3.6, 4.6, 0), (1.4, 0.8, 1.4), STONE_DARK)
-    s.label3d("Name", a, (0, 5.3, 0), name, 40, (1.0, 0.9, 0.62), 0.012)
-    s.nodes[-1] += "\nbillboard = 1"
+    # The name is carved into the beam, both faces (fixed to the arch: it never floats over the trainer's name).
+    for side, (z, yaw) in (("Front", (0.67, 0.0)), ("Back", (-0.67, 180.0))):
+        s.label3d("Name" + side, a, (0, 4.3, 0), name, 56, (1.0, 0.9, 0.62), 0.011)
+        s.nodes[-1] = s.nodes[-1].replace(xform(0, 4.3, 0), xform_rys(0, 4.3, z, yaw), 1)
     s.group("Barrier", p, (0, 0, -1.2))
     b = join(p, "Barrier")
     s.node("LogA", "MeshInstance3D", b, {"transform": xform_rz(0, 1.0, 0, 18),
@@ -530,6 +536,8 @@ def gate(s, parent, gate_res, gid, name, x, z, through_yaw, closed_text):
     s.node("LogB", "MeshInstance3D", b, {"transform": xform_rz(0, 1.0, 0, -18),
                                          "mesh": 'SubResource("%s")' % s.sub("BoxMesh", {"size": vec3(6.6, 0.35, 0.35)}),
                                          "material_override": 'SubResource("%s")' % s.material(TIMBER)})
-    if closed_text:
-        s.label3d("Closed", b, (0, 2.2, 0), closed_text, 40, (1.0, 0.75, 0.55), 0.012)
-        s.nodes[-1] += "\nbillboard = 1"
+    if closed_text:  # a board on top of the beam, both faces
+        s.box("ClosedBoard", p, (0, 5.55, 0), (6.2, 0.9, 0.15), SIGN_WOOD)
+        for side, (z, yaw) in (("Front", (0.09, 0.0)), ("Back", (-0.09, 180.0))):
+            s.label3d("Closed" + side, p, (0, 5.55, 0), closed_text, 44, (1.0, 0.8, 0.55), 0.011)
+            s.nodes[-1] = s.nodes[-1].replace(xform(0, 5.55, 0), xform_rys(0, 5.55, z, yaw), 1)
