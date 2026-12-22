@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]
 [ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]
+[ext_resource type="Script" path="res://resources/gate_data.gd" id="3_gate"]
 
 [sub_resource type="Resource" id="Poi_0"]
 script = ExtResource("2_poi")
@@ -75,6 +76,19 @@ position = Vector2(491, 4)
 hub = "East Gate"
 always_known = false
 
+[sub_resource type="Resource" id="Gate_0"]
+script = ExtResource("3_gate")
+id = &"route1.east_gate"
+display_name = "East Gate"
+position = Vector3(502, 11.876, 14.1)
+radius = 3.5
+target_map = &"larkhaven"
+target_gate = &"larkhaven.west_gate"
+arrival_position = Vector3(494, 11.306, 13)
+arrival_yaw = 1.5708
+unlock_quest = &"route1.road_east"
+closed_text = ""
+
 [resource]
 script = ExtResource("1_map")
 id = &"route1"
@@ -94,3 +108,4 @@ scatter_clear_boxes = PackedVector4Array(20, -36, 60, 36, 20, -22, 1e+06, 22)
 texture_path = "res://assets/map/route1.webp"
 minimap_texture_path = "res://assets/map/route1_minimap.webp"
 pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1"), SubResource("Poi_2"), SubResource("Poi_3"), SubResource("Poi_4"), SubResource("Poi_5"), SubResource("Poi_6"), SubResource("Poi_7")])
+gates = Array[ExtResource("3_gate")]([SubResource("Gate_0")])

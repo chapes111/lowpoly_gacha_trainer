@@ -1,4 +1,4 @@
-[gd_scene load_steps=587 format=3]
+[gd_scene load_steps=590 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/map_root.gd" id="ext_1"]
 [ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
@@ -20,7 +20,8 @@
 [ext_resource type="Resource" path="res://resources/npcs/route1.fisher_nell.tres" id="ext_18"]
 [ext_resource type="Resource" path="res://resources/npcs/route1.captain_brann.tres" id="ext_19"]
 [ext_resource type="Resource" path="res://resources/npcs/route1.warden_sol.tres" id="ext_20"]
-[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_21"]
+[ext_resource type="Script" path="res://scripts/map/gate.gd" id="ext_21"]
+[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_22"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.21, 0.46, 0.8, 1)
@@ -3013,6 +3014,12 @@ rings = 3
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_565"]
 radius = 1.50511
+
+[sub_resource type="BoxMesh" id="BoxMesh_566"]
+size = Vector3(8.4, 0.6, 1.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_567"]
+size = Vector3(6.6, 0.35, 0.35)
 
 [node name="Route1" type="Node3D"]
 script = ExtResource("ext_1")
@@ -11200,6 +11207,75 @@ light_color = Color(1, 0.6, 0.25, 1)
 light_energy = 1.1
 omni_range = 6.5
 
+[node name="Gates" type="Node3D" parent="."]
+
+[node name="Gate_east_gate" type="Area3D" parent="Gates"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 502, 11.876, 14.1)
+script = ExtResource("ext_21")
+gate_id = &"route1.east_gate"
+
+[node name="Arch" type="Node3D" parent="Gates/Gate_east_gate"]
+
+[node name="PostL" type="StaticBody3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch/PostL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_304")
+material_override = SubResource("StandardMaterial3D_229")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_east_gate/Arch/PostL"]
+shape = SubResource("BoxShape3D_305")
+
+[node name="PostR" type="StaticBody3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch/PostR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_304")
+material_override = SubResource("StandardMaterial3D_229")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_east_gate/Arch/PostR"]
+shape = SubResource("BoxShape3D_305")
+
+[node name="Beam" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 0)
+mesh = SubResource("BoxMesh_566")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="CapL" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_307")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="CapR" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_307")
+material_override = SubResource("StandardMaterial3D_238")
+
+[node name="Name" type="Label3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.3, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "East Gate"
+font_size = 40
+outline_size = 12
+billboard = 1
+
+[node name="Barrier" type="Node3D" parent="Gates/Gate_east_gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+
+[node name="LogA" type="MeshInstance3D" parent="Gates/Gate_east_gate/Barrier"]
+transform = Transform3D(0.951057, -0.309017, 0, 0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_567")
+material_override = SubResource("StandardMaterial3D_222")
+
+[node name="LogB" type="MeshInstance3D" parent="Gates/Gate_east_gate/Barrier"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_567")
+material_override = SubResource("StandardMaterial3D_222")
+
 [node name="Brightfield Farmstead" type="Marker3D" parent="TeleportPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 7.219, 7)
 
@@ -11222,4 +11298,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 449, 4.789, 11.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 487, 8.46, 4)
 
 [node name="Scatter" type="Node3D" parent="."]
-script = ExtResource("ext_21")
+script = ExtResource("ext_22")

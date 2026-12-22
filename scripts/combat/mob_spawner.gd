@@ -34,26 +34,82 @@ var _scan_left: float = 0.0
 var _due: Array[Camp] = []
 var _shape := SphereShape3D.new()
 var _player: Node3D = null
+## The map whose camps are filled.
+var map_id: StringName = &""
+## Map id -> {camp id: PackedFloat32Array of ready_at}: the camp timers of maps left this session (not saved), so a
+## quick round trip doesn't refill cleared camps.
+var _left_maps: Dictionary = {}
 
 
 func _ready() -> void:
 	add_to_group(&"mob_spawner")
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	_shape.radius = 0.6
-	for area: AreaData in CreatureDB.get_areas(MapManager.current_id()):
-		for data: SpawnCamp in area.camps:
-			var camp := Camp.new()
-			camp.data = data
-			camp.area = area
-			camp.mobs.resize(data.count)
-			camp.ready_at.resize(data.count)
-			camps.append(camp)
+	_build_camps(MapManager.current_id())
 	for i: int in CombatConfig.MAX_MOBS:
 		var mob := MOB_SCENE.instantiate() as WildMob
 		mob.name = "Mob%d" % i
 		add_child(mob)
 		mob.died.connect(_free_place)
 		mobs.append(mob)
+
+
+func _build_camps(id: StringName) -> void:
+	map_id = id
+	camps.clear()
+	_due.clear()
+	var saved: Dictionary = _left_maps.get(id, {})
+	for area: AreaData in CreatureDB.get_areas(id):
+		for data: SpawnCamp in area.camps:
+			var camp := Camp.new()
+			camp.data = data
+			camp.area = area
+			camp.mobs.resize(data.count)
+			camp.ready_at.resize(data.count)
+			var times: PackedFloat32Array = saved.get(data.id, PackedFloat32Array())
+			if times.size() == data.count:
+				camp.ready_at = times
+			camps.append(camp)
+
+
+## Leaves the current map's camps (their mobs go back to the pool, their timers are kept for a return) and fills the
+## camps of map `id` from now on.
+func set_map(id: StringName) -> void:
+	var keep: Dictionary = {}
+	for camp: Camp in camps:
+		var times: PackedFloat32Array = camp.ready_at.duplicate()
+		for i: int in camp.mobs.size():
+			if camp.mobs[i] != null:
+				times[i] = clock  # alive when the trainer left: there again on return
+		keep[camp.data.id] = times
+	if not map_id.is_empty():
+		_left_maps[map_id] = keep
+	for mob: WildMob in mobs:
+		mob.partner = null
+		if mob.state != WildMob.State.POOLED:
+			mob.remove()
+	_build_camps(id)
+	_scan_left = 0.0
+
+
+## The respawn clock time of each place of camp `camp_id` (tests: timers survive a round trip).
+func ready_times(camp_id: StringName) -> PackedFloat32Array:
+	for camp: Camp in camps:
+		if camp.data.id == camp_id:
+			return camp.ready_at
+	return PackedFloat32Array()
+
+
+## Sets when place `place` of camp `camp_id` may fill again (tests, debug).
+func set_ready_time(camp_id: StringName, place: int, at: float) -> void:
+	for camp: Camp in camps:
+		if camp.data.id == camp_id and place < camp.ready_at.size():
+			camp.ready_at[place] = at
+			if camp.mobs[place] != null:
+				var mob: WildMob = camp.mobs[place]
+				camp.mobs[place] = null
+				mob.partner = null
+				mob.remove()
 
 
 func alive_count() -> int:

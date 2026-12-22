@@ -62,6 +62,9 @@ func _build_panel() -> void:
 
 
 func _attach() -> void:
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	if maps != null and not maps.map_changed.is_connected(_on_map_changed):
+		maps.map_changed.connect(_on_map_changed)
 	var hud := get_tree().get_first_node_in_group(&"hud") as GameHUD
 	if hud != null and hud.tracker_slot != null:
 		hud.tracker_slot.add_child(panel)  # after the tutorial tracker, which attaches first
@@ -74,6 +77,14 @@ func _attach() -> void:
 
 ## Rebuilds the HUD list and the beam target. When the full list would reach the combat frames at the bottom, the
 ## quests other than the focused one shrink to one line each, then the last ones fold into "+N more (L)".
+## Another map: the waypoint was on the old one, and the beam's target (a quest giver there) is gone.
+func _on_map_changed(_map: MapData) -> void:
+	if _has_waypoint:
+		clear_waypoint()
+	marker.set_target(null, "")
+	_retarget = 0.0
+
+
 func refresh() -> void:
 	if not is_inside_tree():
 		return
@@ -240,7 +251,7 @@ func beam_goal() -> Array:
 				return [giver_node(obj.npc_id), QuestManager.npc_name(obj.npc_id)]
 			ObjectiveData.Type.VISIT:
 				var area := CreatureDB.get_area(obj.area_id)
-				if area != null:
+				if area != null and area.map_id == MapManager.current_id():
 					_place(Vector3(area.center.x, 0.0, area.center.y))
 					return [_point, area.display_name]
 			_:

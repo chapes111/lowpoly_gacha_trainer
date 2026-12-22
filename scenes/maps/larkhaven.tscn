@@ -1,0 +1,2141 @@
+[gd_scene load_steps=179 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="ext_1"]
+[ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/slot_machine_station.tscn" id="ext_3"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/gacha_shrine.tscn" id="ext_4"]
+[ext_resource type="PackedScene" path="res://scenes/world/tall_grass_zone.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://scenes/props/lowpoly_tree.tscn" id="ext_6"]
+[ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="ext_7"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/merchant.tscn" id="ext_8"]
+[ext_resource type="Script" path="res://scripts/world/terrain3d_backend.gd" id="ext_9"]
+[ext_resource type="Texture2D" path="res://assets/terrain/hills/textures/plaza.png" id="ext_10"]
+[ext_resource type="Script" path="res://scripts/quests/quest_giver.gd" id="ext_11"]
+[ext_resource type="Script" path="res://scripts/map/gate.gd" id="ext_12"]
+[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_13"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.21, 0.46, 0.8, 1)
+sky_horizon_color = Color(0.94, 0.87, 0.71, 1)
+sky_curve = 0.2
+energy_multiplier = 1.3
+ground_horizon_color = Color(0.94, 0.87, 0.71, 1)
+ground_bottom_color = Color(0.32, 0.38, 0.26, 1)
+sun_angle_max = 40.0
+
+[sub_resource type="Sky" id="Sky_2"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_3"]
+background_mode = 2
+sky = SubResource("Sky_2")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.76, 0.84, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 2
+tonemap_exposure = 0.88
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.77, 0.8, 0.74, 1)
+fog_density = 0.0009
+fog_aerial_perspective = 0.25
+fog_sky_affect = 0.0
+fog_height = -6.0
+fog_height_density = 0.03
+
+[sub_resource type="BoxMesh" id="BoxMesh_4"]
+size = Vector3(2600, 0.1, 2600)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5"]
+albedo_color = Color(0.31, 0.43, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
+albedo_texture = ExtResource("ext_10")
+roughness = 1.0
+uv1_scale = Vector3(13.6, 10.88, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_7"]
+material = SubResource("StandardMaterial3D_6")
+size = Vector2(40, 32)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(2, 120, 512)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_9"]
+size = Vector3(512, 120, 2)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_10"]
+top_radius = 0
+bottom_radius = 83.2012
+height = 127.136
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_11"]
+albedo_color = Color(0.36, 0.41, 0.46, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_12"]
+top_radius = 0
+bottom_radius = 30.7844
+height = 44.4976
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13"]
+albedo_color = Color(0.8, 0.84, 0.88, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_14"]
+top_radius = 0
+bottom_radius = 74.9652
+height = 132.043
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_15"]
+top_radius = 0
+bottom_radius = 27.7371
+height = 46.2152
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_16"]
+top_radius = 0
+bottom_radius = 77.1257
+height = 120.868
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_17"]
+top_radius = 0
+bottom_radius = 28.5365
+height = 42.3037
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_18"]
+top_radius = 0
+bottom_radius = 76.0608
+height = 106.959
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_19"]
+top_radius = 0
+bottom_radius = 28.1425
+height = 37.4358
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_20"]
+top_radius = 0
+bottom_radius = 84.7893
+height = 84.908
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_21"]
+top_radius = 0
+bottom_radius = 31.372
+height = 29.7178
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_22"]
+top_radius = 0
+bottom_radius = 94.4862
+height = 108.81
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_23"]
+top_radius = 0
+bottom_radius = 34.9599
+height = 38.0837
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_24"]
+top_radius = 0
+bottom_radius = 94.1153
+height = 112.348
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_25"]
+top_radius = 0
+bottom_radius = 34.8227
+height = 39.3218
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_26"]
+top_radius = 0
+bottom_radius = 89.4555
+height = 111.568
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_27"]
+top_radius = 0
+bottom_radius = 33.0985
+height = 39.0487
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_28"]
+top_radius = 0
+bottom_radius = 80.4228
+height = 133.925
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_29"]
+top_radius = 0
+bottom_radius = 29.7564
+height = 46.8738
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_30"]
+top_radius = 0
+bottom_radius = 73.0237
+height = 132.597
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_31"]
+top_radius = 0
+bottom_radius = 27.0188
+height = 46.4089
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_32"]
+top_radius = 0
+bottom_radius = 100.221
+height = 109.868
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_33"]
+top_radius = 0
+bottom_radius = 37.0819
+height = 38.4539
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_34"]
+top_radius = 0
+bottom_radius = 97.1932
+height = 120.402
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_35"]
+top_radius = 0
+bottom_radius = 35.9615
+height = 42.1407
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_36"]
+top_radius = 0
+bottom_radius = 91.1776
+height = 97.4976
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_37"]
+top_radius = 0
+bottom_radius = 33.7357
+height = 34.1242
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_38"]
+top_radius = 0
+bottom_radius = 81.1877
+height = 100.963
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_39"]
+top_radius = 0
+bottom_radius = 30.0395
+height = 35.337
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_40"]
+top_radius = 0
+bottom_radius = 80.576
+height = 137.582
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_41"]
+top_radius = 0
+bottom_radius = 29.8131
+height = 48.1538
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_42"]
+top_radius = 0
+bottom_radius = 81.9447
+height = 103.253
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_43"]
+top_radius = 0
+bottom_radius = 30.3195
+height = 36.1386
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_44"]
+top_radius = 0
+bottom_radius = 84.6846
+height = 128.99
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_45"]
+top_radius = 0
+bottom_radius = 31.3333
+height = 45.1464
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_46"]
+top_radius = 0
+bottom_radius = 86.7216
+height = 113.225
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_47"]
+top_radius = 0
+bottom_radius = 32.087
+height = 39.6288
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_48"]
+top_radius = 0
+bottom_radius = 78.9419
+height = 96.6842
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_49"]
+top_radius = 0
+bottom_radius = 29.2085
+height = 33.8395
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_50"]
+top_radius = 0
+bottom_radius = 73.1181
+height = 93.0355
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_51"]
+top_radius = 0
+bottom_radius = 27.0537
+height = 32.5624
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_52"]
+top_radius = 0
+bottom_radius = 79.2361
+height = 131.136
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_53"]
+top_radius = 0
+bottom_radius = 29.3174
+height = 45.8977
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_54"]
+top_radius = 0
+bottom_radius = 87.5864
+height = 86.6233
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_55"]
+top_radius = 0
+bottom_radius = 32.407
+height = 30.3182
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_56"]
+top_radius = 0
+bottom_radius = 86.1953
+height = 87.2558
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_57"]
+top_radius = 0
+bottom_radius = 31.8923
+height = 30.5395
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_58"]
+top_radius = 0
+bottom_radius = 89.8109
+height = 106.528
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_59"]
+top_radius = 0
+bottom_radius = 33.23
+height = 37.2848
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_60"]
+top_radius = 0
+bottom_radius = 100.04
+height = 95.5564
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_61"]
+top_radius = 0
+bottom_radius = 37.0148
+height = 33.4447
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_62"]
+top_radius = 0
+bottom_radius = 99.7802
+height = 94.8562
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_63"]
+top_radius = 0
+bottom_radius = 36.9187
+height = 33.1997
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_64"]
+top_radius = 0
+bottom_radius = 104.391
+height = 118.051
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_65"]
+top_radius = 0
+bottom_radius = 38.6249
+height = 41.3178
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_66"]
+top_radius = 0
+bottom_radius = 71.4938
+height = 128.431
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_67"]
+top_radius = 0
+bottom_radius = 26.4527
+height = 44.9507
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_68"]
+top_radius = 0
+bottom_radius = 79.6476
+height = 101.735
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_69"]
+top_radius = 0
+bottom_radius = 29.4696
+height = 35.6072
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_70"]
+top_radius = 0
+bottom_radius = 75.1304
+height = 130.246
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_71"]
+top_radius = 0
+bottom_radius = 27.7983
+height = 45.5861
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_72"]
+top_radius = 0
+bottom_radius = 73.1631
+height = 124.296
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_73"]
+top_radius = 0
+bottom_radius = 27.0703
+height = 43.5036
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_74"]
+top_radius = 0
+bottom_radius = 83.8504
+height = 120.767
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_75"]
+top_radius = 0
+bottom_radius = 31.0246
+height = 42.2683
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_76"]
+top_radius = 0
+bottom_radius = 104.334
+height = 127.045
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_77"]
+top_radius = 0
+bottom_radius = 38.6038
+height = 44.4657
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_78"]
+top_radius = 0
+bottom_radius = 132.64
+height = 178.928
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_79"]
+top_radius = 0
+bottom_radius = 49.0769
+height = 62.6247
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_80"]
+top_radius = 0
+bottom_radius = 98.7206
+height = 207.857
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_81"]
+top_radius = 0
+bottom_radius = 36.5266
+height = 72.75
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_82"]
+top_radius = 0
+bottom_radius = 132.488
+height = 136.434
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_83"]
+top_radius = 0
+bottom_radius = 49.0205
+height = 47.752
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_84"]
+top_radius = 0
+bottom_radius = 91.869
+height = 174.99
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_85"]
+top_radius = 0
+bottom_radius = 33.9915
+height = 61.2464
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_86"]
+top_radius = 0
+bottom_radius = 97.3314
+height = 185.87
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_87"]
+top_radius = 0
+bottom_radius = 36.0126
+height = 65.0545
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_88"]
+top_radius = 0
+bottom_radius = 112.334
+height = 183.816
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_89"]
+top_radius = 0
+bottom_radius = 41.5635
+height = 64.3355
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_90"]
+top_radius = 0
+bottom_radius = 116.926
+height = 189.364
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_91"]
+top_radius = 0
+bottom_radius = 43.2624
+height = 66.2773
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_92"]
+top_radius = 0
+bottom_radius = 128.384
+height = 174.261
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_93"]
+top_radius = 0
+bottom_radius = 47.5021
+height = 60.9915
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_94"]
+top_radius = 0
+bottom_radius = 117.909
+height = 149.417
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_95"]
+top_radius = 0
+bottom_radius = 43.6262
+height = 52.2961
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_96"]
+top_radius = 0
+bottom_radius = 97.1011
+height = 128.324
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_97"]
+top_radius = 0
+bottom_radius = 35.9274
+height = 44.9134
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_98"]
+top_radius = 0
+bottom_radius = 129.991
+height = 138.548
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_99"]
+top_radius = 0
+bottom_radius = 48.0966
+height = 48.4918
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_100"]
+top_radius = 0
+bottom_radius = 110.409
+height = 148.508
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_101"]
+top_radius = 0
+bottom_radius = 40.8512
+height = 51.9776
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_102"]
+top_radius = 0
+bottom_radius = 119.194
+height = 168.001
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_103"]
+top_radius = 0
+bottom_radius = 44.1016
+height = 58.8004
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_104"]
+top_radius = 0
+bottom_radius = 130.086
+height = 159.244
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_105"]
+top_radius = 0
+bottom_radius = 48.1319
+height = 55.7353
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_106"]
+top_radius = 0
+bottom_radius = 107.467
+height = 178.61
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_107"]
+top_radius = 0
+bottom_radius = 39.7627
+height = 62.5134
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_108"]
+top_radius = 0
+bottom_radius = 124.889
+height = 203.292
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_109"]
+top_radius = 0
+bottom_radius = 46.2088
+height = 71.1521
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_110"]
+top_radius = 0
+bottom_radius = 105.188
+height = 199.783
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_111"]
+top_radius = 0
+bottom_radius = 38.9197
+height = 69.924
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_112"]
+top_radius = 0
+bottom_radius = 135.655
+height = 208.414
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_113"]
+top_radius = 0
+bottom_radius = 50.1924
+height = 72.9448
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_114"]
+top_radius = 0
+bottom_radius = 96.8784
+height = 154.21
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_115"]
+top_radius = 0
+bottom_radius = 35.845
+height = 53.9735
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_116"]
+top_radius = 0
+bottom_radius = 126.217
+height = 194.792
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_117"]
+top_radius = 0
+bottom_radius = 46.7001
+height = 68.1773
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_118"]
+top_radius = 0
+bottom_radius = 92.798
+height = 155.556
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_119"]
+top_radius = 0
+bottom_radius = 34.3352
+height = 54.4445
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_120"]
+top_radius = 0
+bottom_radius = 123.949
+height = 188.245
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_121"]
+top_radius = 0
+bottom_radius = 45.8612
+height = 65.8858
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_122"]
+top_radius = 0
+bottom_radius = 115.347
+height = 138.95
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_123"]
+top_radius = 0
+bottom_radius = 42.6783
+height = 48.6325
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_124"]
+top_radius = 0
+bottom_radius = 109.51
+height = 125.269
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_125"]
+top_radius = 0
+bottom_radius = 40.5186
+height = 43.8442
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_126"]
+top_radius = 0
+bottom_radius = 105.364
+height = 158.463
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_127"]
+top_radius = 0
+bottom_radius = 38.9845
+height = 55.4621
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_128"]
+top_radius = 0
+bottom_radius = 128.444
+height = 173.04
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_129"]
+top_radius = 0
+bottom_radius = 47.5242
+height = 60.564
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_130"]
+top_radius = 0
+bottom_radius = 109.854
+height = 142.134
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_131"]
+top_radius = 0
+bottom_radius = 40.6458
+height = 49.7469
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_132"]
+top_radius = 0
+bottom_radius = 105.345
+height = 180.368
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_133"]
+top_radius = 0
+bottom_radius = 38.9777
+height = 63.1286
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_134"]
+top_radius = 0
+bottom_radius = 111.268
+height = 135.581
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_135"]
+top_radius = 0
+bottom_radius = 41.1693
+height = 47.4534
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_136"]
+top_radius = 0
+bottom_radius = 128.389
+height = 171.805
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_137"]
+top_radius = 0
+bottom_radius = 47.5039
+height = 60.1319
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_138"]
+top_radius = 0
+bottom_radius = 135.022
+height = 168.275
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_139"]
+top_radius = 0
+bottom_radius = 49.9582
+height = 58.8961
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_140"]
+top_radius = 18
+bottom_radius = 18
+height = 0.06
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_141"]
+albedo_color = Color(0.62, 0.56, 0.46, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_142"]
+top_radius = 1.4
+bottom_radius = 1.6
+height = 1
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_143"]
+albedo_color = Color(0.6, 0.56, 0.49, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_144"]
+radius = 1.6
+height = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_145"]
+top_radius = 0.07
+bottom_radius = 0.09
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_146"]
+albedo_color = Color(0.43, 0.26, 0.14, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_147"]
+top_radius = 0.2
+bottom_radius = 0.12
+height = 0.25
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_148"]
+albedo_color = Color(0.41, 0.38, 0.35, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_149"]
+radius = 0.18
+height = 0.504
+radial_segments = 6
+rings = 3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_150"]
+albedo_color = Color(1, 0.55, 0.12, 1)
+roughness = 1.0
+emission_enabled = true
+emission = Color(1, 0.55, 0.12, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_151"]
+top_radius = 0.06
+bottom_radius = 0.08
+height = 4.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_152"]
+size = Vector3(1.2, 0.08, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_153"]
+albedo_color = Color(0.9, 0.7, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_154"]
+size = Vector3(0.95, 1.8, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_155"]
+albedo_color = Color(0.65, 0.1, 0.12, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_156"]
+size = Vector3(0.95, 0.12, 0.05)
+
+[sub_resource type="PrismMesh" id="PrismMesh_157"]
+size = Vector3(0.95, 0.5, 0.04)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_158"]
+top_radius = 0.09
+bottom_radius = 0.11
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_159"]
+albedo_color = Color(0.5, 0.34, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_160"]
+size = Vector3(1.9, 0.75, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_161"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_162"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_163"]
+size = Vector3(8.4, 0.6, 1.3)
+
+[sub_resource type="PrismMesh" id="PrismMesh_164"]
+size = Vector3(1.4, 0.8, 1.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_165"]
+size = Vector3(6.6, 0.35, 0.35)
+
+[node name="Larkhaven" type="Node3D"]
+script = ExtResource("ext_1")
+map_id = &"larkhaven"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, 0.75, -0.433013, 0, 12, 0)
+light_color = Color(1, 0.96, 0.84, 1)
+light_energy = 0.7
+shadow_enabled = true
+directional_shadow_max_distance = 110.0
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 8)
+
+[node name="Terrain" type="Node3D" parent="."]
+
+[node name="WorldTerrain" type="Node3D" parent="Terrain"]
+script = ExtResource("ext_9")
+
+[node name="FarGround" type="MeshInstance3D" parent="Terrain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -19, 0)
+mesh = SubResource("BoxMesh_4")
+material_override = SubResource("StandardMaterial3D_5")
+
+[node name="TownPlaza" type="MeshInstance3D" parent="Terrain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 4)
+mesh = SubResource("PlaneMesh_7")
+
+[node name="WorldBounds" type="StaticBody3D" parent="Terrain"]
+
+[node name="Wall0" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -252, 20, 0)
+shape = SubResource("BoxShape3D_8")
+
+[node name="Wall1" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 251, 20, 0)
+shape = SubResource("BoxShape3D_8")
+
+[node name="Wall2" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -252)
+shape = SubResource("BoxShape3D_9")
+
+[node name="Wall3" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 251)
+shape = SubResource("BoxShape3D_9")
+
+[node name="Backdrop" type="Node3D" parent="."]
+
+[node name="Peak0" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -312.757, 43.568, -311.57)
+mesh = SubResource("CylinderMesh_10")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow0" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -312.757, 84.8872, -311.57)
+mesh = SubResource("CylinderMesh_12")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak1" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -314.378, 46.0217, 313.178)
+mesh = SubResource("CylinderMesh_14")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow1" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -314.378, 88.9358, 313.178)
+mesh = SubResource("CylinderMesh_15")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak2" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -329.399, 40.4338, -337.813)
+mesh = SubResource("CylinderMesh_16")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow2" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -329.399, 79.7158, -337.813)
+mesh = SubResource("CylinderMesh_17")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak3" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 335.504, 33.4797, -352.485)
+mesh = SubResource("CylinderMesh_18")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow3" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 335.504, 68.2415, -352.485)
+mesh = SubResource("CylinderMesh_19")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak4" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -254.4, 22.454, -336.771)
+mesh = SubResource("CylinderMesh_20")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow4" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -254.4, 50.0491, -336.771)
+mesh = SubResource("CylinderMesh_21")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak5" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -252.948, 34.4052, 331.752)
+mesh = SubResource("CylinderMesh_22")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow5" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -252.948, 69.7687, 331.752)
+mesh = SubResource("CylinderMesh_23")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak6" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -357.762, 36.174, -259.711)
+mesh = SubResource("CylinderMesh_24")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow6" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -357.762, 72.6871, -259.711)
+mesh = SubResource("CylinderMesh_25")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak7" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 344.5, 35.7838, -242.938)
+mesh = SubResource("CylinderMesh_26")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow7" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 344.5, 72.0433, -242.938)
+mesh = SubResource("CylinderMesh_27")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak8" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -143.368, 46.9626, -322.29)
+mesh = SubResource("CylinderMesh_28")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow8" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -143.368, 90.4883, -322.29)
+mesh = SubResource("CylinderMesh_29")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak9" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -151.05, 46.2985, 311.878)
+mesh = SubResource("CylinderMesh_30")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow9" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -151.05, 89.3925, 311.878)
+mesh = SubResource("CylinderMesh_31")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak10" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -319.845, 34.9342, -139.544)
+mesh = SubResource("CylinderMesh_32")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow10" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -319.845, 70.6414, -139.544)
+mesh = SubResource("CylinderMesh_33")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak11" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 341.896, 40.201, -137.95)
+mesh = SubResource("CylinderMesh_34")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow11" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 341.896, 79.3317, -137.95)
+mesh = SubResource("CylinderMesh_35")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak12" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4632, 28.7488, -340.86)
+mesh = SubResource("CylinderMesh_36")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow12" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4632, 60.4355, -340.86)
+mesh = SubResource("CylinderMesh_37")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak13" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.0107, 30.4814, 327.434)
+mesh = SubResource("CylinderMesh_38")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow13" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.0107, 63.2943, 327.434)
+mesh = SubResource("CylinderMesh_39")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak14" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -330.398, 48.7911, -40.9734)
+mesh = SubResource("CylinderMesh_40")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow14" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -330.398, 93.5053, -40.9734)
+mesh = SubResource("CylinderMesh_41")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak15" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 324.72, 31.6265, -69.7132)
+mesh = SubResource("CylinderMesh_42")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow15" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 324.72, 65.1837, -69.7132)
+mesh = SubResource("CylinderMesh_43")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak16" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.7033, 44.4948, -323.104)
+mesh = SubResource("CylinderMesh_44")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow16" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.7033, 86.4164, -323.104)
+mesh = SubResource("CylinderMesh_45")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak17" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5305, 36.6126, 331.373)
+mesh = SubResource("CylinderMesh_46")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow17" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5305, 73.4107, 331.373)
+mesh = SubResource("CylinderMesh_47")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak18" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -326.881, 28.3421, 30.1015)
+mesh = SubResource("CylinderMesh_48")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow18" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -326.881, 59.7645, 30.1015)
+mesh = SubResource("CylinderMesh_49")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak19" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 317.927, 26.5178, 37.1706)
+mesh = SubResource("CylinderMesh_50")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow19" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 317.927, 56.7543, 37.1706)
+mesh = SubResource("CylinderMesh_51")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak20" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156.794, 45.5681, -349.22)
+mesh = SubResource("CylinderMesh_52")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow20" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156.794, 88.1874, -349.22)
+mesh = SubResource("CylinderMesh_53")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak21" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 121.715, 23.3117, 313.93)
+mesh = SubResource("CylinderMesh_54")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow21" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 121.715, 51.4643, 313.93)
+mesh = SubResource("CylinderMesh_55")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak22" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -357.053, 23.6279, 129.778)
+mesh = SubResource("CylinderMesh_56")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow22" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -357.053, 51.986, 129.778)
+mesh = SubResource("CylinderMesh_57")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak23" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 337.641, 33.264, 157.033)
+mesh = SubResource("CylinderMesh_58")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow23" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 337.641, 67.8856, 157.033)
+mesh = SubResource("CylinderMesh_59")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak24" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 227.54, 27.7782, -340.517)
+mesh = SubResource("CylinderMesh_60")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow24" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 227.54, 58.834, -340.517)
+mesh = SubResource("CylinderMesh_61")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak25" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225.424, 27.4281, 324.239)
+mesh = SubResource("CylinderMesh_62")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow25" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225.424, 58.2563, 324.239)
+mesh = SubResource("CylinderMesh_63")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak26" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -320.121, 39.0254, 238.45)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow26" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -320.121, 77.3919, 238.45)
+mesh = SubResource("CylinderMesh_65")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak27" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 321.921, 44.2153, 216.356)
+mesh = SubResource("CylinderMesh_66")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow27" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 321.921, 85.9552, 216.356)
+mesh = SubResource("CylinderMesh_67")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak28" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 345.19, 30.8674, -323.643)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow28" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 345.19, 63.9312, -323.643)
+mesh = SubResource("CylinderMesh_69")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak29" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 347.428, 45.123, 320.901)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow29" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 347.428, 87.453, 320.901)
+mesh = SubResource("CylinderMesh_71")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak30" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -331.726, 42.148, 351.937)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow30" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -331.726, 82.5442, 351.937)
+mesh = SubResource("CylinderMesh_73")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak31" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 338.635, 40.3833, 353.273)
+mesh = SubResource("CylinderMesh_74")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow31" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 338.635, 79.6324, 353.273)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak32" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -490.637, 43.5225, -450.25)
+mesh = SubResource("CylinderMesh_76")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow32" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -490.637, 84.812, -450.25)
+mesh = SubResource("CylinderMesh_77")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak33" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -496.204, 69.4638, 469.811)
+mesh = SubResource("CylinderMesh_78")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow33" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -496.204, 127.615, 469.811)
+mesh = SubResource("CylinderMesh_79")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak34" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -497.832, 83.9286, -458.522)
+mesh = SubResource("CylinderMesh_80")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow34" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -497.832, 151.482, -458.522)
+mesh = SubResource("CylinderMesh_81")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak35" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 483.36, 48.2171, -450.313)
+mesh = SubResource("CylinderMesh_82")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow35" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 483.36, 92.5582, -450.313)
+mesh = SubResource("CylinderMesh_83")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak36" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -328.752, 67.4949, -451.559)
+mesh = SubResource("CylinderMesh_84")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow36" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -328.752, 124.367, -451.559)
+mesh = SubResource("CylinderMesh_85")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak37" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -342.07, 72.9351, 498.411)
+mesh = SubResource("CylinderMesh_86")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow37" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -342.07, 133.343, 498.411)
+mesh = SubResource("CylinderMesh_87")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak38" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -461.549, 71.9079, -351.693)
+mesh = SubResource("CylinderMesh_88")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow38" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -461.549, 131.648, -351.693)
+mesh = SubResource("CylinderMesh_89")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak39" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 497.72, 74.6818, -350.15)
+mesh = SubResource("CylinderMesh_90")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow39" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 497.72, 136.225, -350.15)
+mesh = SubResource("CylinderMesh_91")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak40" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -229.334, 67.1307, -495.206)
+mesh = SubResource("CylinderMesh_92")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow40" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -229.334, 123.766, -495.206)
+mesh = SubResource("CylinderMesh_93")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak41" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215.702, 54.7087, 458.832)
+mesh = SubResource("CylinderMesh_94")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow41" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215.702, 103.269, 458.832)
+mesh = SubResource("CylinderMesh_95")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak42" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -452.321, 44.162, -191.477)
+mesh = SubResource("CylinderMesh_96")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow42" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -452.321, 85.8673, -191.477)
+mesh = SubResource("CylinderMesh_97")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak43" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 459.798, 49.274, -233.825)
+mesh = SubResource("CylinderMesh_98")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow43" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 459.798, 94.3022, -233.825)
+mesh = SubResource("CylinderMesh_99")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak44" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82.5515, 54.2538, -490.516)
+mesh = SubResource("CylinderMesh_100")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow44" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82.5515, 102.519, -490.516)
+mesh = SubResource("CylinderMesh_101")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak45" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.8176, 64.0006, 489.642)
+mesh = SubResource("CylinderMesh_102")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow45" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.8176, 118.601, 489.642)
+mesh = SubResource("CylinderMesh_103")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak46" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -486.347, 59.6219, -87.9124)
+mesh = SubResource("CylinderMesh_104")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow46" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -486.347, 111.376, -87.9124)
+mesh = SubResource("CylinderMesh_105")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak47" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 494.044, 69.3048, -86.7654)
+mesh = SubResource("CylinderMesh_106")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow47" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 494.044, 127.353, -86.7654)
+mesh = SubResource("CylinderMesh_107")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak48" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.1388, 81.6459, -454.384)
+mesh = SubResource("CylinderMesh_108")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow48" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.1388, 147.716, -454.384)
+mesh = SubResource("CylinderMesh_109")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak49" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.6878, 79.8914, 493.759)
+mesh = SubResource("CylinderMesh_110")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow49" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.6878, 144.821, 493.759)
+mesh = SubResource("CylinderMesh_111")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak50" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -464.613, 84.2068, 41.6311)
+mesh = SubResource("CylinderMesh_112")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow50" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -464.613, 151.941, 41.6311)
+mesh = SubResource("CylinderMesh_113")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak51" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 483.651, 57.105, 62.491)
+mesh = SubResource("CylinderMesh_114")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow51" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 483.651, 107.223, 62.491)
+mesh = SubResource("CylinderMesh_115")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak52" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182.976, 77.3961, -487.079)
+mesh = SubResource("CylinderMesh_116")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow52" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182.976, 140.704, -487.079)
+mesh = SubResource("CylinderMesh_117")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak53" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165.763, 57.7779, 469.481)
+mesh = SubResource("CylinderMesh_118")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow53" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165.763, 108.334, 469.481)
+mesh = SubResource("CylinderMesh_119")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak54" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -460.417, 74.1226, 178.855)
+mesh = SubResource("CylinderMesh_120")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow54" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -460.417, 135.302, 178.855)
+mesh = SubResource("CylinderMesh_121")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak55" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 476.497, 49.4749, 192.327)
+mesh = SubResource("CylinderMesh_122")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow55" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 476.497, 94.6336, 192.327)
+mesh = SubResource("CylinderMesh_123")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak56" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 286.422, 42.6345, -467.438)
+mesh = SubResource("CylinderMesh_124")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow56" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 286.422, 83.347, -467.438)
+mesh = SubResource("CylinderMesh_125")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak57" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 297.625, 59.2316, 476.968)
+mesh = SubResource("CylinderMesh_126")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow57" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 297.625, 110.732, 476.968)
+mesh = SubResource("CylinderMesh_127")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak58" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -457.233, 66.5201, 293.418)
+mesh = SubResource("CylinderMesh_128")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow58" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -457.233, 122.758, 293.418)
+mesh = SubResource("CylinderMesh_129")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak59" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 496.576, 51.067, 284.929)
+mesh = SubResource("CylinderMesh_130")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow59" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 496.576, 97.2605, 284.929)
+mesh = SubResource("CylinderMesh_131")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak60" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 439.101, 70.1838, -471.909)
+mesh = SubResource("CylinderMesh_132")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow60" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 439.101, 128.803, -471.909)
+mesh = SubResource("CylinderMesh_133")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak61" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 422.754, 47.7906, 477.042)
+mesh = SubResource("CylinderMesh_134")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow61" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 422.754, 91.8544, 477.042)
+mesh = SubResource("CylinderMesh_135")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak62" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -475.464, 65.9027, 433.48)
+mesh = SubResource("CylinderMesh_136")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow62" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -475.464, 121.739, 433.48)
+mesh = SubResource("CylinderMesh_137")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Peak63" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 484.919, 64.1373, 411.197)
+mesh = SubResource("CylinderMesh_138")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="Snow63" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 484.919, 118.827, 411.197)
+mesh = SubResource("CylinderMesh_139")
+material_override = SubResource("StandardMaterial3D_13")
+
+[node name="Town" type="Node3D" parent="."]
+
+[node name="Plaza" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("CylinderMesh_140")
+material_override = SubResource("StandardMaterial3D_141")
+
+[node name="Well" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Well"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_142")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Well"]
+shape = SubResource("CylinderShape3D_144")
+
+[node name="Torch0" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -8)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/Torch0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_145")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/Torch0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_147")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/Torch0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_149")
+material_override = SubResource("StandardMaterial3D_150")
+
+[node name="Glow" type="OmniLight3D" parent="Town/Torch0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Torch1" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/Torch1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_145")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/Torch1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_147")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/Torch1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_149")
+material_override = SubResource("StandardMaterial3D_150")
+
+[node name="Glow" type="OmniLight3D" parent="Town/Torch1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Torch2" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 8)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/Torch2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_145")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/Torch2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_147")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/Torch2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_149")
+material_override = SubResource("StandardMaterial3D_150")
+
+[node name="Glow" type="OmniLight3D" parent="Town/Torch2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Torch3" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/Torch3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_145")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/Torch3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_147")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/Torch3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_149")
+material_override = SubResource("StandardMaterial3D_150")
+
+[node name="Glow" type="OmniLight3D" parent="Town/Torch3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="BannerW" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 4)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_151")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_152")
+material_override = SubResource("StandardMaterial3D_153")
+
+[node name="Cloth" type="MeshInstance3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_154")
+material_override = SubResource("StandardMaterial3D_155")
+
+[node name="Trim" type="MeshInstance3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_156")
+material_override = SubResource("StandardMaterial3D_153")
+
+[node name="Tip" type="MeshInstance3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_157")
+material_override = SubResource("StandardMaterial3D_155")
+
+[node name="ModelSlot" type="Node3D" parent="Town/BannerW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_7")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="BannerE" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 4)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+mesh = SubResource("CylinderMesh_151")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Crossbar" type="MeshInstance3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
+mesh = SubResource("BoxMesh_152")
+material_override = SubResource("StandardMaterial3D_153")
+
+[node name="Cloth" type="MeshInstance3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.04)
+mesh = SubResource("BoxMesh_154")
+material_override = SubResource("StandardMaterial3D_155")
+
+[node name="Trim" type="MeshInstance3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.06)
+mesh = SubResource("BoxMesh_156")
+material_override = SubResource("StandardMaterial3D_153")
+
+[node name="Tip" type="MeshInstance3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.04)
+mesh = SubResource("PrismMesh_157")
+material_override = SubResource("StandardMaterial3D_155")
+
+[node name="ModelSlot" type="Node3D" parent="Town/BannerE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.36, 0.04)
+script = ExtResource("ext_7")
+asset_id = &"banner"
+placeholder_names = PackedStringArray("Crossbar", "Cloth", "Trim", "Tip")
+
+[node name="Sign" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 6)
+
+[node name="Post" type="MeshInstance3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_158")
+material_override = SubResource("StandardMaterial3D_159")
+
+[node name="Board" type="MeshInstance3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("BoxMesh_160")
+material_override = SubResource("StandardMaterial3D_159")
+
+[node name="Label" type="Label3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "LARKHAVEN\n(under construction)"
+font_size = 48
+outline_size = 12
+billboard = 1
+
+[node name="WildZone" type="Node3D" parent="."]
+
+[node name="TeleportPoints" type="Node3D" parent="."]
+
+[node name="Town" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 8)
+
+[node name="Quests" type="Node3D" parent="."]
+
+[node name="Gates" type="Node3D" parent="."]
+
+[node name="Gate_west_gate" type="Area3D" parent="Gates"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -246, 0, 0)
+script = ExtResource("ext_12")
+gate_id = &"larkhaven.west_gate"
+
+[node name="Arch" type="Node3D" parent="Gates/Gate_west_gate"]
+
+[node name="PostL" type="StaticBody3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_west_gate/Arch/PostL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_161")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_west_gate/Arch/PostL"]
+shape = SubResource("BoxShape3D_162")
+
+[node name="PostR" type="StaticBody3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_west_gate/Arch/PostR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_161")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_west_gate/Arch/PostR"]
+shape = SubResource("BoxShape3D_162")
+
+[node name="Beam" type="MeshInstance3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 0)
+mesh = SubResource("BoxMesh_163")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="CapL" type="MeshInstance3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_164")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="CapR" type="MeshInstance3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_164")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Name" type="Label3D" parent="Gates/Gate_west_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.3, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "West Gate"
+font_size = 40
+outline_size = 12
+billboard = 1
+
+[node name="Barrier" type="Node3D" parent="Gates/Gate_west_gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+
+[node name="LogA" type="MeshInstance3D" parent="Gates/Gate_west_gate/Barrier"]
+transform = Transform3D(0.951057, -0.309017, 0, 0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_165")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="LogB" type="MeshInstance3D" parent="Gates/Gate_west_gate/Barrier"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_165")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Gate_east_gate" type="Area3D" parent="Gates"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 246, 0, 0)
+script = ExtResource("ext_12")
+gate_id = &"larkhaven.east_gate"
+
+[node name="Arch" type="Node3D" parent="Gates/Gate_east_gate"]
+
+[node name="PostL" type="StaticBody3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch/PostL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_161")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_east_gate/Arch/PostL"]
+shape = SubResource("BoxShape3D_162")
+
+[node name="PostR" type="StaticBody3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch/PostR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_161")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_east_gate/Arch/PostR"]
+shape = SubResource("BoxShape3D_162")
+
+[node name="Beam" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 0)
+mesh = SubResource("BoxMesh_163")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="CapL" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_164")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="CapR" type="MeshInstance3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_164")
+material_override = SubResource("StandardMaterial3D_148")
+
+[node name="Name" type="Label3D" parent="Gates/Gate_east_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.3, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "East Gate"
+font_size = 40
+outline_size = 12
+billboard = 1
+
+[node name="Barrier" type="Node3D" parent="Gates/Gate_east_gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+
+[node name="LogA" type="MeshInstance3D" parent="Gates/Gate_east_gate/Barrier"]
+transform = Transform3D(0.951057, -0.309017, 0, 0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_165")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="LogB" type="MeshInstance3D" parent="Gates/Gate_east_gate/Barrier"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_165")
+material_override = SubResource("StandardMaterial3D_146")
+
+[node name="Closed" type="Label3D" parent="Gates/Gate_east_gate/Barrier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.75, 0.55, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Road closed, coming soon"
+font_size = 40
+outline_size = 12
+billboard = 1
+
+[node name="Scatter" type="Node3D" parent="."]
+script = ExtResource("ext_13")

@@ -58,7 +58,46 @@ func _ready() -> void:
 	_connect.call_deferred()
 
 
+func _apply_texture() -> void:
+	var tex := map.get_texture() if map != null else null
+	image.texture = tex
+	image.self_modulate = Color.WHITE
+	if tex == null:
+		image.self_modulate = Color(0.78, 0.7, 0.52)
+		image.texture = PlaceholderTexture2D.new()
+
+
+func _add_area_labels() -> void:
+	for area: AreaData in _areas:
+		var label := UIKit.make_label("", NAME_SIZE, COLOR_AREA, true)
+		label.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
+		label.add_theme_constant_override("outline_size", 5)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.add_child(label)
+		area_labels.append(label)
+		compact.append(false)
+
+
+## Shows another map (MapManager.map_changed): its texture, areas and title.
+func set_map(new_map: MapData) -> void:
+	map = new_map
+	_areas = map.get_areas() if map != null else ([] as Array[AreaData])
+	_apply_texture()
+	for label: Label in area_labels:
+		label.queue_free()
+	area_labels.clear()
+	compact.clear()
+	_add_area_labels()
+	title_label.text = map.display_name if map != null else "Map"
+	tooltip.visible = false
+	_layout()
+	overlay.queue_redraw()
+
+
 func _connect() -> void:
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	if maps != null:
+		maps.map_changed.connect(set_map)
 	_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	_pivot = _player.get_node_or_null(^"ModelPivot") as Node3D if _player != null else null
 	_quests = get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
@@ -77,11 +116,7 @@ func _build_ui() -> void:
 	image.stretch_mode = TextureRect.STRETCH_SCALE
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := map.get_texture() if map != null else null
-	image.texture = tex
-	if tex == null:
-		image.self_modulate = Color(0.78, 0.7, 0.52)
-		image.texture = PlaceholderTexture2D.new()
+	_apply_texture()
 	add_child(image)
 	overlay = Control.new()
 	overlay.name = "MapOverlay"
@@ -90,14 +125,7 @@ func _build_ui() -> void:
 	overlay.gui_input.connect(_on_overlay_input)
 	overlay.mouse_exited.connect(func() -> void: tooltip.visible = false)
 	add_child(overlay)
-	for area: AreaData in _areas:
-		var label := UIKit.make_label("", NAME_SIZE, COLOR_AREA, true)
-		label.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
-		label.add_theme_constant_override("outline_size", 5)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		overlay.add_child(label)
-		area_labels.append(label)
-		compact.append(false)
+	_add_area_labels()
 	title_label = UIKit.make_label(map.display_name if map != null else "Map", 24, COLOR_INK, true)
 	title_label.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.85, 0.6))
 	title_label.add_theme_constant_override("outline_size", 2)
@@ -268,6 +296,15 @@ func poi_at_px(px: Vector2) -> MapPoi:
 ## or in progress) or nothing.
 func poi_tooltip_text(poi: MapPoi) -> String:
 	var lines: PackedStringArray = [poi.display_name]
+	var gate := map.get_gate(poi.id)
+	if gate != null:
+		var dest := CreatureDB.get_map(gate.target_map)
+		lines.append("To %s" % (dest.title_with_band() if dest != null else "the unknown"))
+		if gate.is_closed():
+			lines.append(gate.closed_text)
+		elif not gate.is_open():
+			var quest := CreatureDB.get_quest(gate.unlock_quest)
+			lines.append("(opens after \"%s\")" % (quest.title if quest != null else String(gate.unlock_quest)))
 	var givers: PackedStringArray = []
 	for npc: NpcData in CreatureDB.get_npcs(map.id):
 		if npc.hub != poi.hub:
@@ -281,7 +318,8 @@ func poi_tooltip_text(poi: MapPoi) -> String:
 					mark = "  (?)"
 		givers.append(npc.display_name + mark)
 	if givers.is_empty():
-		lines.append("No quest givers")
+		if gate == null:
+			lines.append("No quest givers")
 	else:
 		lines.append("Quest givers:")
 		for g: String in givers:

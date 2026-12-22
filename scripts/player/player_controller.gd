@@ -96,6 +96,25 @@ func teleport(pos: Vector3) -> void:
 
 
 ## True while the trainer stands still after a teleport or respawn.
+## Forgets every interactable in range (the map they belong to is about to go) and clears the prompt.
+func clear_interactions() -> void:
+	_nearby.clear()
+	if _current != null:
+		_current = null
+		prompt_changed.emit("")
+
+
+## The interactable whose prompt is showing, or null.
+func interaction_target() -> Interactable:
+	return _current
+
+
+## Turns the trainer and the camera to `yaw` (radians; 0 faces -Z, PI/2 faces -X).
+func face(yaw: float) -> void:
+	_camera_rig.rotation.y = yaw
+	_model_pivot.rotation.y = yaw
+
+
 func is_settling() -> bool:
 	return _settle > 0
 

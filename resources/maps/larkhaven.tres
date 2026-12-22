@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MapData" format=3]
+
+[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]
+[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]
+[ext_resource type="Script" path="res://resources/gate_data.gd" id="3_gate"]
+
+[sub_resource type="Resource" id="Poi_0"]
+script = ExtResource("2_poi")
+id = &"larkhaven.west_gate"
+display_name = "West Gate"
+kind = 2
+position = Vector2(-246, 0)
+hub = ""
+always_known = false
+
+[sub_resource type="Resource" id="Poi_1"]
+script = ExtResource("2_poi")
+id = &"larkhaven.east_gate"
+display_name = "East Gate"
+kind = 2
+position = Vector2(246, 0)
+hub = ""
+always_known = false
+
+[sub_resource type="Resource" id="Gate_0"]
+script = ExtResource("3_gate")
+id = &"larkhaven.west_gate"
+display_name = "West Gate"
+position = Vector3(-246, 0, 0)
+radius = 3.5
+target_map = &"route1"
+target_gate = &"route1.east_gate"
+arrival_position = Vector3(-236, 0.5, 0)
+arrival_yaw = -1.5708
+unlock_quest = &""
+closed_text = ""
+
+[sub_resource type="Resource" id="Gate_1"]
+script = ExtResource("3_gate")
+id = &"larkhaven.east_gate"
+display_name = "East Gate"
+position = Vector3(246, 0, 0)
+radius = 3.5
+target_map = &"route2"
+target_gate = &"route2.west_gate"
+arrival_position = Vector3(236, 0.5, 0)
+arrival_yaw = 1.5708
+unlock_quest = &""
+closed_text = "Road closed, coming soon"
+
+[resource]
+script = ExtResource("1_map")
+id = &"larkhaven"
+display_name = "Larkhaven"
+kind = 1
+town_name = "Larkhaven"
+world_min = Vector2(-256, -256)
+world_max = Vector2(256, 256)
+scene_path = "res://scenes/maps/larkhaven.tscn"
+terrain_dir = "res://assets/terrain/larkhaven"
+ground_scene = ""
+spawn = Vector3(0, 0.5, 8)
+safe_zones = PackedVector4Array(0, 0, 80, 1e+06)
+scatter_half = 240
+scatter_clear_circles = PackedVector3Array(0, 0, 85)
+scatter_clear_boxes = PackedVector4Array(-260, -12, 260, 12)
+texture_path = "res://assets/map/larkhaven.webp"
+minimap_texture_path = "res://assets/map/larkhaven_minimap.webp"
+pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1")])
+gates = Array[ExtResource("3_gate")]([SubResource("Gate_0"), SubResource("Gate_1")])

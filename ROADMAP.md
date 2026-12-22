@@ -190,7 +190,12 @@ Branch `feature/map-framework` (2026-12-21):
   Route 1 is `scenes/maps/route1.tscn`; `MapData` carries kind, town name, scene, terrain, spawn, safe zones and
   scatter rules; `MapManager`/`MapRoot`; `CreatureDB` filters areas and NPCs by map. Regenerated Route 1 is
   identical (heightmap, camps, quests, all 1,816 world nodes, world map pixels); Galewatch bench 91 -> 95 fps (noise)
-- [ ] Stage 2: gate transition to a stub flat Larkhaven (playtest)
+- [x] Stage 2, gates to a stub flat Larkhaven: `GateData` in each map's `MapData` (from the config's `GATES`), `Gate`
+  triggers with arches and barriers in the map scenes, "Travel to X?" confirm (`TravelConfirm`), refusals (in combat,
+  locked until "The Road East" (`EAST_GATE_UNLOCK_QUEST`), closed), `MapManager.travel()` (fade, threaded load, free,
+  add, warm frames; logs `MAP a->b N ms`), per-map camp timers in session memory, whiteout at the current map's
+  spawn, gate tooltips with the destination's level band, F1 "Open all gates" and "Travel" to a map. Windowed travel
+  1.4 s there, 1.7 s back (target 2.0 s). Playtest pending.
 - [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
 - [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
 

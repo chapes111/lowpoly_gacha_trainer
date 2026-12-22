@@ -5,6 +5,8 @@ extends Node
 ## drop=<node>,<node>: frees those world nodes after loading (A/B a system's cost, e.g. drop=Quests,QuestManager).
 ## only=hud (asked for by name): a still of the HUD with a tutorial goal, five tracked quests and a fight, for layout checks.
 ## only=map (asked for by name): the world map with half the areas discovered, a focused quest and a waypoint.
+## only=gates (asked for by name): Route 1's east gate locked (toast), its "Travel to Larkhaven?" confirm, Larkhaven on
+## arrival and at its plaza (shots), and the real travel time both ways against MapManager.TARGET_MS.
 ## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
@@ -179,6 +181,8 @@ func _run() -> void:
 		await _phase_map()
 	if _only.has("ortho"):
 		await _phase_ortho()
+	if _only.has("gates"):
+		await _phase_gates()
 	if _only.has("look"):
 		await _phase_look()
 	if _only.has("firstuse"):
@@ -761,6 +765,48 @@ func _phase_hud() -> void:
 	if wc.unit != null:
 		wc.unit.heal_full()
 	await _shot("hud_%dx%d" % [get_window().size.x, get_window().size.y])
+
+
+func _phase_gates() -> void:
+	_status("gates")
+	GameManager.input_lock_changed.disconnect(_on_lock)  # the confirm and the travel take the lock on purpose
+	var maps := world.get_node("MapManager") as MapManager
+	var gate := world.get_node("Map/Gates/Gate_east_gate") as Gate
+	var g: Vector3 = gate.global_position
+	var back: Vector3 = _on_ground(g.x - 12.0, g.z, 0.5)
+	GameManager.save_data.completed_quests.erase("route1.road_east")
+	GameManager.emit_event(&"gates_changed")
+	_place(back, WALK_YAW_EAST, -10.0, 7.0)
+	await _wait(1.0)
+	player.teleport(g + Vector3.UP * 0.5)
+	await _wait(0.7)
+	await _shot("gate_locked")
+	GameManager.save_data.completed_quests.append("route1.road_east")
+	GameManager.emit_event(&"gates_changed")
+	_place(back, WALK_YAW_EAST, -10.0, 7.0)
+	await _wait(3.0)  # the toast fades
+	player.teleport(g + Vector3.UP * 0.5)
+	await _wait(0.7)
+	await _shot("gate_confirm")
+	var travels: Array = []
+	maps.get_confirm().travel_button.pressed.emit()
+	await maps.travelled
+	travels.append(maps.last_report)
+	await _wait(1.5)
+	await _shot("larkhaven_arrival")
+	_place(_on_ground(-22.0, 14.0, 0.5), -PI * 0.3, -12.0, 9.0)
+	await _wait(1.5)
+	await _shot("larkhaven_plaza")
+	maps.travel(CreatureDB.get_map(&"larkhaven").get_gate(&"larkhaven.west_gate"))
+	await maps.travelled
+	travels.append(maps.last_report)
+	await _wait(1.0)
+	var worst: int = 0
+	for r: Dictionary in travels:
+		worst = maxi(worst, int(r["ms"]))
+	result["phases"]["gates"] = {"travels": travels, "worst_ms": worst, "target_ms": MapManager.TARGET_MS,
+		"within_target": worst <= MapManager.TARGET_MS}
+	GameManager.input_lock_changed.connect(_on_lock)
 
 
 func _phase_map() -> void:

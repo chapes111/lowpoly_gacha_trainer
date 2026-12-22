@@ -20,7 +20,7 @@ import maplib  # noqa: E402
 import generate_camps as camps  # noqa: E402
 from worldkit import (  # noqa: E402
     GRASS_FAR, ROOF_BLUE, TIMBER, SceneBuilder, area_edge, banner, barrel, color, crate, ground, join, math, mountains,
-    solid_prop, torch, vec3, wild_areas, xform, xform_rys, HUB_PROPS)
+    solid_prop, torch, vec3, wild_areas, xform, xform_rys, HUB_PROPS, gate)
 
 M = maplib.load()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -152,6 +152,11 @@ def build_map():
         s.node(name, "Marker3D", "TeleportPoints", {"transform": xform(x, 0.5 + ground(x, z), z)})
 
     quest_hubs(s)
+    if M.GATES:
+        s.group("Gates")
+        r_gate = s.ext_resource("Script", "res://scripts/map/gate.gd")
+        for gid, name, (gx, gz), _, through, _, _, _, _, _, closed in M.GATES:
+            gate(s, "Gates", r_gate, gid, name, gx, gz, through, closed)
     import generate_quests as quests  # noqa: E402
     for name, (x, _, z) in quests.hub_spots().items():
         if name != "Village":  # Town is already there

@@ -3,15 +3,39 @@ extends Node
 ## Holds the current map: the shell's "Map" node (a scenes/maps/<id>.tscn) and its MapData. Game code asks
 ## `MapManager.current()` for the map's rules (safe zones, town name, areas) instead of hard-coding Route 1, and
 ## `MapManager.is_safe()` for the safe zones. With no MapManager in the tree (unit tests), Route 1 is current.
+##
+## Travel (a Gate asks through request_travel): blocked in combat, by a closed or locked gate; else "Travel to X?".
+## Yes: the input lock is taken, the next map loads on a thread while the screen fades to black, the old map is
+## freed (its mobs go back to the pool, its camp timers are kept), the new one is added as "Map", the trainer
+## stands at the target gate's arrival point (2-tick hold) with the creature beside it, two frames render behind
+## the black (the new map's materials compile there, not in front of the player), then it fades back in.
 
 signal map_changed(map: MapData)
+## Every finished travel: the map ids and the milliseconds from "Travel" to control again, with the parts.
+signal travelled(report: Dictionary)
 
 const DEFAULT_MAP: StringName = &"route1"
 const MAP_NODE: String = "Map"
+const FADE_SECONDS: float = 0.25
+## Frames rendered behind the black before fading in (shader compiles of the new map happen there).
+const WARM_FRAMES: int = 2
+## The desktop target from "Travel" to control again (the bench reports against it).
+const TARGET_MS: int = 2000
+## The trainer steps this far back out of a gate's trigger after "Stay" or a refusal.
+const STEP_BACK: float = 3.0
 
 static var _current: MapData = null
+## F1 "Open all gates": locked gates open (closed ones stay closed). Session only.
+static var gates_forced_open: bool = false
 
 var map_node: MapRoot = null
+var is_travelling: bool = false
+## Seconds of each fade (tests shorten it).
+var fade_seconds: float = FADE_SECONDS
+var last_report: Dictionary = {}
+var _confirm: TravelConfirm = null
+var _fade: ColorRect = null
+var _pending: Gate = null
 
 
 func _enter_tree() -> void:
@@ -21,6 +45,20 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	map_node = get_parent().get_node_or_null(MAP_NODE) as MapRoot
 	_current = map_node.get_data() if map_node != null else CreatureDB.get_map(DEFAULT_MAP)
+	_confirm = TravelConfirm.new()
+	_confirm.name = "TravelConfirm"
+	add_child(_confirm)
+	_confirm.answered.connect(_on_answered)
+	var layer := CanvasLayer.new()
+	layer.name = "Fade"
+	layer.layer = 60
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.visible = false
+	layer.add_child(_fade)
 
 
 func _exit_tree() -> void:
@@ -54,3 +92,145 @@ func map_node_at(path: String) -> Node:
 func spawn_point() -> Vector3:
 	var marker := map_node_at("SpawnPoint") as Marker3D
 	return marker.global_position if marker != null else current().spawn
+
+
+func get_confirm() -> TravelConfirm:
+	return _confirm
+
+
+# --- Travel -------------------------------------------------------------------------------------------------------
+
+## What a gate says when the trainer walks in: "" = it asks to travel; else the refusal toasted.
+func refusal(gate: GateData) -> String:
+	var wc := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if wc != null and wc.is_fighting():
+		return "Can't leave while in combat"
+	if gate.is_closed():
+		return gate.closed_text
+	if not gate.is_open():
+		var quest := CreatureDB.get_quest(gate.unlock_quest)
+		return "The way opens after \"%s\"" % (quest.title if quest != null else String(gate.unlock_quest))
+	if CreatureDB.get_map(gate.target_map) == null:
+		return "The road leads nowhere yet"
+	return ""
+
+
+## A Gate's trigger was entered: refuse (toast, step back) or ask "Travel to X?".
+func request_travel(gate: Gate) -> void:
+	if is_travelling or _confirm.is_open or GameManager.is_input_locked:
+		return
+	var why := refusal(gate.data)
+	if not why.is_empty():
+		GameManager.toast(why)
+		_step_back(gate)
+		return
+	_pending = gate
+	_confirm.ask(CreatureDB.get_map(gate.data.target_map).title_with_band())
+
+
+func _on_answered(go: bool) -> void:
+	var gate := _pending
+	_pending = null
+	if gate == null or not is_instance_valid(gate):
+		return
+	if go:
+		travel(gate.data)
+	else:
+		_step_back(gate)
+
+
+## Moves the trainer out of the gate's trigger, back down the road (the gate's local +Z: travellers go through
+## along -Z, tools/worldkit.py gate()).
+func _step_back(gate: Gate) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player == null:
+		return
+	var away: Vector3 = gate.global_transform.basis.z
+	away.y = 0.0
+	var at := gate.global_position + away.normalized() * (gate.data.radius + STEP_BACK)
+	at.y = WorldTerrain.height_at(at.x, at.z) + 0.5
+	player.teleport(at)
+
+
+## Debug: travels to `map_id` through the current map's gate that leads there (any lock ignored), else to its
+## spawn point.
+func travel_to(map_id: StringName) -> void:
+	for gate: GateData in current().gates:
+		if gate.target_map == map_id:
+			travel(gate)
+			return
+	var direct := GateData.new()
+	direct.target_map = map_id
+	travel(direct)
+
+
+## Goes through `gate` to its target map. Returns when the trainer has control again.
+func travel(gate: GateData) -> void:
+	var target := CreatureDB.get_map(gate.target_map)
+	if is_travelling or target == null:
+		return
+	var arrive := target.get_gate(gate.target_gate)
+	is_travelling = true
+	var from_id := current_id()
+	var t0: int = Time.get_ticks_msec()
+	GameManager.push_ui_lock()
+	ResourceLoader.load_threaded_request(target.scene_path)
+	await _fade_to(1.0)
+	var t_faded: int = Time.get_ticks_msec()
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	var wc := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if wc != null:
+		wc.set_target(null)
+		wc.end_possession()
+	if player != null:
+		player.clear_interactions()
+	var packed := ResourceLoader.load_threaded_get(target.scene_path) as PackedScene
+	var t_loaded: int = Time.get_ticks_msec()
+	# Out with the old map: its mobs go back to the pool first (they stand on its ground).
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	if spawner != null:
+		spawner.set_map(target.id)
+	var root := get_parent()
+	if map_node != null:
+		root.remove_child(map_node)
+		map_node.queue_free()
+	map_node = null
+	await get_tree().process_frame
+	var t_freed: int = Time.get_ticks_msec()
+	var next := packed.instantiate() as MapRoot
+	next.name = MAP_NODE
+	root.add_child(next)
+	root.move_child(next, 0)
+	map_node = next
+	_current = target
+	var t_added: int = Time.get_ticks_msec()
+	if player != null:
+		player.spawn_position = spawn_point()
+		var at: Vector3 = arrive.arrival_position if arrive != null else spawn_point()
+		player.teleport(at)
+		player.face(arrive.arrival_yaw if arrive != null else 0.0)
+	if wc != null and wc.avatar != null:
+		wc.avatar.snap_to_trainer()
+	map_changed.emit(target)
+	for i: int in WARM_FRAMES:
+		await get_tree().process_frame
+	var t_warm: int = Time.get_ticks_msec()
+	await _fade_to(0.0)
+	GameManager.pop_ui_lock()
+	is_travelling = false
+	var t_end: int = Time.get_ticks_msec()
+	last_report = {"from": String(from_id), "to": String(target.id), "ms": t_end - t0, "fade_out": t_faded - t0,
+		"load": t_loaded - t_faded, "free": t_freed - t_loaded, "add": t_added - t_freed, "warm": t_warm - t_added,
+		"fade_in": t_end - t_warm}
+	print("MAP %s->%s %d ms (fade out %d, load %d, free %d, add %d, warm %d, fade in %d)" % [
+		from_id, target.id, last_report["ms"], last_report["fade_out"], last_report["load"], last_report["free"],
+		last_report["add"], last_report["warm"], last_report["fade_in"]])
+	travelled.emit(last_report)
+
+
+func _fade_to(alpha: float) -> void:
+	_fade.visible = true
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", alpha, fade_seconds)
+	await tween.finished
+	_fade.visible = alpha > 0.0

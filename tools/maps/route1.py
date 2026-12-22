@@ -264,14 +264,24 @@ QUESTS = [
      [("talk", "warden_sol")], {},
      "The road east leads to the next town. Warden Sol keeps the gate; go and hear what news there is.",
      "Warden Sol stands at the end of the road east.",
-     "You came from Brann? The road beyond is closed until the bridge to the next town is rebuilt. When it opens, "
-     "you'll be the first through."),
+     "You came from Brann? Then you're just in time: the bridge is mended, and the gate is yours. Larkhaven lies "
+     "beyond; mind the moors."),
 ]
 
 
 POI_KIND = {"Village": 0, "East Gate": 2}  # MapPoi.Kind; everything else is a hub (1)
 POI_IDS = {"Village": "village", "East Gate": "east_gate"}  # the rest: hub_<name>
 GIVERS_FACE = (24.0, 0.0)        # path and off-path hubs' givers face the town gate; the village's face SPAWN
+
+
+# --- Gates (tools/generate_world.py builds them, tools/generate_quests.py writes them into the MapData) --------------
+EAST_GATE_UNLOCK_QUEST = "road_east"  # the one constant that opens the way east (Warden Sol's "The Road East")
+# id, name, trigger (x, z), radius, the way travellers go through it (yaw, degrees: 0 = +X), target map, target gate,
+# arrival (x, z) and the way arrivals face (yaw, degrees: 0 = -Z, 90 = -X), unlock quest ("" = open), closed text
+GATES = [
+    ("east_gate", "East Gate", (502.0, round(path_z(502.0), 1)), 3.5, 0.0, "larkhaven", "west_gate",
+     (494.0, round(path_z(494.0), 1)), 90.0, EAST_GATE_UNLOCK_QUEST, ""),
+]
 
 
 # --- The village (tools/generate_world.py) --------------------------------------------------------------------------

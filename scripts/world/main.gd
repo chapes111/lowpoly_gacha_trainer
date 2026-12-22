@@ -21,6 +21,7 @@ func _ready() -> void:
 	_player.spawn_position = _maps.spawn_point()
 	_player.respawn()
 	_player.prompt_changed.connect(_hud.set_prompt)
+	_maps.map_changed.connect(_on_map_changed)
 	# The welcome toast comes from StartMenu once the boot menu closes (and not during the tutorial).
 	print("Slot machine theoretical RTP: %.1f%%" % (SlotMachineLogic.theoretical_rtp() * 100.0))
 
@@ -38,6 +39,12 @@ func _process(delta: float) -> void:
 		_outside_time += delta
 		if _outside_time >= WILDS_DELAY or _area == town or _area.is_empty():
 			_set_area(WILDS_NAME, "", null)
+
+
+## A new map: the banner shows wherever the trainer arrives.
+func _on_map_changed(_map: MapData) -> void:
+	_area = ""
+	_outside_time = 0.0
 
 
 func get_current_area() -> String:

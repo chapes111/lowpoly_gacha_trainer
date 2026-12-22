@@ -208,6 +208,21 @@ def poi_id(hub_name):
     return "%s.hub_%s" % (MAP, re.sub(r"[^a-z0-9]+", "_", hub_name.lower()).strip("_"))
 
 
+def gate_subs():
+    """GateData sub-resources: the trigger on the ground, the arrival point beside the road."""
+    from worldkit import ground  # noqa: E402
+    lines = []
+    for i, (gid, name, (x, z), radius, _, tmap, tgate, (ax, az), ayaw, unlock, closed) in enumerate(M.GATES):
+        lines += ['[sub_resource type="Resource" id="Gate_%d"]' % i, 'script = ExtResource("3_gate")',
+                  'id = &"%s.%s"' % (MAP, gid), "display_name = %s" % q(name),
+                  "position = Vector3(%g, %g, %g)" % (x, ground(x, z), z), "radius = %g" % radius,
+                  'target_map = &"%s"' % tmap, 'target_gate = &"%s.%s"' % (tmap, tgate),
+                  "arrival_position = Vector3(%g, %g, %g)" % (ax, round(ground(ax, az) + 0.5, 3), az),
+                  "arrival_yaw = %g" % round(math.radians(ayaw), 6),
+                  'unlock_quest = &"%s"' % ("%s.%s" % (MAP, unlock) if unlock else ""), "closed_text = %s" % q(closed), ""]
+    return lines
+
+
 def packed4(rows):
     return "PackedVector4Array(%s)" % ", ".join("%g, %g, %g, %g" % r for r in rows)
 
@@ -216,13 +231,21 @@ def map_tres(spots):
     """MapData: bounds, places (one MapPoi per hub; the village is always known), scene, terrain and rules."""
     lines = ['[gd_resource type="Resource" script_class="MapData" format=3]', "",
              '[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]',
-             '[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]', ""]
-    for i, (name, _, _, _, _) in enumerate(HUBS):
+             '[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]',
+             '[ext_resource type="Script" path="res://resources/gate_data.gd" id="3_gate"]', ""]
+    pois = []
+    for name, _, _, _, _ in HUBS:
         x, _, z = spots[name]
+        pois.append((poi_id(name), M.TOWN_NAME if name == "Village" else name, M.POI_KIND.get(name, 1), x, z, name,
+                     name == "Village"))
+    for gid, name, (x, z), *_ in M.GATES:  # every gate is a place on the map (Route 1's east gate is already a hub)
+        if not any(p[0] == "%s.%s" % (MAP, gid) for p in pois):
+            pois.append(("%s.%s" % (MAP, gid), name, 2, x, z, "", False))
+    for i, (pid, name, kind, x, z, hub, known) in enumerate(pois):
         lines += ['[sub_resource type="Resource" id="Poi_%d"]' % i, 'script = ExtResource("2_poi")',
-                  'id = &"%s"' % poi_id(name), "display_name = %s" % q(M.TOWN_NAME if name == "Village" else name),
-                  "kind = %d" % M.POI_KIND.get(name, 1), "position = Vector2(%g, %g)" % (x, z), "hub = %s" % q(name),
-                  "always_known = %s" % ("true" if name == "Village" else "false"), ""]
+                  'id = &"%s"' % pid, "display_name = %s" % q(name), "kind = %d" % kind,
+                  "position = Vector2(%g, %g)" % (x, z), "hub = %s" % q(hub), "always_known = %s" % ("true" if known else "false"), ""]
+    lines += gate_subs()
     half = M.SIZE // 2  # the baked textures cover the whole heightmap (tools/bake_map.py)
     circles = ", ".join("%g, %g, %g" % c for c in M.SCATTER_CLEAR_CIRCLES)
     lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(M.NAME),
@@ -235,7 +258,8 @@ def map_tres(spots):
               "scatter_clear_boxes = %s" % packed4(M.SCATTER_CLEAR_BOXES),
               "texture_path = %s" % q("res://assets/map/%s.webp" % MAP),
               "minimap_texture_path = %s" % q("res://assets/map/%s_minimap.webp" % MAP),
-              'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(HUBS))), ""]
+              'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(pois))),
+              'gates = Array[ExtResource("3_gate")]([%s])' % ", ".join('SubResource("Gate_%d")' % i for i in range(len(M.GATES))), ""]
     return "\n".join(lines)
 
 

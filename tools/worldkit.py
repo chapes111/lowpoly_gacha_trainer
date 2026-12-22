@@ -47,6 +47,9 @@ class Ground:
     """Terrain height at any x/z, from the files tools/generate_heightmap.py writes (as WorldTerrain.height_at)."""
     def __init__(self):
         folder = os.path.join(ROOT, M.TERRAIN_DIR)
+        self.raw = None
+        if not os.path.exists(os.path.join(folder, "heightmap.r16")):  # a map without terrain yet: flat ground
+            return
         with open(os.path.join(folder, "terrain.json")) as fh:
             meta = json.load(fh)
         self.size, self.lo = meta["size"], meta["min_height"]
@@ -58,6 +61,8 @@ class Ground:
             self.raw.byteswap()
 
     def __call__(self, x, z):
+        if self.raw is None:
+            return 0.0
         gx, gz = x + self.size // 2, z + self.size // 2
         x0, z0 = math.floor(gx), math.floor(gz)
         u, v = gx - x0, gz - z0
@@ -383,11 +388,12 @@ def fountain(s, parent, x, z):
 
 
 def mountains(s):
-    """Two staggered rows of peaks outside the world's edge, hiding it."""
+    """Two staggered rows of peaks outside the map's edge, hiding it."""
     rng = random.Random(23)
     s.group("Backdrop", ".")
     spots = []
-    for row, (dist, step) in enumerate([(590, 95), (730, 130)]):
+    half = M.SIZE // 2
+    for row, (dist, step) in enumerate([(half + 78, 95), (half + 218, 130)]):
         for k in range(-dist, dist + 1, step):
             for x, z in ((k, -dist), (k, dist), (-dist, k), (dist, k)):
                 spots.append((row, x + rng.uniform(-25, 25), z + rng.uniform(-25, 25)))
@@ -487,3 +493,43 @@ HUB_PROPS = {
     "post": [("banner", -2.2, -2.8), ("banner", 2.2, -2.8), ("crate", 3.0, -1.0), ("torch", -2.8, 1.2)],
     "barricade": [("crate", -3.0, -2.2), ("crate", -2.2, -2.8), ("barrel", 3.0, -2.2), ("crate", 3.6, -1.4), ("torch", 2.6, 1.2)],
 }
+
+
+def label_sign(s, name, parent, x, z, text):
+    """A post with a board and a camera-facing label."""
+    s.node(name, "Node3D", parent, {"transform": xform(x, ground(x, z), z)})
+    path = join(parent, name)
+    s.cyl("Post", path, (0, 1.1, 0), 0.09, 0.11, 2.2, SIGN_WOOD, 6)
+    s.box("Board", path, (0, 2.0, 0), (1.9, 0.75, 0.1), SIGN_WOOD)
+    s.label3d("Label", path, (0, 2.75, 0), text, 48, (1.0, 0.9, 0.62), 0.012)
+    s.nodes[-1] += "\nbillboard = 1"
+
+
+def gate(s, parent, gate_res, gid, name, x, z, through_yaw, closed_text):
+    """A gate between maps: the trigger (scripts/map/gate.gd reads its GateData), a stone arch across the road and a
+    Barrier of crossed logs that shows while the gate is shut. The arch spans local X; travellers go through along local
+    -Z (through_yaw 0 = towards +X), and the barrier stands on the far side."""
+    node = "Gate_" + gid
+    s.node(node, "Area3D", parent, {"transform": xform_rys(x, ground(x, z), z, through_yaw - 90.0),
+                                    "script": 'ExtResource("%s")' % gate_res, "gate_id": '&"%s.%s"' % (M.ID, gid)})
+    p = join(parent, node)
+    s.group("Arch", p)
+    a = join(p, "Arch")
+    s.solid_box("PostL", a, (-3.6, 2, 0), (1, 4, 1), STONE)
+    s.solid_box("PostR", a, (3.6, 2, 0), (1, 4, 1), STONE)
+    s.box("Beam", a, (0, 4.3, 0), (8.4, 0.6, 1.3), TIMBER)
+    s.prism("CapL", a, (-3.6, 4.6, 0), (1.4, 0.8, 1.4), STONE_DARK)
+    s.prism("CapR", a, (3.6, 4.6, 0), (1.4, 0.8, 1.4), STONE_DARK)
+    s.label3d("Name", a, (0, 5.3, 0), name, 40, (1.0, 0.9, 0.62), 0.012)
+    s.nodes[-1] += "\nbillboard = 1"
+    s.group("Barrier", p, (0, 0, -1.2))
+    b = join(p, "Barrier")
+    s.node("LogA", "MeshInstance3D", b, {"transform": xform_rz(0, 1.0, 0, 18),
+                                         "mesh": 'SubResource("%s")' % s.sub("BoxMesh", {"size": vec3(6.6, 0.35, 0.35)}),
+                                         "material_override": 'SubResource("%s")' % s.material(TIMBER)})
+    s.node("LogB", "MeshInstance3D", b, {"transform": xform_rz(0, 1.0, 0, -18),
+                                         "mesh": 'SubResource("%s")' % s.sub("BoxMesh", {"size": vec3(6.6, 0.35, 0.35)}),
+                                         "material_override": 'SubResource("%s")' % s.material(TIMBER)})
+    if closed_text:
+        s.label3d("Closed", b, (0, 2.2, 0), closed_text, 40, (1.0, 0.75, 0.55), 0.012)
+        s.nodes[-1] += "\nbillboard = 1"

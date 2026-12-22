@@ -15,6 +15,9 @@ var _mute_check: CheckBox
 var _fx_check: CheckBox
 var _skip_cine_check: CheckBox
 var _step_spin: SpinBox
+var _tp_row: GridContainer
+var _gates_check: CheckBox
+var _map_picker: OptionButton
 
 
 func _build_ui() -> void:
@@ -63,6 +66,27 @@ func _build_ui() -> void:
 	grant_row.add_child(grant)
 
 	_add_button(left, "Grant 8 random creatures (new species)", _on_grant_eight)
+
+	# Maps: open every locked gate (session only), travel straight to a map.
+	left.add_child(UIKit.make_label("Maps", 16))
+	var maps_row := HBoxContainer.new()
+	maps_row.add_theme_constant_override("separation", 8)
+	left.add_child(maps_row)
+	_gates_check = CheckBox.new()
+	_gates_check.text = "Open all gates"
+	_gates_check.focus_mode = Control.FOCUS_NONE
+	_gates_check.toggled.connect(_on_gates_toggled)
+	maps_row.add_child(_gates_check)
+	_map_picker = OptionButton.new()
+	_map_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_picker.focus_mode = Control.FOCUS_NONE
+	for map: MapData in CreatureDB.get_maps():
+		_map_picker.add_item(map.display_name)
+		_map_picker.set_item_metadata(_map_picker.item_count - 1, map.id)
+	maps_row.add_child(_map_picker)
+	var go := UIKit.make_button("Travel", Vector2(90.0, 40.0))
+	go.pressed.connect(_on_travel_pressed)
+	maps_row.add_child(go)
 
 	# Onboarding tutorial.
 	left.add_child(UIKit.make_label("Tutorial", 16))
@@ -114,17 +138,12 @@ func _build_ui() -> void:
 	level_row.add_child(set_button)
 	# Wild zones: teleports, forced encounter, spawn table.
 	right.add_child(UIKit.make_label("Teleport", 16))
-	var tp_row := GridContainer.new()
-	tp_row.columns = 4
-	tp_row.add_theme_constant_override("h_separation", 6)
-	tp_row.add_theme_constant_override("v_separation", 6)
-	right.add_child(tp_row)
-	for point: String in teleport_names():
-		var tp := UIKit.make_button(point, Vector2(0.0, 32.0))
-		tp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tp.add_theme_font_size_override("font_size", 14)
-		tp.pressed.connect(teleport.bind(point))
-		tp_row.add_child(tp)
+	_tp_row = GridContainer.new()
+	_tp_row.columns = 4
+	_tp_row.add_theme_constant_override("h_separation", 6)
+	_tp_row.add_theme_constant_override("v_separation", 6)
+	right.add_child(_tp_row)
+	_fill_teleports()
 	_add_button(right, "Force encounter (nearest camp's species)", _on_force_nearest)
 	_add_button(right, "Turn-based battle (old mode)", _on_turn_based)
 	_add_button(right, "Print spawn table (50 per area)", _on_print_spawn_table)
@@ -242,7 +261,38 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 
+## The teleport buttons of the current map.
+func _fill_teleports() -> void:
+	for child: Node in _tp_row.get_children():
+		child.queue_free()
+	for point: String in teleport_names():
+		var tp := UIKit.make_button(point, Vector2(0.0, 32.0))
+		tp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tp.add_theme_font_size_override("font_size", 14)
+		tp.pressed.connect(teleport.bind(point))
+		_tp_row.add_child(tp)
+
+
+func _on_gates_toggled(on: bool) -> void:
+	MapManager.gates_forced_open = on
+	GameManager.emit_event(&"gates_changed")  # barriers refresh
+	GameManager.toast("All gates open (this session)." if on else "Gates follow their quests again.")
+
+
+## Travels to the picked map (through the gate that leads there, else to its spawn point) and closes the panel.
+func _on_travel_pressed() -> void:
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	var map_id: StringName = _map_picker.get_item_metadata(_map_picker.selected) if _map_picker.selected >= 0 else &""
+	if maps == null or map_id.is_empty() or map_id == MapManager.current_id():
+		GameManager.toast("Already on this map.")
+		return
+	close()
+	maps.travel_to(map_id)
+
+
 func _on_opened() -> void:
+	_fill_teleports()
+	_gates_check.set_pressed_no_signal(MapManager.gates_forced_open)
 	for bus: StringName in _volume_sliders:
 		(_volume_sliders[bus] as HSlider).set_value_no_signal(AudioManager.get_volume(bus) * 100.0)
 	_mute_check.set_pressed_no_signal(AudioManager.is_muted())

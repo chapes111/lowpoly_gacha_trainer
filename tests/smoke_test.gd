@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -5571,8 +5571,11 @@ func _test_world_map() -> void:
 	_check(GameManager.save_data.discovered_pois.is_empty() and kept.all(func(z: String) -> bool: return Economy.first_visit_bonus(StringName(z)) > 0),
 		"F1 Reset map discovery greys the map but keeps bonus areas found (no bonus pays twice)")
 	dp._on_reveal_map()
-	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and GameManager.save_data.discovered_pois.size() == wm.map.pois.size() - 1,
-		"F1 Reveal map finds every area and place")
+	var places: int = 0
+	for each_map: MapData in CreatureDB.get_maps():
+		places += each_map.pois.filter(func(p: MapPoi) -> bool: return not p.always_known).size()
+	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and GameManager.save_data.discovered_pois.size() == places,
+		"F1 Reveal map finds every area and place, on every map (%d places)" % places)
 	player.set_physics_process(true)
 	main.queue_free()
 	await _frames(2)
@@ -5755,3 +5758,144 @@ func _test_map_framework() -> void:
 	main.queue_free()
 	await _frames(2)
 	_check(MapManager.current() == route1, "with no MapManager in the tree, Route 1 is the current map")
+
+
+## Gates: the data, the refusals (locked, in combat, closed), "Travel to X?" with Stay and Travel, a round trip
+## Route 1 -> Larkhaven -> Route 1 with no engine warnings and nothing left pointing at the freed map, camp timers
+## kept, a whiteout in Larkhaven, and no leaks over 10 round trips.
+func _test_gates() -> void:
+	var route1 := CreatureDB.get_map(&"route1")
+	var lark := CreatureDB.get_map(&"larkhaven")
+	var east := route1.get_gate(&"route1.east_gate")
+	var west := lark.get_gate(&"larkhaven.west_gate") if lark != null else null
+	var closed := lark.get_gate(&"larkhaven.east_gate") if lark != null else null
+	_check(east != null and west != null and east.target_map == &"larkhaven" and east.target_gate == west.id
+		and west.target_map == &"route1" and west.target_gate == east.id and east.unlock_quest == &"route1.road_east"
+		and closed != null and closed.is_closed() and ResourceLoader.exists(lark.scene_path),
+		"Route 1's east gate and Larkhaven's west gate lead to each other; the east gate waits for The Road East; Larkhaven's east gate is closed")
+	if east == null or west == null:
+		return
+	_check(route1.title_with_band() == "Route 1, Lv 3–18" and lark.title_with_band() == "Larkhaven",
+		"a map's title carries its level band (%s / %s)" % [route1.title_with_band(), lark.title_with_band()])
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	MapManager.gates_forced_open = false
+	var main: Node3D = await _spawn_main()
+	var maps := main.get_node("MapManager") as MapManager
+	maps.fade_seconds = 0.02
+	var player := main.get_node("Player") as PlayerController
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var spawner := main.get_node("MobSpawner") as MobSpawner
+	var hud := main.get_node("HUD") as GameHUD
+	var toasts: Array[String] = []
+	var on_toast := func(text: String) -> void: toasts.append(text)
+	GameManager.toast_requested.connect(on_toast)
+	var log := WarningLog.new()
+	OS.add_logger(log)
+	var gate_node := main.get_node("Map/Gates/Gate_east_gate") as Gate
+	var walk_in := func(g: Gate) -> void:
+		var out: Vector3 = g.global_position + Vector3(-(g.data.radius + 4.0), 0.0, 0.0) if g.data.target_map == &"larkhaven" else g.global_position + Vector3(g.data.radius + 4.0, 0.0, 0.0)
+		player.teleport(Vector3(out.x, WorldTerrain.height_at(out.x, out.z) + 0.5, out.z))
+		for i: int in 6:
+			await get_tree().physics_frame
+		player.teleport(g.global_position + Vector3.UP * 0.5)
+		for i: int in 6:
+			await get_tree().physics_frame
+	# Locked: a toast naming the quest, and a step back out of the trigger.
+	_check(gate_node != null and gate_node.data == east and gate_node.get_node("Barrier").visible, "the east gate stands in Route 1 with its barrier up")
+	await walk_in.call(gate_node)
+	_check(toasts.has("The way opens after \"The Road East\"") and not maps.get_confirm().is_open
+		and player.global_position.distance_to(gate_node.global_position) > east.radius and player.global_position.x < gate_node.global_position.x - east.radius,
+		"locked: \"The way opens after The Road East\", and the trainer steps back out (toasts: %s)" % [toasts])
+	# Open (quest done), but in combat.
+	GameManager.save_data.completed_quests.append("route1.road_east")
+	GameManager.emit_event(&"quest_turned_in", {"quest_id": &"route1.road_east"})
+	wc.in_combat = true
+	toasts.clear()
+	await walk_in.call(gate_node)
+	wc.in_combat = false
+	_check(toasts.has("Can't leave while in combat") and not maps.get_confirm().is_open and not gate_node.get_node("Barrier").visible,
+		"in combat: \"Can't leave while in combat\"; the barrier is down once the quest is done")
+	# Stay: nothing changes.
+	await walk_in.call(gate_node)
+	var confirm := maps.get_confirm()
+	_check(confirm.is_open and confirm.title_label.text == "Travel to Larkhaven?", "the gate asks \"%s\"" % confirm.title_label.text)
+	confirm.stay_button.pressed.emit()
+	await _frames(2)
+	_check(MapManager.current_id() == &"route1" and not confirm.is_open and not GameManager.is_input_locked
+		and player.global_position.distance_to(gate_node.global_position) > east.radius, "Stay keeps Route 1 and steps back")
+	# Travel with a live beam target and an interact prompt showing.
+	var tracker := main.get_node("QuestManager/QuestTracker") as QuestTracker
+	var maren := tracker.giver_node(&"route1.elder_maren")
+	player.teleport(maren.global_position + Vector3(0.0, 0.5, 1.2))
+	for i: int in 30:
+		await get_tree().physics_frame
+	tracker._retarget = 0.0
+	await _frames(2)
+	var had_prompt: bool = player.interaction_target() != null
+	var had_beam: bool = tracker.marker.get_target() == maren
+	var old_map: Node = maps.map_node
+	var timer_camp: SpawnCamp = CreatureDB.get_area(&"goldmeadow_grass").camps[0]
+	spawner.set_ready_time(timer_camp.id, 0, spawner.clock + 500.0)  # as if just cleared, with a long respawn
+	var cleared_at: float = spawner.ready_times(timer_camp.id)[0]
+	maps.travel(east)
+	await maps.travelled
+	await _frames(2)
+	var arrive_ok: bool = Vector2(player.global_position.x - west.arrival_position.x, player.global_position.z - west.arrival_position.z).length() < 0.5
+	var cam_yaw: float = (player.get_node("CameraRig") as Node3D).rotation.y
+	_check(had_prompt and had_beam, "before travelling: Elder Maren's prompt shows and the beam points at her")
+	_check(MapManager.current_id() == &"larkhaven" and maps.map_node.map_id == &"larkhaven" and maps.map_node.name == "Map"
+		and arrive_ok and absf(angle_difference(cam_yaw, west.arrival_yaw)) < 0.01 and not GameManager.is_input_locked,
+		"Travel: Larkhaven is the Map, the trainer stands at its west gate's arrival point facing away from it")
+	_check(not is_instance_valid(old_map) and player.interaction_target() == null and hud._prompt_label.text.is_empty()
+		and tracker.marker.get_target() == null and wc.target == null
+		and spawner.camps.all(func(c: MobSpawner.Camp) -> bool: return c.area.map_id == &"larkhaven")
+		and hud.minimap.map == lark and (main.get_node("WorldMap") as WorldMap).map == lark,
+		"after travel nothing points at the freed map: prompt cleared, beam target gone, no combat target, spawner, minimap and world map on Larkhaven")
+	_check(wc.avatar == null or wc.avatar.global_position.distance_to(player.global_position) < 6.0, "the creature arrives beside the trainer")
+	# Larkhaven's closed east gate; a whiteout stays in Larkhaven.
+	toasts.clear()
+	await walk_in.call(main.get_node("Map/Gates/Gate_east_gate") as Gate)
+	_check(toasts.has("Road closed, coming soon") and not maps.get_confirm().is_open, "Larkhaven's east gate: \"Road closed, coming soon\"")
+	GameManager.whiteout()
+	for i: int in 10:
+		await get_tree().physics_frame
+	_check(MapManager.current_id() == &"larkhaven" and player.global_position.distance_to(maps.spawn_point()) < 1.5
+		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "a whiteout in Larkhaven respawns at Larkhaven's spawn point")
+	# Back through the west gate, with the confirm.
+	await walk_in.call(main.get_node("Map/Gates/Gate_west_gate") as Gate)
+	_check(maps.get_confirm().is_open and maps.get_confirm().title_label.text == "Travel to Route 1, Lv 3–18?", "the west gate asks \"%s\"" % maps.get_confirm().title_label.text)
+	maps.get_confirm().travel_button.pressed.emit()
+	await maps.travelled
+	await _frames(2)
+	arrive_ok = Vector2(player.global_position.x - east.arrival_position.x, player.global_position.z - east.arrival_position.z).length() < 0.5
+	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
+		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
+	OS.remove_logger(log)
+	_check(log.count() == 0, "a gate round trip prints no engine warnings (%d): %s" % [log.count(), log.lines[0] if log.count() > 0 else ""])
+	# Leaks: 10 more round trips leave the node and orphan counts where one round trip left them.
+	MapManager.gates_forced_open = true
+	maps.travel(east)
+	await maps.travelled
+	maps.travel(west)
+	await maps.travelled
+	await _frames(3)
+	var nodes0: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var orphans0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var worst: int = 0
+	for i: int in 10:
+		maps.travel(east)
+		await maps.travelled
+		maps.travel(west)
+		await maps.travelled
+		worst = maxi(worst, maps.last_report["ms"])
+	await _frames(3)
+	var nodes1: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var orphans1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_check(nodes1 == nodes0 and orphans1 <= orphans0, "10 round trips leak no nodes (nodes %d -> %d, orphans %d -> %d)" % [nodes0, nodes1, orphans0, orphans1])
+	if DisplayServer.get_name() != "headless":
+		_check(worst <= 3000, "travel takes at most 3.0 s on the desktop (worst %d ms; target %d)" % [worst, MapManager.TARGET_MS])
+	MapManager.gates_forced_open = false
+	GameManager.toast_requested.disconnect(on_toast)
+	main.queue_free()
+	await _frames(2)

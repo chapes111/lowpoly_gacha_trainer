@@ -155,10 +155,24 @@ func _small_button(text: String, pos: Vector2, on_press: Callable) -> Button:
 
 
 func _connect() -> void:
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	if maps != null:
+		maps.map_changed.connect(_on_map_changed)
 	_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	_pivot = _player.get_node_or_null(^"ModelPivot") as Node3D if _player != null else null
 	_quests = get_tree().get_first_node_in_group(&"quest_manager") as QuestManager
 	_tracker = _quests.get_node_or_null(^"QuestTracker") as QuestTracker if _quests != null else null
+
+
+## Another map is current: its givers, places and texture.
+func _on_map_changed(new_map: MapData) -> void:
+	_npcs = CreatureDB.get_npcs(new_map.id)
+	var capacity: int = _npcs.size() + new_map.pois.size()
+	_icon_pos.resize(capacity)
+	_icon_kind.resize(capacity)
+	_icon_id.resize(capacity)
+	_icon_count = 0
+	set_map(new_map)
 
 
 func set_map(new_map: MapData) -> void:

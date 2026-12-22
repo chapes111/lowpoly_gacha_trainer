@@ -37,6 +37,8 @@ enum Kind { ROUTE, TOWN, DUNGEON }
 ## AreaData ids on this map; empty = every area whose map_id is this map's id.
 @export var area_ids: Array[StringName] = []
 @export var pois: Array[MapPoi] = []
+## Ways to other maps (Route 1's east gate to Larkhaven, ...).
+@export var gates: Array[GateData] = []
 
 var _texture: Texture2D = null
 var _texture_loaded: bool = false
@@ -46,6 +48,29 @@ var _minimap_loaded: bool = false
 
 func size() -> Vector2:
 	return world_max - world_min
+
+
+func get_gate(gate_id: StringName) -> GateData:
+	for gate: GateData in gates:
+		if gate.id == gate_id:
+			return gate
+	return null
+
+
+## "Lv 18–20": the lowest and highest level of the map's areas ("" for a map without wild areas).
+func level_band() -> String:
+	var lo: int = 0
+	var hi: int = 0
+	for area: AreaData in get_areas():
+		lo = area.min_level if lo == 0 else mini(lo, area.min_level)
+		hi = maxi(hi, area.max_level)
+	return "" if hi == 0 else "Lv %d–%d" % [lo, hi]
+
+
+## The map's name with its level band: "Larkhaven, Lv 18–20" (the gate confirm and tooltips).
+func title_with_band() -> String:
+	var band := level_band()
+	return display_name if band.is_empty() else "%s, %s" % [display_name, band]
 
 
 func is_safe(pos: Vector3) -> bool:
