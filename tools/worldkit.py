@@ -100,6 +100,27 @@ def xform_rys(x, y, z, yaw_deg=0.0, s=1.0):
         f(round(c, 6)), f(round(n, 6)), f(s), f(round(-n, 6)), f(round(c, 6)), f(x), f(y), f(z))
 
 
+def xform_e(x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=(1.0, 1.0, 1.0)):
+    """Transform turned by yaw (about +Y), then pitch (about +X), then roll (about +Z), all in degrees, then scaled
+    per axis (rows of the basis, as xform_rys)."""
+    def rot(axis, deg):
+        c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        return {"y": [[c, 0, n], [0, 1, 0], [-n, 0, c]], "x": [[1, 0, 0], [0, c, -n], [0, n, c]],
+                "z": [[c, -n, 0], [n, c, 0], [0, 0, 1]]}[axis]
+
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    m = mul(mul(rot("y", yaw), rot("x", pitch)), rot("z", roll))
+    m = [[m[i][j] * scale[j] for j in range(3)] for i in range(3)]
+    return "Transform3D(%s, %s, %s, %s)" % (", ".join(f(round(v, 6)) for row in m for v in row), f(x), f(y), f(z))
+
+
+def turn(x, z, yaw_deg, lx, lz):
+    """World x, z of the point (lx, lz) in a frame at (x, z) turned yaw_deg (xform_rys): local +Z at yaw 90 is +X."""
+    c, n = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    return x + c * lx + n * lz, z - n * lx + c * lz
+
+
 def xform_rz(x, y, z, roll_deg):
     """Transform rolled roll_deg about +Z (rows of the basis)."""
     c, n = math.cos(math.radians(roll_deg)), math.sin(math.radians(roll_deg))
@@ -271,8 +292,8 @@ class SceneBuilder:
 
 # --- composite props -----------------------------------------------------
 
-def torch(s, name, parent, x, z):
-    s.group(name, parent, (x, 0, z))
+def torch(s, name, parent, x, z, y=0.0):
+    s.group(name, parent, (x, y, z))
     p = join(parent, name)
     s.cyl("Pole", p, (0, 1.1, 0), 0.07, 0.09, 2.2, TIMBER, 6)
     s.cyl("Bowl", p, (0, 2.3, 0), 0.2, 0.12, 0.25, STONE_DARK, 6)
@@ -280,8 +301,8 @@ def torch(s, name, parent, x, z):
     s.omni("Glow", p, (0, 2.9, 0), (1.0, 0.6, 0.25), 1.1, 6.5)
 
 
-def banner(s, name, parent, x, z, cloth=CRIMSON):
-    s.group(name, parent, (x, 0, z))
+def banner(s, name, parent, x, z, cloth=CRIMSON, y=0.0):
+    s.group(name, parent, (x, y, z))
     p = join(parent, name)
     s.cyl("Pole", p, (0, 2.1, 0), 0.06, 0.08, 4.2, TIMBER, 6)
     s.box("Crossbar", p, (0, 3.95, 0), (1.2, 0.08, 0.08), GOLD)
@@ -291,13 +312,13 @@ def banner(s, name, parent, x, z, cloth=CRIMSON):
     s.model_slot(p, "banner", ("Crossbar", "Cloth", "Trim", "Tip"), (0, 3.36, 0.04))
 
 
-def barrel(s, name, parent, x, z):
-    s.solid_cyl(name, parent, (x, 0.45, z), 0.36, 0.4, 0.9, TIMBER, 8)
+def barrel(s, name, parent, x, z, y=0.0):
+    s.solid_cyl(name, parent, (x, 0.45 + y, z), 0.36, 0.4, 0.9, TIMBER, 8)
     s.model_slot(join(parent, name), "barrel", ("Mesh",), (0, -0.45, 0))
 
 
-def crate(s, name, parent, x, z):
-    s.solid_box(name, parent, (x, 0.45, z), (0.9, 0.9, 0.9), (0.55, 0.4, 0.22))
+def crate(s, name, parent, x, z, y=0.0):
+    s.solid_box(name, parent, (x, 0.45 + y, z), (0.9, 0.9, 0.9), (0.55, 0.4, 0.22))
     s.model_slot(join(parent, name), "crate", ("Mesh",), (0, -0.45, 0))
 
 
@@ -322,9 +343,9 @@ def rock(s, name, parent, x, z, r):
     s.model_slot(path, "rock", ("Mesh",), (0, -r * 0.35, 0), yaw=(x * 37 + z * 53) % 360, scale=r)
 
 
-def solid_prop(s, name, parent, x, z, yaw, asset_id, size, col):
+def solid_prop(s, name, parent, x, z, yaw, asset_id, size, col, y=0.0):
     """Box collider + box placeholder, replaced visually by a manifest model."""
-    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, size[1] / 2.0, z, yaw)})
+    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, size[1] / 2.0 + y, z, yaw)})
     path = join(parent, name)
     s._mesh_node("Mesh", path, (0, 0, 0), s.sub("BoxMesh", {"size": vec3(*size)}), col)
     s.node("CollisionShape3D", "CollisionShape3D", path, {
@@ -360,6 +381,268 @@ def house(s, name, parent, x, z, w, h, d, wall, roof, yaw=0.0):
     s.box("Window", p, (w / 3.0, h * 0.62, d / 2 + 0.04), (0.8, 0.8, 0.08), (0.95, 0.85, 0.5), True)
     s.prism("Roof", p, (0, h + 1.2, 0), (w + 1.4, 2.4, d + 1.4), roof)
     s.box("Chimney", p, (w / 3.0, h + 2.0, -d / 4.0), (0.8, 2.2, 0.8), STONE)
+
+
+HAY = (0.86, 0.72, 0.36)
+DOOR_WOOD = (0.3, 0.18, 0.1)
+WINDOW_LIT = (1.0, 0.8, 0.45)
+WINDOW_DAY = (0.72, 0.84, 0.95)
+LEAF = (0.32, 0.52, 0.2)
+LEAF_LIGHT = (0.47, 0.64, 0.26)
+
+
+def box_e(s, name, parent, pos, size, col, yaw=0.0, pitch=0.0, roll=0.0, emissive=False, energy=1.5):
+    """A visual box turned by yaw, pitch and roll (xform_e)."""
+    s.node(name, "MeshInstance3D", parent, {
+        "transform": xform_e(pos[0], pos[1], pos[2], yaw, pitch, roll),
+        "mesh": 'SubResource("%s")' % s.sub("BoxMesh", {"size": vec3(*size)}),
+        "material_override": 'SubResource("%s")' % s.material(col, emissive, energy)})
+
+
+def window(s, name, parent, x, y, z, w=0.8, h=0.8, lit=WINDOW_LIT, frame=TIMBER, shutters=None, face=1.0):
+    """A window on a wall facing local +Z (face 1) or -Z (face -1): a pane (emissive), a cross frame, optional shutters."""
+    dz = 0.04 * face
+    box_e(s, name, parent, (x, y, z + dz), (w, h, 0.06), lit, emissive=True, energy=1.1)
+    s.box(name + "Bar", parent, (x, y, z + 2 * dz), (w + 0.1, 0.08, 0.05), frame)
+    s.box(name + "Mullion", parent, (x, y, z + 2 * dz), (0.08, h + 0.1, 0.05), frame)
+    s.box(name + "Sill", parent, (x, y - h / 2 - 0.06, z + 2 * dz), (w + 0.25, 0.1, 0.12), frame)
+    if shutters:
+        for side in (-1, 1):
+            s.box("%sShutter%d" % (name, side + 1), parent, (x + side * (w / 2 + 0.2), y, z + 2 * dz), (0.36, h + 0.05, 0.05), shutters)
+
+
+def side_window(s, name, parent, x, y, z, d=0.8, h=0.8, lit=WINDOW_LIT, face=1.0):
+    """A window on a wall facing local +X (face 1) or -X (face -1)."""
+    dx = 0.04 * face
+    box_e(s, name, parent, (x + dx, y, z), (0.06, h, d), lit, emissive=True, energy=1.1)
+    s.box(name + "Bar", parent, (x + 2 * dx, y, z), (0.05, 0.08, d + 0.1), TIMBER)
+    s.box(name + "Mullion", parent, (x + 2 * dx, y, z), (0.05, h + 0.1, 0.08), TIMBER)
+
+
+def chimney(s, name, parent, x, z, wall_top, roof_h, half_span):
+    """A chimney rising out of a gable roof (ridge along local Z, half-width half_span) at local x, z."""
+    roof_y = wall_top + roof_h * (1.0 - min(abs(x) / half_span, 1.0))
+    top = roof_y + 0.9
+    s.box(name, parent, (x, (wall_top + top) / 2.0, z), (0.75, top - wall_top, 0.75), STONE)
+    s.box(name + "Cap", parent, (x, top + 0.06, z), (0.95, 0.12, 0.95), STONE_DARK)
+
+
+def cottage(s, name, parent, x, y, z, yaw, w, h, d, wall, roof, kind="plain", chimneys=1, shutters=None, flowers=()):
+    """A house of the kit's style in one of four kinds: plain, two_story (stone ground floor, jettied timber upper),
+    porch (a roofed deck by the door) or lean_to (a shed on its +X side). Door on local +Z, turned by yaw; a stone
+    plinth below hides uneven ground. `flowers`: asset ids for the window box."""
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, y, z, yaw)})
+    p = join(parent, name)
+    s.box("Plinth", p, (0, -0.25, 0), (w + 0.3, 0.9, d + 0.3), STONE_DARK)
+    if kind == "two_story":
+        s.solid_box("Walls", p, (0, h / 2.0, 0), (w, h, d), STONE)
+        h2 = h * 0.9
+        fw, fd = w + 0.5, d + 0.5
+        s.box("Jetty", p, (0, h + 0.09, 0), (fw + 0.2, 0.18, fd + 0.2), TIMBER)
+        s.box("Upper", p, (0, h + 0.18 + h2 / 2.0, 0), (fw, h2, fd), wall)
+        for i, bx in enumerate((-fw / 2 + 0.06, -fw / 6, fw / 6, fw / 2 - 0.06)):
+            s.box("UpBeam%d" % i, p, (bx, h + 0.18 + h2 / 2.0, fd / 2 + 0.03), (0.18, h2, 0.08), TIMBER)
+        s.box("UpRail", p, (0, h + 0.18 + h2 * 0.25, fd / 2 + 0.03), (fw, 0.14, 0.08), TIMBER)
+        for i, wx in enumerate((-fw / 3, fw / 3)):
+            window(s, "UpWindow%d" % i, p, wx, h + 0.18 + h2 * 0.6, fd / 2, 0.7, 0.75, shutters=shutters)
+        top = h + 0.18 + h2
+        window(s, "Window0", p, -w / 3.2, h * 0.58, d / 2, 0.7, 0.7)
+        window(s, "Window1", p, w / 3.2, h * 0.58, d / 2, 0.7, 0.7)
+    else:
+        s.solid_box("Walls", p, (0, h / 2.0, 0), (w, h, d), wall)
+        fw, fd = w, d
+        s.box("BeamL", p, (-w / 2 + 0.05, h / 2.0, d / 2 + 0.03), (0.2, h, 0.08), TIMBER)
+        s.box("BeamR", p, (w / 2 - 0.05, h / 2.0, d / 2 + 0.03), (0.2, h, 0.08), TIMBER)
+        s.box("BeamMid", p, (0, h * 0.72, d / 2 + 0.03), (w, 0.16, 0.08), TIMBER)
+        s.box("BeamTop", p, (0, h - 0.08, d / 2 + 0.03), (w, 0.16, 0.08), TIMBER)
+        top = h
+        window(s, "Window0", p, w / 3.2, h * 0.5, d / 2, 0.75, 0.75, shutters=shutters)
+        if w >= 5.5:
+            window(s, "Window1", p, -w / 3.2, h * 0.5, d / 2, 0.75, 0.75, shutters=shutters)
+    for side in (-1, 1):  # a window on each gable side
+        side_window(s, "SideWindow%d" % (side + 1), p, side * fw / 2, top * 0.55 if kind != "two_story" else h * 0.6,
+                    0.0, 0.7, 0.7, face=side)
+    s.box("Door", p, (0, 0.95, d / 2 + 0.04), (1.0, 1.9, 0.08), DOOR_WOOD)
+    s.box("DoorFrame", p, (0, 1.95, d / 2 + 0.06), (1.3, 0.14, 0.1), TIMBER)
+    s.box("Step", p, (0, 0.06, d / 2 + 0.35), (1.4, 0.3, 0.6), STONE)
+    rh = 0.42 * fw + 0.2
+    span = (fw + 1.2) / 2.0
+    s.prism("Roof", p, (0, top + rh / 2.0, 0), (fw + 1.2, rh, fd + 1.2), roof)
+    s.box("RoofRidge", p, (0, top + rh + 0.04, 0), (0.22, 0.14, fd + 1.3), TIMBER)
+    spots = [(fw / 3.2, -fd / 4.0), (-fw / 3.2, fd / 5.0)]
+    for i in range(chimneys):
+        chimney(s, "Chimney%d" % i, p, spots[i][0], spots[i][1], top, rh, span)
+    if kind == "porch":
+        s.box("Deck", p, (0, 0.1, d / 2 + 1.0), (w + 0.4, 0.2, 2.0), TIMBER)
+        for i, px in enumerate((-w / 2 + 0.15, w / 2 - 0.15)):
+            s.cyl("PorchPost%d" % i, p, (px, 1.25, d / 2 + 1.85), 0.09, 0.1, 2.3, TIMBER, 6)
+        drop = h * 0.78 - 2.4
+        box_e(s, "PorchRoof", p, (0, 2.4 + drop / 2.0, d / 2 + 1.0), (w + 0.6, 0.12, 2.3), roof,
+              pitch=math.degrees(math.atan2(drop, 2.0)))
+        s.box("PorchRail", p, (-w / 2 + 0.15, 0.7, d / 2 + 1.0), (0.08, 0.08, 1.8), TIMBER)
+    elif kind == "lean_to":
+        lh = h * 0.62
+        s.solid_box("ShedWalls", p, (w / 2 + 1.1, lh / 2.0, -0.2), (2.2, lh, d * 0.75), (0.5, 0.36, 0.22))
+        drop = h * 0.85 - lh
+        box_e(s, "ShedRoof", p, (w / 2 + 1.25, lh + drop / 2.0 + 0.05, -0.2), (2.7, 0.12, d * 0.75 + 0.4), roof,
+              roll=-math.degrees(math.atan2(drop, 2.4)))
+        s.box("ShedDoor", p, (w / 2 + 2.22, 0.85, -0.2), (0.06, 1.6, 0.9), DOOR_WOOD)
+        solid_prop(s, "ShedLogs", p, w / 2 + 1.1, d * 0.375 + 0.55, 90, "log_stack", (1.25, 1.05, 2.1), TIMBER)
+    if flowers:  # a window box under the first window
+        wx = w / 3.2 if kind != "two_story" else -w / 3.2
+        wy = (h * 0.5 if kind != "two_story" else h * 0.58) - 0.6
+        s.box("FlowerBox", p, (wx, wy, d / 2 + 0.2), (0.9, 0.22, 0.28), TIMBER)
+        for i, fid in enumerate(flowers[:3]):
+            s.model_slot(p, fid, (), (wx - 0.3 + 0.3 * i, wy + 0.1, d / 2 + 0.2), 40.0 * i, 0.7, name="WindowFlower%d" % i)
+
+
+def fence_line(s, prefix, parent, pts, y_at, step=2.0, closed=False):
+    """A fence along the polyline `pts` [(x, z), ...] on the ground (y_at(x, z)): posts every `step` metres, two rails
+    sloped to follow the ground, one manifest "fence" model per span."""
+    pts = list(pts) + ([pts[0]] if closed else [])
+    k = 0
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        length = math.hypot(bx - ax, bz - az)
+        n = max(1, int(round(length / step)))
+        yaw = math.degrees(math.atan2(-(bz - az), bx - ax))
+        for i in range(n):
+            x0, z0 = ax + (bx - ax) * i / n, az + (bz - az) * i / n
+            x1, z1 = ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n
+            y0, y1 = y_at(x0, z0), y_at(x1, z1)
+            seg = length / n
+            roll = math.degrees(math.atan2(y1 - y0, seg))
+            post, low, high = "%sPost%d" % (prefix, k), "%sRailLow%d" % (prefix, k), "%sRailHigh%d" % (prefix, k)
+            s.cyl(post, parent, (x0, y0 + 0.55, z0), 0.07, 0.09, 1.1, TIMBER, 6)
+            mx, mz, my = (x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2
+            box_e(s, low, parent, (mx, my + 0.45, mz), (seg, 0.1, 0.08), TIMBER, yaw=yaw, roll=roll)
+            box_e(s, high, parent, (mx, my + 0.85, mz), (seg, 0.1, 0.08), TIMBER, yaw=yaw, roll=roll)
+            s.model_slot(parent, "fence", (post, low, high), (mx, my, mz), yaw, name="%sSeg%d" % (prefix, k))
+            k += 1
+    if not closed:
+        x, z = pts[-1]
+        s.cyl("%sPost%d" % (prefix, k), parent, (x, y_at(x, z) + 0.55, z), 0.07, 0.09, 1.1, TIMBER, 6)
+
+
+def awning_stall(s, name, parent, x, y, z, yaw, cloth, goods=()):
+    """A market stall: a counter, four posts and a striped awning sloping towards the front (local +Z), with goods
+    (asset ids or primitive kinds "apples", "cabbages", "loaves", "jars") on the counter."""
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, y, z, yaw)})
+    p = join(parent, name)
+    s.solid_box("Counter", p, (0, 0.45, 0.1), (2.4, 0.9, 0.9), TIMBER)
+    s.box("CounterCloth", p, (0, 0.92, 0.1), (2.5, 0.04, 1.0), (0.92, 0.88, 0.76))
+    for i, (px, pz, ph) in enumerate(((-1.18, 0.62, 2.2), (1.18, 0.62, 2.2), (-1.18, -0.5, 2.6), (1.18, -0.5, 2.6))):
+        s.box("Post%d" % i, p, (px, ph / 2.0, pz), (0.1, ph, 0.1), TIMBER)
+    pitch = math.degrees(math.atan2(0.5, 1.4))
+    for i in range(5):
+        col = cloth if i % 2 == 0 else (0.95, 0.92, 0.82)
+        box_e(s, "Awning%d" % i, p, (-1.0 + 0.5 * i, 2.42, 0.1), (0.5, 0.05, 1.6), col, pitch=pitch)
+        box_e(s, "Valance%d" % i, p, (-1.0 + 0.5 * i, 2.05, 0.86), (0.5, 0.22, 0.04), col)
+    spots = [(-0.75, 0.15), (0.0, 0.0), (0.75, 0.2)]
+    for i, kind in enumerate(goods[:3]):
+        gx, gz = spots[i]
+        if kind in ("apples", "cabbages"):
+            col = (0.75, 0.15, 0.1) if kind == "apples" else (0.42, 0.62, 0.25)
+            s.box("Basket%d" % i, p, (gx, 1.02, gz), (0.55, 0.16, 0.4), (0.62, 0.45, 0.25))
+            for j in range(4):
+                s.sphere("Good%d_%d" % (i, j), p, (gx - 0.15 + 0.1 * j, 1.14, gz + (0.06 if j % 2 else -0.06)), 0.09, col)
+        elif kind == "loaves":
+            for j in range(3):
+                s.sphere("Good%d_%d" % (i, j), p, (gx - 0.2 + 0.2 * j, 1.0, gz), 0.12, (0.72, 0.5, 0.25), squash=0.6)
+        elif kind == "jars":
+            for j in range(3):
+                s.cyl("Good%d_%d" % (i, j), p, (gx - 0.18 + 0.18 * j, 1.06, gz), 0.07, 0.08, 0.24,
+                      ((0.3, 0.5, 0.75), (0.75, 0.45, 0.2), (0.5, 0.7, 0.35))[j], 8)
+        else:
+            s.model_slot(p, kind, (), (gx, 0.94, gz), 30.0 * i, 0.6, name="Good%d" % i)
+
+
+def lantern(s, name, parent, x, y, z, light=True, chain=0.0):
+    """A small hanging lantern with its top at y (and a chain `chain` metres up from there), lit by an OmniLight."""
+    if chain > 0:
+        s.cyl(name + "Chain", parent, (x, y + chain / 2.0, z), 0.015, 0.015, chain, STONE_DARK, 4)
+    s.box(name + "Cap", parent, (x, y - 0.04, z), (0.28, 0.08, 0.28), STONE_DARK)
+    box_e(s, name + "Glass", parent, (x, y - 0.24, z), (0.2, 0.3, 0.2), (1.0, 0.78, 0.4), emissive=True, energy=2.0)
+    s.box(name + "Base", parent, (x, y - 0.42, z), (0.26, 0.06, 0.26), STONE_DARK)
+    if light:
+        s.omni(name + "Light", parent, (x, y - 0.3, z), (1.0, 0.68, 0.36), 1.0, 7.0)
+
+
+def lantern_post(s, name, parent, x, y, z, yaw=0.0):
+    """A post with an arm (local +X) and a lantern hanging from it."""
+    s.node(name, "Node3D", parent, {"transform": xform_rys(x, y, z, yaw)})
+    p = join(parent, name)
+    s.cyl("Post", p, (0, 1.45, 0), 0.07, 0.1, 2.9, TIMBER, 6)
+    s.box("Arm", p, (0.38, 2.75, 0), (0.85, 0.08, 0.08), TIMBER)
+    box_e(s, "Brace", p, (0.2, 2.55, 0), (0.5, 0.06, 0.06), TIMBER, roll=45)
+    lantern(s, "Lantern", p, 0.72, 2.6, 0, chain=0.12)
+
+
+def planter(s, name, parent, x, y, z, w, d, flowers, yaw=0.0, bush=True):
+    """A raised wooden planter of soil with flowers (and a bush) in it."""
+    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, y, z, yaw)})
+    p = join(parent, name)
+    s._mesh_node("Mesh", p, (0, 0.25, 0), s.sub("BoxMesh", {"size": vec3(w, 0.5, d)}), TIMBER)
+    s.node("CollisionShape3D", "CollisionShape3D", p, {"transform": xform(0, 0.25, 0),
+           "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": vec3(w, 0.5, d)})})
+    s.box("Rim", p, (0, 0.52, 0), (w + 0.1, 0.06, d + 0.1), (0.36, 0.22, 0.12))
+    s.box("Soil", p, (0, 0.5, 0), (w - 0.12, 0.04, d - 0.12), (0.3, 0.2, 0.12))
+    n = max(2, int(w / 0.4))
+    for i in range(n):
+        fx = -w / 2 + 0.3 + (w - 0.6) * i / max(n - 1, 1)
+        s.model_slot(p, flowers[i % len(flowers)], (), (fx, 0.52, (0.12 if i % 2 else -0.12) * d), 47.0 * i, 0.8,
+                     name="Flower%d" % i)
+    if bush:
+        s.model_slot(p, "bush", (), (0, 0.5, 0), 0.0, 0.55, name="Bush")
+
+
+def hay_bale(s, name, parent, x, y, z, yaw=0.0):
+    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, y + 0.32, z, yaw)})
+    p = join(parent, name)
+    s._mesh_node("Mesh", p, (0, 0, 0), s.sub("BoxMesh", {"size": vec3(1.2, 0.64, 0.75)}), HAY)
+    s.node("CollisionShape3D", "CollisionShape3D", p, {
+        "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": vec3(1.2, 0.64, 0.75)})})
+    for i, bx in enumerate((-0.3, 0.3)):
+        s.box("Strap%d" % i, p, (bx, 0, 0), (0.06, 0.66, 0.77), (0.55, 0.4, 0.2))
+
+
+def notice_board(s, name, parent, x, y, z, yaw=0.0):
+    """Two posts, a board under a little roof, pinned notices; faces local +Z."""
+    s.node(name, "StaticBody3D", parent, {"transform": xform_rys(x, y, z, yaw)})
+    p = join(parent, name)
+    s.node("CollisionShape3D", "CollisionShape3D", p, {"transform": xform(0, 1.2, 0),
+           "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": vec3(2.0, 2.4, 0.3)})})
+    for i, px in enumerate((-0.9, 0.9)):
+        s.box("Post%d" % i, p, (px, 1.25, 0), (0.14, 2.5, 0.14), TIMBER)
+    s.box("Board", p, (0, 1.55, 0), (1.9, 1.1, 0.1), SIGN_WOOD)
+    s.prism("Roof", p, (0, 2.62, 0), (2.3, 0.4, 0.55), ROOF_RED)
+    papers = [(-0.55, 1.75, 0.95), (-0.05, 1.6, 0.9), (0.5, 1.78, 0.88), (-0.4, 1.3, 0.92), (0.35, 1.32, 0.97)]
+    for i, (px, py, shade) in enumerate(papers):
+        box_e(s, "Notice%d" % i, p, (px, py, 0.06), (0.36, 0.42, 0.01), (shade, shade * 0.95, shade * 0.82),
+              roll=(-6, 4, -3, 7, -5)[i])
+    s.label3d("Label", p, (0, 2.22, 0.07), "NOTICES", 40, (1.0, 0.9, 0.62), 0.01)
+
+
+def grass_tuft(s, name, parent, x, y, z, rng):
+    """Three blades of long grass, leaning a little."""
+    s.group(name, parent, (x, y, z))
+    p = join(parent, name)
+    for i in range(3):
+        h = rng.uniform(0.28, 0.5)
+        mesh = s.sub("CylinderMesh", {"top_radius": "0", "bottom_radius": f(0.05), "height": f(round(h, 2)),
+                                      "radial_segments": "4", "rings": "1"})
+        a = i * 2.1 + rng.uniform(-0.4, 0.4)
+        s.node("Blade%d" % i, "MeshInstance3D", p, {
+            "transform": xform_e(round(math.cos(a) * 0.07, 3), round(h, 2) / 2.0, round(math.sin(a) * 0.07, 3),
+                                 round(math.degrees(a), 1), 0.0, round(rng.uniform(8, 18), 1)),
+            "mesh": 'SubResource("%s")' % mesh,
+            "material_override": 'SubResource("%s")' % s.material(LEAF if i % 2 else LEAF_LIGHT)})
+
+
+def indoor_area(s, name, parent, pos, size, script_res):
+    """A room: inside it the trainer's nameplate hides (scripts/world/indoor_area.gd)."""
+    s.node(name, "Area3D", parent, {"transform": xform(*pos), "script": 'ExtResource("%s")' % script_res})
+    s.node("CollisionShape3D", "CollisionShape3D", join(parent, name), {
+        "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": vec3(*size)})})
 
 
 def windmill(s, parent, x, z, spinner_res):

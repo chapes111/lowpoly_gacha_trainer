@@ -18,6 +18,9 @@ TOWN_NAME = "Goldmeadow Village"
 SIZE = 1024                      # metres across; the map runs -SIZE/2..SIZE/2 on x and z
 TERRAIN_DIR = "assets/terrain/hills"
 GROUND_SCENE = "res://scenes/world/terrain3d_ground.tscn"  # tools/bake_terrain3d.tscn
+# Terrain3D collision for the whole map at once (FULL_GAME), as it was before maps; every other map builds it around the
+# camera (docs/spikes/terrain.md, "Problems found", item 5).
+TERRAIN_COLLISION_RADIUS = 0
 SCENE = "res://scenes/maps/route1.tscn"                    # tools/generate_world.py
 SPAWN = (0.0, 0.5, 10.0)         # the respawn point (a whiteout, a fall, a new game): the village plaza
 # Safe zones (no aggro, chasers evade at the edge): centre x, z, radius, and the x the zone stops at.
@@ -300,7 +303,7 @@ def build_town(s, rng, refs):
     `refs` holds the scene's ext_resource ids (slot, shrine, merchant, tree, spin)."""
     from worldkit import (FLOOR, PLASTER, TIMBER, ROOF_RED, ROOF_BLUE, ROOF_THATCH, STONE, STONE_DARK, GOLD,  # noqa
                           barrel, crate, torch, banner, fence, fountain, house, windmill, tree_variant, xform, xform_s,
-                          xform_rys)
+                          xform_rys, indoor_area)
     r_slot, r_shrine, r_merchant, r_tree, r_spin = (refs[k] for k in ("slot", "shrine", "merchant", "tree", "spin"))
     # Town ------------------------------------------------------------------
     s.group("Town")
@@ -319,6 +322,9 @@ def build_town(s, rng, refs):
         s.box("FrontBeam%d" % i, t, (bx, 2, -4.75), (0.3, 4, 0.2), TIMBER)
     s.box("FrontBeamTop", t, (-10, 3.9, -4.75), (10.6, 0.3, 0.2), TIMBER)
     s.prism("Roof", t, (-10, 5.25, -12), (11.6, 2.5, 15.2), ROOF_RED)
+    # A solid ceiling under the (one-sided) roof: the camera's spring arm stops below it, so the room stays in view.
+    s.solid_box("Ceiling", t, (-10, 3.85, -12), (10.6, 0.3, 14.6), TIMBER)
+    indoor_area(s, "Room", t, (-10, 2.0, -12), (9.6, 3.8, 13.6), s.ext_resource("Script", "res://scripts/world/indoor_area.gd"))
     s.box("Chimney", t, (-7, 6.4, -16), (1.2, 3.4, 1.2), STONE)
     s.box("SignBoard", t, (-10, 4.9, -4.55), (4.2, 1.0, 0.15), GOLD)
     s.label3d("SignText", t, (-10, 4.9, -4.42), "THE GILDED GOBLIN", 56, (0.2, 0.08, 0.02), 0.011)

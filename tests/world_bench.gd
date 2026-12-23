@@ -8,7 +8,7 @@ extends Node
 ## only=gates (asked for by name): Route 1's east gate locked (toast), its "Travel to Larkhaven?" confirm, Larkhaven on
 ## arrival and at its plaza (shots), and the real travel time both ways against MapManager.TARGET_MS.
 ## only=larkhaven (asked for by name): the look of Larkhaven (arrival, square, inn, shop, outskirts, east gate,
-## Route 1's Eastwatch Post, the F1 panel at this resolution) and travel times both ways, prefetched and cold.
+## Route 1's Eastwatch Post and tavern, the F1 panel at this resolution, the travel card) and travel times both ways.
 ## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py.
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
@@ -851,24 +851,30 @@ func _phase_larkhaven() -> void:
 	var maps := world.get_node("MapManager") as MapManager
 	MapManager.gates_forced_open = true
 	var times: Dictionary = {}
-	# Route 1: Eastwatch Post and the gate.
+	# Route 1: Eastwatch Post and the gate; inside the Gilded Goblin (its ceiling).
 	var east := world.get_node("Map/Gates/Gate_east_gate") as Gate
 	var g: Vector3 = east.global_position
 	_place(_on_ground(g.x - 16.0, g.z, 0.5), WALK_YAW_EAST, -8.0, 8.0)
 	await _wait(2.5)
 	await _shot("route1_eastwatch_post")
-	# Prefetched: the trainer has stood near the gate for a few seconds.
-	await _wait(2.0)
+	_place(_on_ground(-10.0, -8.0, 0.5), 0.35, -22.0, 7.0)  # the default zoom: the camera near the roof's height
+	await _wait(1.5)
+	await _shot("route1_tavern_inside")
+	_place(_on_ground(-10.0, -9.0, 0.5), 0.35, -55.0, 9.0)  # steep: the camera rises past the wall tops
+	await _wait(1.5)
+	await _shot("route1_tavern_inside_high")
 	maps.travel(CreatureDB.get_map(&"route1").get_gate(&"route1.east_gate"))
 	await maps.travelled
-	times["route1->larkhaven prefetched"] = maps.last_report
+	times["route1->larkhaven"] = maps.last_report
 	await _wait(2.0)
 	await _shot("larkhaven_arrival")
 	var shots: Array = [
-		["larkhaven_square", Vector3(0.0, 0.0, 2.0), 0.0, -32.0, 16.0],
-		["larkhaven_inn", Vector3(5.0, 0.0, -12.0), 0.15, -10.0, 9.0],
-		["larkhaven_inn_inside", Vector3(-1.0, 0.0, -27.5), -0.9, -12.0, 4.0],
-		["larkhaven_shop", Vector3(-9.0, 0.0, 9.0), PI * 0.62, -10.0, 7.0],
+		["larkhaven_square_above", Vector3(0.0, 0.0, 5.0), 0.0, -50.0, 19.0],
+		["larkhaven_square_ground", Vector3(-2.5, 0.0, 6.5), 0.3, -4.0, 4.5],
+		["larkhaven_inn", Vector3(1.5, 0.0, -8.5), 0.1, -6.0, 7.0],
+		["larkhaven_inn_inside", Vector3(1.5, 0.8, -20.6), 0.62, -14.0, 3.6],
+		["larkhaven_shop", Vector3(-7.2, 0.0, 3.5), PI * 0.45, -9.0, 5.5],
+		["larkhaven_houses_south", Vector3(0.0, 0.0, 4.0), PI, -14.0, 12.0],
 		["larkhaven_outskirts_west", Vector3(-150.0, 0.0, 40.0), -PI * 0.55, -10.0, 9.0],
 		["larkhaven_outskirts_north", Vector3(60.0, 0.0, -150.0), PI * 0.9, -12.0, 10.0],
 		["larkhaven_east_gate", Vector3(232.0, 0.0, 2.0), WALK_YAW_EAST, -8.0, 8.0],
@@ -884,24 +890,21 @@ func _phase_larkhaven() -> void:
 	await _shot("f1_panel_%dx%d" % [get_window().size.x, get_window().size.y])
 	dp.close()
 	await _wait(0.3)
-	# Back, prefetched: 60 m from the west gate for a few seconds.
+	# Back to Route 1, timed; then once more there and back for a shot of the travel card (not timed).
 	var west := CreatureDB.get_map(&"larkhaven").get_gate(&"larkhaven.west_gate")
-	_place(_on_ground(west.position.x + 60.0, 0.0, 0.5), PI * 0.5, -8.0, 8.0)
-	await _wait(4.0)
+	_place(_on_ground(west.position.x + 12.0, 0.0, 0.5), PI * 0.5, -8.0, 8.0)
+	await _wait(2.0)
 	maps.travel(west)
 	await maps.travelled
-	times["larkhaven->route1 prefetched"] = maps.last_report
-	# Cold, both ways: far from any gate (the village, the square).
-	_place(_on_ground(0.0, 10.0, 0.5), WALK_YAW_EAST, -10.0, 8.0)
-	await _wait(3.0)
+	times["larkhaven->route1"] = maps.last_report
+	await _wait(2.0)
 	maps.travel_to(&"larkhaven")
+	await _wait(MapManager.FADE_SECONDS + 0.03)
+	await _shot("travel_card")
 	await maps.travelled
-	times["route1->larkhaven cold"] = maps.last_report
-	_place(_on_ground(0.0, 10.0, 0.5), WALK_YAW_EAST, -10.0, 8.0)
-	await _wait(3.0)
+	await _wait(1.0)
 	maps.travel_to(&"route1")
 	await maps.travelled
-	times["larkhaven->route1 cold"] = maps.last_report
 	await _wait(1.0)
 	result["phases"]["larkhaven"] = {"travels": times, "target_ms": MapManager.TARGET_MS}
 	MapManager.gates_forced_open = false

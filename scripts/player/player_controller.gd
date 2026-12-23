@@ -34,10 +34,13 @@ var _current: Interactable = null
 ## AnimationPlayer of the imported model (null while the placeholder capsule is shown).
 var _anim: AnimationPlayer = null
 var _anim_state: StringName = &""
+## Ticks until the next indoor check (the nameplate hides inside an IndoorArea).
+var _room_check: int = 0
 
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _model_pivot: Node3D = $ModelPivot
 @onready var _sensor: Area3D = $InteractionSensor
+@onready var nameplate: Label3D = $Nameplate
 
 
 func _ready() -> void:
@@ -55,6 +58,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_room_check -= 1
+	if _room_check <= 0:
+		_room_check = 6
+		nameplate.visible = not IndoorArea.is_inside(self)
 	if _settle > 0:
 		_settle -= 1
 		velocity = Vector3.ZERO

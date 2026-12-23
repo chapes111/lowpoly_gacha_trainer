@@ -42,9 +42,10 @@ enum Kind { ROUTE, TOWN, DUNGEON }
 ## Named places without wild creatures (the zone banner shows them): circles (x, z, radius) and their names.
 @export var place_circles: PackedVector3Array = PackedVector3Array()
 @export var place_names: PackedStringArray = PackedStringArray()
-## Terrain3D collision: 0 builds it for the whole map at once; more builds it only within this many metres of the
-## camera (tools/bake_terrain3d.gd writes it into the ground scene). Keep it above CombatConfig.CAMP_SLEEP_RADIUS.
-@export var terrain_collision_radius: int = 0
+## Terrain3D collision: built only within this many metres of the camera (DYNAMIC_GAME, the default for every map); 0
+## builds it for the whole map at once (FULL_GAME, Route 1 only). tools/bake_terrain3d.gd writes it into the ground
+## scene. Keep it above CombatConfig.CAMP_SLEEP_RADIUS. Why: docs/spikes/terrain.md, "Problems found", item 5.
+@export var terrain_collision_radius: int = 192
 
 var _texture: Texture2D = null
 var _texture_loaded: bool = false

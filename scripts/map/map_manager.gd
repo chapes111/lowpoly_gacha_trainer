@@ -5,7 +5,7 @@ extends Node
 ## `MapManager.is_safe()` for the safe zones. With no MapManager in the tree (unit tests), Route 1 is current.
 ##
 ## Travel (a Gate asks through request_travel): blocked in combat, by a closed or locked gate; else "Travel to X?".
-## Yes: the input lock is taken, the next map loads on a thread while the screen fades to black, the old map is
+## Yes: the input lock is taken, the next map loads on a thread while the screen fades to a "Travelling to X…" card, the old map is
 ## freed (its mobs go back to the pool, its camp timers are kept), the new one is added as "Map", the trainer
 ## stands at the target gate's arrival point (2-tick hold) with the creature beside it, two frames render behind
 ## the black (the new map's materials compile there, not in front of the player), then it fades back in.
@@ -23,11 +23,6 @@ const WARM_FRAMES: int = 2
 const TARGET_MS: int = 2000
 ## The trainer steps this far back out of a gate's trigger after "Stay" or a refusal.
 const STEP_BACK: float = 3.0
-## Prefetch: within this distance of an open gate, the gate's target map (its scene and ground scene) starts loading
-## on a thread, so confirming the travel mostly swaps maps. Walking past PREFETCH_DROP drops it again.
-const PREFETCH_RANGE: float = 100.0
-const PREFETCH_DROP: float = 130.0
-const PREFETCH_CHECK: float = 0.5
 
 static var _current: MapData = null
 ## F1 "Open all gates": locked gates open (closed ones stay closed). Session only.
@@ -39,13 +34,11 @@ var is_travelling: bool = false
 var fade_seconds: float = FADE_SECONDS
 var last_report: Dictionary = {}
 var _confirm: TravelConfirm = null
-var _fade: ColorRect = null
+## The travel card: black, "Travelling to Larkhaven…" and the destination's level band; faded in and out as one.
+var _fade: Control = null
+var _card_title: Label = null
+var _card_band: Label = null
 var _pending: Gate = null
-## The map being prefetched (null: none), the paths it loads, and what has finished loading (held so it stays cached).
-var prefetch_map: MapData = null
-var _prefetch_paths: PackedStringArray = PackedStringArray()
-var _prefetched: Dictionary = {}
-var _prefetch_check: float = 0.0
 ## Every threaded load asked for and not yet collected (one at most per file: each request needs exactly one get).
 var _loading: PackedStringArray = PackedStringArray()
 
@@ -65,12 +58,41 @@ func _ready() -> void:
 	layer.name = "Fade"
 	layer.layer = 60
 	add_child(layer)
-	_fade = ColorRect.new()
-	_fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade = Control.new()
+	_fade.name = "Card"
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.modulate.a = 0.0
 	_fade.visible = false
 	layer.add_child(_fade)
+	var black := ColorRect.new()
+	black.color = Color(0.03, 0.025, 0.02, 1.0)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.add_child(black)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_fade.add_child(box)
+	_card_title = _card_label(box, 40, Color(1.0, 0.86, 0.5))
+	_card_band = _card_label(box, 22, Color(0.85, 0.8, 0.7))
+
+
+func _card_label(box: Container, size: int, col: Color) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", col)
+	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0))
+	label.add_theme_constant_override(&"outline_size", 6)
+	box.add_child(label)
+	return label
+
+
+## The travel card's two lines (the smoke test reads them while travelling).
+func card_text() -> String:
+	return "%s\n%s" % [_card_title.text, _card_band.text]
 
 
 func _exit_tree() -> void:
@@ -79,47 +101,6 @@ func _exit_tree() -> void:
 	for path: String in _loading:
 		ResourceLoader.load_threaded_get(path)
 	_loading = PackedStringArray()
-	prefetch_map = null
-	_prefetch_paths = PackedStringArray()
-	_prefetched.clear()
-
-
-func _process(delta: float) -> void:
-	_prefetch_check -= delta
-	if _prefetch_check > 0.0 or is_travelling:
-		return
-	_prefetch_check = PREFETCH_CHECK
-	_update_prefetch()
-
-
-## Starts, keeps or drops the prefetch by the trainer's distance to the open gates of this map; collects finished loads.
-func _update_prefetch() -> void:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return
-	var best: GateData = null
-	var best_d: float = INF
-	for gate: GateData in current().gates:
-		var d: float = Vector2(player.global_position.x - gate.position.x, player.global_position.z - gate.position.z).length()
-		if d < best_d and gate.is_open() and CreatureDB.get_map(gate.target_map) != null:
-			best_d = d
-			best = gate
-	var want: MapData = CreatureDB.get_map(best.target_map) if best != null else null
-	if prefetch_map != null and (want != prefetch_map or best_d > PREFETCH_DROP):
-		cancel_prefetch()
-	if prefetch_map == null and want != null and best_d < PREFETCH_RANGE:
-		_start_prefetch(want)
-	_update_prefetch_collect()
-
-
-func _start_prefetch(map: MapData) -> void:
-	prefetch_map = map
-	_prefetch_paths = PackedStringArray([map.scene_path])
-	if not map.ground_scene.is_empty() and ResourceLoader.exists(map.ground_scene):
-		_prefetch_paths.append(map.ground_scene)
-	for path: String in _prefetch_paths:
-		_request(path)
-	print("MAP prefetch %s" % map.id)
 
 
 ## Starts a threaded load of `path` unless one is already running.
@@ -136,32 +117,6 @@ func _collect(path: String, wait: bool) -> Resource:
 		return null
 	_loading.remove_at(_loading.find(path))
 	return ResourceLoader.load_threaded_get(path)
-
-
-## Drops the prefetched map (the trainer walked away). A load still running finishes on its thread and is let go
-## when collected (Godot can't stop one).
-func cancel_prefetch() -> void:
-	if prefetch_map == null:
-		return
-	print("MAP prefetch dropped %s" % prefetch_map.id)
-	prefetch_map = null  # loads still running stay in _loading: collected (and let go) when they finish
-	_prefetch_paths = PackedStringArray()
-	_prefetched.clear()
-
-
-## True when every file of `map` has finished loading in the background.
-func is_prefetched(map: MapData) -> bool:
-	if map != prefetch_map:
-		return false
-	_update_prefetch_collect()
-	return _prefetched.size() == _prefetch_paths.size()
-
-
-func _update_prefetch_collect() -> void:
-	for path: String in _loading.duplicate():
-		var res := _collect(path, false)
-		if res != null and _prefetch_paths.has(path):
-			_prefetched[path] = res  # held: it stays in the cache until travel uses it
 
 
 ## The current map (Route 1 when no MapManager has set one).
@@ -279,10 +234,13 @@ func travel(gate: GateData) -> void:
 	var from_id := current_id()
 	var t0: int = Time.get_ticks_msec()
 	GameManager.push_ui_lock()
-	var prefetched: bool = is_prefetched(target)
-	if target != prefetch_map:
-		cancel_prefetch()
-		_start_prefetch(target)  # starts now, under the fade
+	var paths := PackedStringArray([target.scene_path])
+	if not target.ground_scene.is_empty() and ResourceLoader.exists(target.ground_scene):
+		paths.append(target.ground_scene)
+	for path: String in paths:
+		_request(path)  # loads on a thread under the fade
+	_card_title.text = "Travelling to %s…" % target.display_name
+	_card_band.text = target.level_band()
 	await _fade_to(1.0)
 	var t_faded: int = Time.get_ticks_msec()
 	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
@@ -292,10 +250,10 @@ func travel(gate: GateData) -> void:
 		wc.end_possession()
 	if player != null:
 		player.clear_interactions()
-	for path: String in _prefetch_paths:
-		if not _prefetched.has(path):
-			_prefetched[path] = _collect(path, true)  # waits for what is still loading
-	var packed := _prefetched.get(target.scene_path) as PackedScene
+	var loaded: Array[Resource] = []  # held until the map is in (the ground scene stays cached for it)
+	for path: String in paths:
+		loaded.append(_collect(path, true))  # waits for what is still loading
+	var packed := loaded[0] as PackedScene
 	if packed == null:
 		packed = load(target.scene_path) as PackedScene
 	var t_loaded: int = Time.get_ticks_msec()
@@ -332,27 +290,23 @@ func travel(gate: GateData) -> void:
 		await get_tree().process_frame
 		frames.append(Time.get_ticks_msec() - tf)
 	var t_warm: int = Time.get_ticks_msec()
-	prefetch_map = null  # the map is in; its files stay cached while the map holds them
-	_prefetch_paths = PackedStringArray()
-	_prefetched.clear()
-	_prefetch_check = 0.0
+	loaded.clear()
 	await _fade_to(0.0)
 	GameManager.pop_ui_lock()
 	is_travelling = false
 	var t_end: int = Time.get_ticks_msec()
 	last_report = {"from": String(from_id), "to": String(target.id), "ms": t_end - t0, "fade_out": t_faded - t0,
 		"load": t_loaded - t_faded, "free": t_freed - t_loaded, "add": t_added - t_freed, "warm": t_warm - t_added, "signal": t_signal - t_added, "frames": frames,
-		"fade_in": t_end - t_warm, "prefetched": prefetched}
-	print("MAP %s->%s %d ms (fade out %d, load %d, free %d, add %d, warm %d [map screens %d, frames %s], fade in %d)%s" % [
+		"fade_in": t_end - t_warm}
+	print("MAP %s->%s %d ms (fade out %d, load %d, free %d, add %d, warm %d [map screens %d, frames %s], fade in %d)" % [
 		from_id, target.id, last_report["ms"], last_report["fade_out"], last_report["load"], last_report["free"],
-		last_report["add"], last_report["warm"], last_report["signal"], frames, last_report["fade_in"],
-		" prefetched" if prefetched else ""])
+		last_report["add"], last_report["warm"], last_report["signal"], frames, last_report["fade_in"]])
 	travelled.emit(last_report)
 
 
 func _fade_to(alpha: float) -> void:
 	_fade.visible = true
 	var tween := create_tween()
-	tween.tween_property(_fade, "color:a", alpha, fade_seconds)
+	tween.tween_property(_fade, "modulate:a", alpha, fade_seconds)
 	await tween.finished
 	_fade.visible = alpha > 0.0

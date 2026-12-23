@@ -85,8 +85,9 @@ func _build() -> void:
 
 
 func _label(text: String, font_size: int, height: float, col: Color) -> Label3D:
-	var label := Label3D.new()
+	var label := NameplateLabel.new()  # its size on screen is clamped: no giant names with the camera close
 	label.text = text
+	label.render_priority = 1  # drawn over the trainer's own name
 	label.font_size = font_size
 	label.pixel_size = 0.005
 	label.modulate = col

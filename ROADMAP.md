@@ -198,11 +198,19 @@ Branch `feature/map-framework` (2026-12-21):
   1.4 s there, 1.7 s back (target 2.0 s). Playtest 1: F1 gained "Knock out now", "Slow camp respawns" (x10) and a
   Force encounter that works on maps without camps (camps refill after 30 s, faster than a round trip).
 - [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
-  - [x] 3a, terrain and town (look review pending): own 512 m heightmap and Terrain3D ground (a basin, a sunken
-    road, level gates), the Sleeping Lark inn (Innkeeper Mabry heals: `Healer`), square with well, shrine and
-    merchant, 8 houses facing the road, dressing, lamps, fences and signs. Also: gate prefetch within 100 m
-    (`MapManager`, dropped past 130 m), named places (`MapData.place_at`: Eastwatch Post, West/East Road), gate
-    names carved on the beam and the closed sign on top, F1 panel in a scroll box.
+  - [x] 3a, terrain and town: own 512 m heightmap and Terrain3D ground (a basin, a sunken road, level gates), the
+    Sleeping Lark inn (Innkeeper Mabry heals: `Healer`), named places (`MapData.place_at`: Eastwatch Post, West/East
+    Road), gate names carved on the beam and the closed sign on top, F1 panel in a scroll box.
+  - [x] 3a revision after the look review: the square half the size, rounded with a wobbling rim, a curb and long
+    grass, the road breaking up into its cobbles (`scripts/world/plaza.gdshader`); town relief (`relief()`: the square
+    sits a little low, the inn on a terrace up four steps, gently rolling ground, steps to the south lane); stalls
+    with awnings, a notice board, benches, planters, a tree, hay, lantern posts; houses of four kinds (`cottage`:
+    two-story, porch, lean-to, plain; one or two chimneys, jittered, window boxes) with fenced gardens; the inn's
+    hanging sign, lit windows, rug, hanging lanterns and bottle shelves. Solid ceilings in both inns (the camera
+    stays inside) and room volumes (`IndoorArea`: the trainer's name hides indoors); nameplates clamp their size on
+    screen (`NameplateLabel`). The gate prefetch is gone (it saved nothing: the load already hid under the fade);
+    a "Travelling to X..." card shows during the fade. Terrain3D collision around the camera is the default for new
+    maps (docs/spikes/terrain.md, item 5; Route 1 keeps whole-map collision).
   - [ ] 3b, camps (Lv 18-20), the 3 quests with givers, map art, `new_map` tip
 - [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
 

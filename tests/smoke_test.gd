@@ -5893,7 +5893,7 @@ func _test_gates() -> void:
 	for i: int in 10:
 		await get_tree().physics_frame
 	_check(MapManager.current_id() == &"larkhaven" and player.global_position.distance_to(maps.spawn_point()) < 1.5
-		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "F1 Knock out in Larkhaven respawns at Larkhaven's spawn point")
+		and maps.spawn_point().distance_to(lark.spawn) < 0.01, "F1 Knock out in Larkhaven respawns at Larkhaven's spawn point (%s, spawn %s)" % [player.global_position, maps.spawn_point()])
 	# Larkhaven's town: real ground (the town flat, the outskirts not), the inn's healer, the shrine and the merchant.
 	var healer := get_tree().get_first_node_in_group(&"healer") as Healer
 	var lead_inst := GameManager.get_active()
@@ -5904,6 +5904,24 @@ func _test_gates() -> void:
 	_check(healer != null and lead_inst.current_hp == lead_inst.get_max_hp() and toasts.size() == 1 and toasts[0].begins_with("Innkeeper Mabry:")
 		and not get_tree().get_nodes_in_group(&"quest_giver").has(healer),
 		"Larkhaven's inn: Innkeeper Mabry heals the team on [E] (and is no quest giver)")
+	# The revised town: the square level, the inn up on its terrace with a solid ceiling, the trainer's name hidden
+	# inside it, and every nameplate's size on screen clamped.
+	_check(absf(WorldTerrain.height_at(0.0, -6.0)) < 0.02 and absf(WorldTerrain.height_at(0.0, -20.0) - 0.8) < 0.05
+		and main.get_node_or_null("Map/Town/Inn/Ceiling") is StaticBody3D and main.get_node_or_null("Map/Town/Inn/Room") is IndoorArea
+		and main.get_node_or_null("Map/Terrain/TownPlaza") != null and main.get_node_or_null("Map/Town/Curb/Stone0") != null,
+		"Larkhaven's square is level and paved, the inn stands 0.8 m up on its terrace with a solid ceiling and a room")
+	player.teleport(Vector3(1.5, 1.4, -21.0))
+	for i: int in 12:
+		await get_tree().physics_frame
+	var hidden_inside: bool = not player.nameplate.visible
+	player.teleport(Vector3(0.0, 0.5, -6.0))
+	for i: int in 12:
+		await get_tree().physics_frame
+	var keeper_label := healer.get_node_or_null("NameLabel") as NameplateLabel if healer != null else null
+	_check(hidden_inside and player.nameplate.visible and player.nameplate is NameplateLabel and keeper_label != null
+		and is_equal_approx(keeper_label.clamp_factor(2.0), 2.0 / keeper_label.near_distance) and is_equal_approx(keeper_label.clamp_factor(15.0), 1.0)
+		and keeper_label.clamp_factor(60.0) > 1.9 and keeper_label.render_priority > player.nameplate.render_priority,
+		"the trainer's nameplate hides inside the inn and shows on the square; nameplates keep a clamped size on screen and NPC names draw over the trainer's")
 	_check(absf(WorldTerrain.height_at(0.0, 0.0)) < 0.05 and absf(WorldTerrain.height_at(-150.0, 120.0)) > 2.0
 		and main.get_node_or_null("Map/Town/GachaShrine") != null and main.get_node_or_null("Map/Town/Merchant") != null,
 		"Larkhaven has its own ground (flat town, hills at %.1f m) with the shrine and the merchant in the square" % WorldTerrain.height_at(-150.0, 120.0))
@@ -5915,23 +5933,25 @@ func _test_gates() -> void:
 	await walk_in.call(main.get_node("Map/Gates/Gate_west_gate") as Gate)
 	_check(maps.get_confirm().is_open and maps.get_confirm().title_label.text == "Travel to Route 1, Lv 3–18?", "the west gate asks \"%s\"" % maps.get_confirm().title_label.text)
 	maps.get_confirm().travel_button.pressed.emit()
+	await get_tree().process_frame
+	_check(maps.is_travelling and maps.card_text() == "Travelling to Route 1…\nLv 3–18",
+		"travelling shows the card \"%s\" during the fade" % maps.card_text().replace("\n", " / "))
 	await maps.travelled
 	await _frames(2)
 	arrive_ok = Vector2(player.global_position.x - east.arrival_position.x, player.global_position.z - east.arrival_position.z).length() < 0.5
 	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
 		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
-	# By the gate: Eastwatch Post on the banner, and Larkhaven prefetching; walking away drops it.
-	var waited: int = 0
-	while waited < 300 and not maps.is_prefetched(lark):
-		await get_tree().physics_frame
-		waited += 1
-	_check(maps.prefetch_map == lark and maps.is_prefetched(lark) and (main as Node).call(&"get_current_area") == "Eastwatch Post",
-		"by the open east gate: the banner reads Eastwatch Post and Larkhaven is prefetched (%d ticks)" % waited)
-	player.teleport(Vector3(0.0, 0.5, 10.0))
-	for i: int in 50:
-		await get_tree().physics_frame
-	_check(maps.prefetch_map == null and route1.place_at(Vector3(484.0, 0.0, 8.0)) == "Eastwatch Post" and route1.place_at(Vector3.ZERO).is_empty(),
-		"walking away from the gate drops the prefetch")
+	# By the gate: Eastwatch Post on the banner; back in the village it isn't.
+	await _frames(2)
+	_check((main as Node).call(&"get_current_area") == "Eastwatch Post" and route1.place_at(Vector3(484.0, 0.0, 8.0)) == "Eastwatch Post"
+		and route1.place_at(Vector3.ZERO).is_empty(), "by the open east gate the banner reads Eastwatch Post")
+	_check(not maps.has_method(&"is_prefetched") and maps.get_child_count() >= 2, "no prefetch: the next map loads only on Travel")
+	var r1_t3d: Array[Node] = main.get_node("Map/Terrain/WorldTerrain").find_children("*", "Terrain3D", true, false)
+	_check(route1.terrain_collision_radius == 0 and r1_t3d.size() == 1 and int(r1_t3d[0].get(&"collision_mode")) == 3
+		and MapData.new().terrain_collision_radius > CombatConfig.CAMP_SLEEP_RADIUS,
+		"Route 1 keeps whole-map terrain collision; a new map defaults to collision around the camera")
+	_check(main.get_node_or_null("Map/Town/Tavern/Ceiling") is StaticBody3D and main.get_node_or_null("Map/Town/Tavern/Room") is IndoorArea,
+		"the Gilded Goblin has a solid ceiling (the camera stays in the room) and a room that hides the trainer's name")
 	MobSpawner.respawn_scale = 10.0
 	var slow_camp: MobSpawner.Camp = spawner.camps[0]
 	var slow_ok: bool = false

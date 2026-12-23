@@ -38,6 +38,7 @@ TINT_SHADE = M.TINT_SHADE
 TINT_PLAIN = M.TINT_PLAIN
 path_z = M.path_z
 SHAPE = getattr(M, "shape", None)
+RELIEF = getattr(M, "relief", None)
 
 def mix(a, b, t):
     return [p + (q - p) * t for p, q in zip(a, b)]
@@ -120,7 +121,10 @@ def main():
                 y = FLOOR + 6.0 * math.exp((y - FLOOR - 6.0) / 6.0)
             if SHAPE is not None:  # the map's own landforms (a basin, a sunken road), before the town plateau
                 y = SHAPE(x, z, y)
-            row.append(y * smooth(PLATEAU, BLEND, math.hypot(x, z)))
+            y *= smooth(PLATEAU, BLEND, math.hypot(x, z))
+            if RELIEF is not None:  # small landforms inside the town (a terrace, a sunken square), after the plateau
+                y += RELIEF(x, z)
+            row.append(y)
         h.append(row)
 
     groves = make_groves(h)
@@ -177,8 +181,8 @@ def main():
         json.dump(stats, fh)
         fh.write("\n")
     print({k: v for k, v in stats.items() if k != "groves"}, "groves", len(groves))
-    plateau = max(abs(h[j][i]) for j in range(SIZE) for i in range(SIZE)
-                  if math.hypot(i - HALF, j - HALF) <= PLATEAU)
+    plateau = max(abs(h[j][i] - (RELIEF(i - HALF, j - HALF) if RELIEF is not None else 0.0))  # flat but for the relief
+                  for j in range(SIZE) for i in range(SIZE) if math.hypot(i - HALF, j - HALF) <= PLATEAU)
     (lo0, lo1), (hi0, hi1) = M.HEIGHT_TARGETS
     ok = (plateau == 0.0 and lo0 < min(flat) <= lo1 and hi0 <= max(flat) <= hi1
           and len(groves) == GROVES and stats["share_under_25_deg"] > 0.9 and stats["slope_max"] > 30)

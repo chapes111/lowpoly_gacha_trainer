@@ -124,13 +124,16 @@ def build_map():
         "script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/terrain3d_backend.gd")})
     # Below every valley: fills the gap between the world's edge and the mountains.
     s.box("FarGround", "Terrain", (0, -19, 0), (2600, 0.1, 2600), GRASS_FAR)
-    plaza_mat = s.sub("StandardMaterial3D", {
-        "albedo_texture": 'ExtResource("%s")' % s.ext_resource("Texture2D", "res://assets/terrain/hills/textures/plaza.png"),
-        "roughness": "1.0", "uv1_scale": vec3(M.PLAZA[2] * 0.34, M.PLAZA[3] * 0.34, 1)})
-    plaza_mesh = s.sub("PlaneMesh", {"material": 'SubResource("%s")' % plaza_mat,
-                                     "size": "Vector2(%g, %g)" % (M.PLAZA[2], M.PLAZA[3])})
-    s.node("TownPlaza", "MeshInstance3D", "Terrain", {
-        "transform": xform(M.PLAZA[0], 0.06, M.PLAZA[1]), "mesh": 'SubResource("%s")' % plaza_mesh})
+    if hasattr(M, "plaza"):  # the map paves its own square (a shaped one)
+        M.plaza(s)
+    else:
+        plaza_mat = s.sub("StandardMaterial3D", {
+            "albedo_texture": 'ExtResource("%s")' % s.ext_resource("Texture2D", "res://assets/terrain/hills/textures/plaza.png"),
+            "roughness": "1.0", "uv1_scale": vec3(M.PLAZA[2] * 0.34, M.PLAZA[3] * 0.34, 1)})
+        plaza_mesh = s.sub("PlaneMesh", {"material": 'SubResource("%s")' % plaza_mat,
+                                         "size": "Vector2(%g, %g)" % (M.PLAZA[2], M.PLAZA[3])})
+        s.node("TownPlaza", "MeshInstance3D", "Terrain", {
+            "transform": xform(M.PLAZA[0], 0.06, M.PLAZA[1]), "mesh": 'SubResource("%s")' % plaza_mesh})
     s.node("WorldBounds", "StaticBody3D", "Terrain")
     h, n = M.SIZE // 2, M.SIZE  # walls just inside the heightmap's edge
     bounds = [((-h + 4, 20, 0), (2, 120, n)), ((h - 5, 20, 0), (2, 120, n)),

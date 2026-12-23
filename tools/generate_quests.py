@@ -21,6 +21,9 @@ import os
 import re
 import sys
 
+# Terrain3D collision radius around the camera for maps that don't set TERRAIN_COLLISION_RADIUS (resources/map_data.gd).
+DEFAULT_COLLISION_RADIUS = 192
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import maplib  # noqa: E402
@@ -261,8 +264,7 @@ def map_tres(spots):
               "scatter_clear_boxes = %s" % packed4(M.SCATTER_CLEAR_BOXES),
               "place_circles = PackedVector3Array(%s)" % ", ".join("%g, %g, %g" % (x, z, r) for _, x, z, r in PLACES),
               "place_names = PackedStringArray(%s)" % ", ".join(q(n) for n, _, _, _ in PLACES),
-              ] + (["terrain_collision_radius = %d" % M.TERRAIN_COLLISION_RADIUS]
-                   if getattr(M, "TERRAIN_COLLISION_RADIUS", 0) else []) + [
+              "terrain_collision_radius = %d" % getattr(M, "TERRAIN_COLLISION_RADIUS", DEFAULT_COLLISION_RADIUS),
               "texture_path = %s" % q("res://assets/map/%s.webp" % MAP),
               "minimap_texture_path = %s" % q("res://assets/map/%s_minimap.webp" % MAP),
               'pois = Array[ExtResource("2_poi")]([%s])' % ", ".join('SubResource("Poi_%d")' % i for i in range(len(pois))),

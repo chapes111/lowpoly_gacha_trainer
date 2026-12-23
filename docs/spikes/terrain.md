@@ -95,8 +95,26 @@ fps (worst single frame in ms).
 3. Web support is called "very experimental" and self-supported by its authors. Known weak spots in their reports:
    Firefox on macOS (missing textures) and iPhones. Neither was tested here; Safari on macOS runs.
 4. There is no web debug build, so web problems have to be debugged in release builds.
+5. **"Vector3 cannot be normalized, the elements must be finite"**, printed by the physics engine every tick (found
+   in December 2026 with Larkhaven, the second map). No GDScript backtrace; Larkhaven's height data has no NaN.
+   - **Repro:** Larkhaven's ground with `collision_mode = 3` (FULL_GAME, collision for the whole map at once). Run the
+     smoke test with `_test_world_map` before `_test_gates`: `world_map,gates` reproduces (112 warnings in a full
+     run), while `gates` alone, `minimap,gates`, `quests,maps,gates` and `party_combat,open_world_party,gates`
+     don't. They appear only while in Larkhaven. Replaying the world-map test's Route 1 teleport tour inside the
+     gate test did not reproduce, so the trigger is some other state that test leaves behind.
+   - **Not the cause:** NaN heights (range -6.1 to 23.7 m over 4 regions), non-finite body positions or velocities
+     after arrival (none in 40 ticks), and our height sampling at the map edge (now clamped, NaN-guarded).
+   - **Workaround:** `collision_mode = 1` (DYNAMIC_GAME, collision built within `collision_radius` of the camera).
+     No warnings in that case, in the same sequence or the full run. `collision_mode = 2` (DYNAMIC_EDITOR) is clean
+     too, but warns that it isn't for releases.
+   - **Now the default:** every map builds collision within `MapData.terrain_collision_radius` = 192 m of the
+     camera (above the 150 m at which camps wake, so every awake mob stands on collision), written by
+     `tools/bake_terrain3d.gd`. Route 1 keeps whole-map collision (`TERRAIN_COLLISION_RADIUS = 0` in
+     `tools/maps/route1.py`), unchanged since the spike. The smoke test checks both.
+   - To find the cause later: rebake Larkhaven with `TERRAIN_COLLISION_RADIUS = 0`, run the two tests in that order
+     and bisect `_test_world_map`.
 
-Both bugs are worth reporting upstream.
+The first two bugs are worth reporting upstream.
 
 For sharing test builds: Godot's web builds only start over https or on `localhost`, so a plain http address on the
 local network does not work. `tools/serve_spike.py --lan IP` serves https with a self-signed certificate.

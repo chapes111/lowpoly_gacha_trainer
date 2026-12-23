@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_rig"]
 [ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="9_slot"]
+[ext_resource type="Script" path="res://scripts/ui/nameplate_label.gd" id="10_plate"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -79,6 +80,8 @@ shape = SubResource("SphereShape3D_sensor")
 
 [node name="Nameplate" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
+render_priority = -1
+outline_render_priority = -2
 pixel_size = 0.007
 billboard = 1
 no_depth_test = true
@@ -87,3 +90,4 @@ outline_modulate = Color(0, 0, 0, 1)
 text = "Trainer"
 font_size = 56
 outline_size = 14
+script = ExtResource("10_plate")
