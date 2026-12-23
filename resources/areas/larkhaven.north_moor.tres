@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/thornstag.tres" id="c_thornstag"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="c_voltlynx"]
+
+[sub_resource type="Resource" id="larkhaven_north_moor_01"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_01"
+position = Vector3(-76.7, 8.76, -157.7)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 18
+max_level = 19
+count = 1
+wander_radius = 8.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_02"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_02"
+position = Vector3(-47.3, 3.917, -132.4)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 18
+max_level = 19
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_03"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_03"
+position = Vector3(-59.1, 11.051, -176.2)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 18
+max_level = 19
+count = 1
+wander_radius = 8.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_04"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_04"
+position = Vector3(-27.9, 10.613, -157.1)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 19
+max_level = 20
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_05"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_05"
+position = Vector3(-7.9, 3.165, -132.9)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_06"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_06"
+position = Vector3(-61, 13.222, -203.5)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 9.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_07"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_07"
+position = Vector3(-35.8, 12.199, -186.2)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 8.7
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_north_moor_08"]
+script = ExtResource("2")
+id = &"larkhaven.north_moor_08"
+position = Vector3(2.5, 10.348, -173)
+species = Array[ExtResource("3")]([ExtResource("c_thornstag"), ExtResource("c_voltlynx")])
+weights = PackedFloat32Array(65, 35)
+min_level = 19
+max_level = 20
+count = 2
+wander_radius = 10
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"larkhaven.north_moor"
+map_id = &"larkhaven"
+display_name = "North Moor"
+center = Vector2(-40, -165)
+radius = 52
+min_level = 18
+max_level = 20
+theme = "Grass"
+camps = Array[ExtResource("2")]([SubResource("larkhaven_north_moor_01"), SubResource("larkhaven_north_moor_02"), SubResource("larkhaven_north_moor_03"), SubResource("larkhaven_north_moor_04"), SubResource("larkhaven_north_moor_05"), SubResource("larkhaven_north_moor_06"), SubResource("larkhaven_north_moor_07"), SubResource("larkhaven_north_moor_08")])

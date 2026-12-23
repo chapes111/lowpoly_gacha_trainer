@@ -6,20 +6,29 @@
 
 [sub_resource type="Resource" id="Poi_0"]
 script = ExtResource("2_poi")
+id = &"larkhaven.town"
+display_name = "Larkhaven"
+kind = 0
+position = Vector2(-8.6, -10.9)
+hub = "Village"
+always_known = true
+
+[sub_resource type="Resource" id="Poi_1"]
+script = ExtResource("2_poi")
 id = &"larkhaven.west_gate"
 display_name = "West Gate"
 kind = 2
-position = Vector2(-246, 0)
-hub = ""
+position = Vector2(-226, -7)
+hub = "West Gate"
 always_known = false
 
-[sub_resource type="Resource" id="Poi_1"]
+[sub_resource type="Resource" id="Poi_2"]
 script = ExtResource("2_poi")
 id = &"larkhaven.east_gate"
 display_name = "East Gate"
 kind = 2
-position = Vector2(246, 0)
-hub = ""
+position = Vector2(235, 8)
+hub = "East Gate"
 always_known = false
 
 [sub_resource type="Resource" id="Gate_0"]
@@ -69,5 +78,5 @@ place_names = PackedStringArray("West Road", "East Road")
 terrain_collision_radius = 192
 texture_path = "res://assets/map/larkhaven.webp"
 minimap_texture_path = "res://assets/map/larkhaven_minimap.webp"
-pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1")])
+pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1"), SubResource("Poi_2")])
 gates = Array[ExtResource("3_gate")]([SubResource("Gate_0"), SubResource("Gate_1")])

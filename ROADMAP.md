@@ -16,8 +16,10 @@ The long-term direction; plans should follow it.
   `QuestData.map_id`), so later maps add files without renaming anything.
 - **Route 1 (today):** Goldmeadow Village, 14 themed areas (Lv 3-18) over about 1 km, six quest hubs plus the
   village, 18 quests in short chains that end at the east gate.
-- **Next:** Town 2 east of the gate. Warden Sol's "road east" quest says the way is closed until the bridge is
-  rebuilt; opening it is the hook for the next map.
+- **Larkhaven (built):** Town 2 through Route 1's East Gate, which opens after Warden Sol's "The Road East". A 512 m
+  map: the town round a small cobbled square (inn, shop, shrine), three outskirt areas at Lv 18-20, three quests.
+- **Next:** Route 2 east of Larkhaven. Its East Gate is closed ("Road closed, coming soon"); Scout Tamsin's "The
+  Closed Road" is the hook.
 - **Map screens:** each map is one `MapData` (`resources/maps/<map>.tres`: bounds, places, textures) plus its baked
   textures (`tools/bake_map.py`). The minimap and the world map draw whatever `MapData` they are given, so a new map
   adds those files, not UI code.
@@ -197,7 +199,7 @@ Branch `feature/map-framework` (2026-12-21):
   spawn, gate tooltips with the destination's level band, F1 "Open all gates" and "Travel" to a map. Windowed travel
   1.4 s there, 1.7 s back (target 2.0 s). Playtest 1: F1 gained "Knock out now", "Slow camp respawns" (x10) and a
   Force encounter that works on maps without camps (camps refill after 30 s, faster than a round trip).
-- [ ] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
+- [x] Stage 3: Larkhaven content (town, outskirts Lv 18-20, 3 quests, map art)
   - [x] 3a, terrain and town: own 512 m heightmap and Terrain3D ground (a basin, a sunken road, level gates), the
     Sleeping Lark inn (Innkeeper Mabry heals: `Healer`), named places (`MapData.place_at`: Eastwatch Post, West/East
     Road), gate names carved on the beam and the closed sign on top, F1 panel in a scroll box.
@@ -211,8 +213,22 @@ Branch `feature/map-framework` (2026-12-21):
     screen (`NameplateLabel`). The gate prefetch is gone (it saved nothing: the load already hid under the fade);
     a "Travelling to X..." card shows during the fade. Terrain3D collision around the camera is the default for new
     maps (docs/spikes/terrain.md, item 5; Route 1 keeps whole-map collision).
-  - [ ] 3b, camps (Lv 18-20), the 3 quests with givers, map art, `new_map` tip
-- [ ] Stage 4: map, minimap and save integration, docs, strict pass, web export (playtest)
+  - [x] 3b: the outskirts (North Moor, South Fen, East Scrub; Lv 18-20, Route 1's strongest species, 21 camps), three
+    givers (Gatewarden Ilse at the west gate, Reeve Corvin on the square, Scout Tamsin at the east gate) and three
+    quests: "Across the Mended Bridge" (talk, needs `route1.road_east`), "Thinning the Moor" (6 Thornstags), "The
+    Closed Road" (walk the East Scrub and the South Fen: every area has a quest). Pacing report gains "arriving
+    right after The Road East" (Lv 16: 12 extra kills before Thinning the Moor, under the 15 flag). `new_map` tip
+    on the first arrival in a map other than Route 1. Prerequisites may name another map's quest.
+  - [x] Map art for Larkhaven (`bake_map.py --map larkhaven`, its shaped square from `rim_point`; ortho minimap),
+    baked last after stage 4
+- [x] Stage 4: the save keeps the map, the spot and the facing (`current_map`, `map_position`, `map_yaw`,
+  `has_map_position`; version 1, old saves start at Route 1's spawn), written from the last spot out of combat
+  (`MapManager.remember`, never mid-fight), on travel, whiteout and the usual autosaves; boot loads the saved map
+  behind the start menu (`MapManager.boot_from_save`, `load_initial`); a 3 s load grace (`CombatConfig.LOAD_GRACE`:
+  nearby mobs don't aggro on their own); New Game anywhere boots into Route 1. A goal on another map points the beam
+  and the world map's ring at the gate towards it (`MapManager.gate_toward`), and its text names the map
+  ("Talk to Reeve Corvin (Larkhaven)"). F1's spawn table lists the current map. README, CLAUDE.md (per-map map art).
+  Playtest pending.
 
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).

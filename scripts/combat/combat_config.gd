@@ -60,6 +60,8 @@ const HP_REGEN_DELAY: float = 5.0
 const MOB_ABILITY_INTERVAL: float = 5.0
 ## Every wild mob fights in melee, whatever its species' reach is when owned.
 const MOB_ATTACK_RANGE: float = 3.5
+## Seconds after loading a save in which nearby mobs don't aggro on their own (attacking them still starts a fight).
+const LOAD_GRACE: float = 3.0
 const AGGRO_RADIUS: float = 8.0
 const LEASH_RADIUS: float = 30.0
 const AI_TICK: float = 0.1

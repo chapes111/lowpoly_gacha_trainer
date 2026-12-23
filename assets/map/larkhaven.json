@@ -1,0 +1,15 @@
+{
+ "map": "larkhaven",
+ "size": 1024,
+ "texels_per_metre": 2,
+ "world_min": [
+  -256,
+  -256
+ ],
+ "world_max": [
+  256,
+  256
+ ],
+ "source_hash": "cae3d48264fadb9218c69718d70ad8a2bec36611",
+ "minimap_render_hash": "bb4cf4e8e47c6f3cc48c5fc8d6b840c8d8ccd391"
+}

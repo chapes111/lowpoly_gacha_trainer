@@ -75,10 +75,28 @@ static func quest_chain_order(quests: Array[QuestData]) -> Array[QuestData]:
 ## reached, it fights same-level kills of a Common creature until it has. One entry per quest:
 ## {quest, level (at unlock), extra (kills needed), after (level after turn-in), flagged}.
 static func quest_pacing() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var level: int = PACING_START_LEVEL
-	var xp: float = 0.0
+	return _simulate(PACING_START_LEVEL, quest_chain_order(CreatureDB.get_quests()))
+
+
+## A creature that walks through a gate the moment its unlock quest is done: it starts at the level the full chain
+## reaches with that quest and does only the target map's quests, in chain order. Rows as quest_pacing().
+static func arrival_pacing(gate: GateData) -> Array[Dictionary]:
+	var start: int = PACING_START_LEVEL
+	for row: Dictionary in quest_pacing():
+		if (row["quest"] as QuestData).id == gate.unlock_quest:
+			start = int(row["after"])
+	var order: Array[QuestData] = []
 	for quest: QuestData in quest_chain_order(CreatureDB.get_quests()):
+		if quest.map_id == gate.target_map:
+			order.append(quest)
+	return _simulate(start, order)
+
+
+static func _simulate(start_level: int, quests: Array[QuestData]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var level: int = start_level
+	var xp: float = 0.0
+	for quest: QuestData in quests:
 		var at_unlock: int = level
 		var extra: int = 0
 		while level < quest.level_min and level < MAX_LEVEL:
@@ -122,6 +140,25 @@ static func quest_pacing_report() -> String:
 		var quest: QuestData = row["quest"]
 		lines.append("%-3d %-26s %3d %10d %6d %6d%s" % [i, String(quest.id).trim_prefix(String(quest.map_id) + ".").left(26),
 			quest.level_min, int(row["level"]), int(row["extra"]), int(row["after"]), "   <-- FLAG" if bool(row["flagged"]) else ""])
+	# Every gate that opens with a quest: a creature going straight through at the level that quest leaves it.
+	for map: MapData in CreatureDB.get_maps():
+		for gate: GateData in map.gates:
+			var target := CreatureDB.get_map(gate.target_map)
+			if gate.unlock_quest == &"" or target == null:
+				continue
+			var rows := arrival_pacing(gate)
+			var start: int = int(rows[0]["level"]) if not rows.is_empty() else PACING_START_LEVEL
+			var unlock := CreatureDB.get_quest(gate.unlock_quest)
+			lines.append("")
+			lines.append("ARRIVING IN %s right after \"%s\" (Lv %d): only %s's quests; its camps are %s" % [target.display_name,
+				unlock.title if unlock != null else String(gate.unlock_quest), start, target.display_name, target.level_band()])
+			lines.append("#   Quest                      min  at unlock  extra  after")
+			var k: int = 0
+			for row: Dictionary in rows:
+				k += 1
+				var q: QuestData = row["quest"]
+				lines.append("%-3d %-26s %3d %10d %6d %6d%s" % [k, String(q.id).trim_prefix(String(q.map_id) + ".").left(26),
+					q.level_min, int(row["level"]), int(row["extra"]), int(row["after"]), "   <-- FLAG" if bool(row["flagged"]) else ""])
 	return "\n".join(lines)
 
 

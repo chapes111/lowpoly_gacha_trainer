@@ -37,3 +37,9 @@ const TUTORIAL_DONE: int = 100
 @export var focused_quest: String = ""
 ## Map points of interest found (MapPoi ids such as "route1.hub_millbrook_mill"). The village is always known.
 @export var discovered_pois: Array[String] = []
+## Where the trainer stands: the map, the last position and facing out of combat on it (MapManager.write_position;
+## a save never stores a spot in the middle of a fight). Old saves load with has_map_position false: Route 1's spawn.
+@export var current_map: String = "route1"
+@export var map_position: Vector3 = Vector3.ZERO
+@export var map_yaw: float = 0.0
+@export var has_map_position: bool = false

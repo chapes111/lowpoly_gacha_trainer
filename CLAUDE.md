@@ -59,10 +59,11 @@ Follow these in every plan, and say so when a request or an existing system conf
   `tools/generate_quests.py --map <id>` writes from it. Game code asks `MapManager.current()` (safe zones, town name,
   spawn point) and filters `CreatureDB` by map; never hard-code a map's coordinates or names in scripts. Route 1's
   area and camp ids are unprefixed; every other map prefixes all of its ids with `<id>.`.
-- **The map textures are baked** by `tools/bake_map.py` (needs numpy and Pillow): `assets/map/route1.webp` (world
-  map, painted) and `route1_minimap.webp` (minimap, from `godot --resolution 512x512 res://tests/world_bench.tscn --
-  only=ortho shots=DIR`, then `bake_map.py --render DIR/ortho.png`). Rerun both whenever the ground, the scatter or
-  the village changes; `python3 tools/bake_map.py --check` says if the world map is stale.
+- **The map textures are baked** per map by `tools/bake_map.py --map <id>` (needs numpy and Pillow):
+  `assets/map/<id>.webp` (world map, painted) and `<id>_minimap.webp` (minimap, from `godot --resolution 512x512
+  res://tests/world_bench.tscn -- only=ortho map=<id> shots=DIR`, then `bake_map.py --map <id> --render DIR/ortho.png`).
+  Rerun both whenever the ground, the scatter or the town changes; `python3 tools/bake_map.py --check --map <id>`
+  says if the world map is stale.
 - **Never touch the real save** (`user://savegame.tres`, the user's progress). The smoke test redirects
   `GameManager.save_path`. Don't run project code through `godot -s <script>`: the GameManager autoload then
   autosaves to the real save on quit. Put such checks in the smoke test instead.

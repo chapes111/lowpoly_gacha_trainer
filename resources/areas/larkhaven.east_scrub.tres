@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://resources/area_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/spawn_camp.gd" id="2"]
+[ext_resource type="Script" path="res://resources/creature_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/creatures/cinderfox.tres" id="c_cinderfox"]
+[ext_resource type="Resource" path="res://resources/creatures/voltlynx.tres" id="c_voltlynx"]
+[ext_resource type="Resource" path="res://resources/creatures/magmadrake.tres" id="c_magmadrake"]
+
+[sub_resource type="Resource" id="larkhaven_east_scrub_01"]
+script = ExtResource("2")
+id = &"larkhaven.east_scrub_01"
+position = Vector3(130.7, 5.845, -25.9)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_voltlynx"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(68, 30, 2)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_east_scrub_02"]
+script = ExtResource("2")
+id = &"larkhaven.east_scrub_02"
+position = Vector3(132.5, 1.059, 20.5)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_voltlynx"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(68, 30, 2)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_east_scrub_03"]
+script = ExtResource("2")
+id = &"larkhaven.east_scrub_03"
+position = Vector3(161.2, 5.219, 19.2)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_voltlynx"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(68, 30, 2)
+min_level = 19
+max_level = 20
+count = 2
+wander_radius = 9.8
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_east_scrub_04"]
+script = ExtResource("2")
+id = &"larkhaven.east_scrub_04"
+position = Vector3(164.5, 13.701, -46.4)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_voltlynx"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(68, 30, 2)
+min_level = 19
+max_level = 20
+count = 1
+wander_radius = 10
+respawn_delay = 30
+
+[sub_resource type="Resource" id="larkhaven_east_scrub_05"]
+script = ExtResource("2")
+id = &"larkhaven.east_scrub_05"
+position = Vector3(188.7, 12.068, 21.3)
+species = Array[ExtResource("3")]([ExtResource("c_cinderfox"), ExtResource("c_voltlynx"), ExtResource("c_magmadrake")])
+weights = PackedFloat32Array(68, 30, 2)
+min_level = 19
+max_level = 20
+count = 2
+wander_radius = 9.8
+respawn_delay = 30
+
+[resource]
+script = ExtResource("1")
+id = &"larkhaven.east_scrub"
+map_id = &"larkhaven"
+display_name = "East Scrub"
+center = Vector2(160, -8)
+radius = 50
+min_level = 19
+max_level = 20
+theme = "Fire"
+camps = Array[ExtResource("2")]([SubResource("larkhaven_east_scrub_01"), SubResource("larkhaven_east_scrub_02"), SubResource("larkhaven_east_scrub_03"), SubResource("larkhaven_east_scrub_04"), SubResource("larkhaven_east_scrub_05")])

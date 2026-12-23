@@ -9,7 +9,8 @@ extends Node
 ## arrival and at its plaza (shots), and the real travel time both ways against MapManager.TARGET_MS.
 ## only=larkhaven (asked for by name): the look of Larkhaven (arrival, square, inn, shop, outskirts, east gate,
 ## Route 1's Eastwatch Post and tavern, the F1 panel at this resolution, the travel card) and travel times both ways.
-## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py.
+## only=ortho (asked for by name): a top-down orthographic render of the whole map (ortho.png) for tools/bake_map.py;
+## map=<id> renders another map (Larkhaven: map=larkhaven).
 ##   web:     index.html?soak=1&nowarm&only=engage   (export preset WebBench, tools/serve_bench.py)
 ## Phases: engage, areas, village, path, hills, fight, hilltop (the default), and on request: party, firstuse, load, look.
 ## areas = a run through the area with the most mobs and a fight there, all its camps awake.
@@ -44,6 +45,8 @@ var _drop: PackedStringArray = PackedStringArray()
 var _looks: String = ""
 ## The areas phase runs here instead of in the area with the most mobs.
 var _area_id: StringName = &""
+## map=<id>: the map only=ortho renders (default: the map the shell starts on, Route 1).
+var _map_id: StringName = &""
 ## Phases to run (the default set when empty).
 var _only: PackedStringArray = PackedStringArray()
 var _nan_reported: bool = false
@@ -80,6 +83,8 @@ func _ready() -> void:
 			_only = a.trim_prefix("only=").split(",")
 		if a.begins_with("area="):
 			_area_id = a.trim_prefix("area=")
+		if a.begins_with("map="):
+			_map_id = a.trim_prefix("map=")
 		if a.begins_with("looks="):
 			_looks = a.trim_prefix("looks=")
 		if a.begins_with("shots="):
@@ -959,6 +964,10 @@ const ORTHO_PX: int = 256
 
 func _phase_ortho() -> void:
 	_status("orthographic map render")
+	if _map_id != &"" and _map_id != MapManager.current_id():
+		(world.get_node("MapManager") as MapManager).load_initial(_map_id)
+		for i: int in 10:
+			await get_tree().process_frame
 	for hud: Node in get_tree().get_nodes_in_group(&"hud"):
 		(hud as CanvasLayer).visible = false
 	for n: Node in world.find_children("*", "Node3D", true, false):
@@ -979,11 +988,12 @@ func _phase_ortho() -> void:
 	cam.size = ORTHO_TILE
 	cam.near = 1.0
 	cam.far = 400.0
-	var tiles: int = int(1024.0 / ORTHO_TILE)
+	var lo: Vector2 = MapManager.current().world_min
+	var tiles: int = int((MapManager.current().world_max.x - lo.x) / ORTHO_TILE)
 	var big := Image.create(tiles * ORTHO_PX, tiles * ORTHO_PX, false, Image.FORMAT_RGB8)
 	for ty: int in tiles:
 		for tx: int in tiles:
-			var c := Vector2(-512.0 + (tx + 0.5) * ORTHO_TILE, -512.0 + (ty + 0.5) * ORTHO_TILE)
+			var c := Vector2(lo.x + (tx + 0.5) * ORTHO_TILE, lo.y + (ty + 0.5) * ORTHO_TILE)
 			cam.global_transform = Transform3D(Basis.from_euler(Vector3(-PI * 0.5, 0.0, 0.0)), Vector3(c.x, 120.0, c.y))
 			for i: int in 4:
 				await get_tree().process_frame

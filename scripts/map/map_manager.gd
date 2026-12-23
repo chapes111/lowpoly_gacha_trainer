@@ -41,6 +41,13 @@ var _card_band: Label = null
 var _pending: Gate = null
 ## Every threaded load asked for and not yet collected (one at most per file: each request needs exactly one get).
 var _loading: PackedStringArray = PackedStringArray()
+## The trainer's last spot and facing out of combat on this map: what a save writes (never a spot mid-fight).
+var _safe_pos: Vector3 = Vector3.ZERO
+var _safe_yaw: float = 0.0
+var _has_safe: bool = false
+var _track_check: float = 0.0
+## Seconds between position checks.
+const TRACK_SECONDS: float = 0.25
 
 
 func _enter_tree() -> void:
@@ -93,6 +100,113 @@ func _card_label(box: Container, size: int, col: Color) -> Label:
 ## The travel card's two lines (the smoke test reads them while travelling).
 func card_text() -> String:
 	return "%s\n%s" % [_card_title.text, _card_band.text]
+
+
+func _physics_process(delta: float) -> void:
+	_track_check -= delta
+	if _track_check > 0.0 or is_travelling:
+		return
+	_track_check = TRACK_SECONDS
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player == null or player.is_settling() or not player.is_on_floor():
+		return
+	var wc := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if wc != null and wc.is_fighting():
+		return
+	remember(player.global_position, player.facing())
+
+
+## The trainer stands safely at `pos` facing `yaw` on the current map (out of combat; or the respawn point).
+func remember(pos: Vector3, yaw: float) -> void:
+	_safe_pos = pos
+	_safe_yaw = yaw
+	_has_safe = true
+
+
+## A new game: the next save writes no position, so the next boot starts at Route 1's spawn (whatever map this is).
+func forget_position() -> void:
+	_has_safe = false
+
+
+## Writes the current map and the last spot out of combat into `save` (GameManager.save_game calls it).
+func write_position(save: SaveData) -> void:
+	save.current_map = String(current_id())
+	save.map_position = _safe_pos
+	save.map_yaw = _safe_yaw
+	save.has_map_position = _has_safe
+
+
+## Boot (main.gd): the save's map and spot, with the load grace; old saves and new games start at Route 1's spawn.
+func boot_from_save(player: PlayerController) -> void:
+	if not player.respawned.is_connected(_on_respawned):
+		player.respawned.connect(_on_respawned.bind(player))  # a whiteout saves at the respawn point at once
+	var save := GameManager.save_data
+	var map_id: StringName = StringName(save.current_map) if save.has_map_position else DEFAULT_MAP
+	var placed: bool = save.has_map_position and CreatureDB.get_map(map_id) != null
+	if not placed:
+		map_id = DEFAULT_MAP
+	if map_id != current_id():
+		load_initial(map_id)
+	player.spawn_position = spawn_point()
+	if placed:
+		player.teleport(save.map_position)
+		player.face(save.map_yaw)
+		remember(save.map_position, save.map_yaw)
+		WildMob.start_load_grace()
+	else:
+		player.respawn()
+		remember(spawn_point(), 0.0)
+	var wc := get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+	if wc != null and wc.avatar != null:
+		wc.avatar.snap_to_trainer()
+
+
+func _on_respawned(player: PlayerController) -> void:
+	remember(player.global_position, player.facing())
+
+
+## Makes `map_id` the current map at once, without a fade (boot, behind the start menu).
+func load_initial(map_id: StringName) -> void:
+	var target := CreatureDB.get_map(map_id)
+	if target == null or (target == _current and map_node != null):
+		return
+	var packed := load(target.scene_path) as PackedScene
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	if spawner != null:
+		spawner.set_map(target.id)
+	var root := get_parent()
+	if map_node != null:
+		root.remove_child(map_node)
+		map_node.free()  # now: its deferred setup calls (givers, slot levers) are dropped, not run outside the tree
+	var next := packed.instantiate() as MapRoot
+	next.name = MAP_NODE
+	root.add_child(next)
+	root.move_child(next, 0)
+	map_node = next
+	_current = target
+	map_changed.emit(target)
+
+
+## The current map's gate on the way to `map_id` (the first hop over the maps' gates), or null.
+func gate_toward(map_id: StringName) -> Gate:
+	var first_hop: Dictionary = {}  # map id -> the current map's gate id that leads towards it
+	var queue: Array[StringName] = []
+	for gate: GateData in current().gates:
+		if not first_hop.has(gate.target_map) and CreatureDB.get_map(gate.target_map) != null:
+			first_hop[gate.target_map] = gate.id
+			queue.append(gate.target_map)
+	while not queue.is_empty() and not first_hop.has(map_id):
+		var at: StringName = queue.pop_front()
+		for gate: GateData in CreatureDB.get_map(at).gates:
+			if not first_hop.has(gate.target_map) and gate.target_map != current_id() and CreatureDB.get_map(gate.target_map) != null:
+				first_hop[gate.target_map] = first_hop[at]
+				queue.append(gate.target_map)
+	if not first_hop.has(map_id) or map_node == null:
+		return null
+	for node: Node in map_node.get_node("Gates").get_children():
+		if node is Gate and (node as Gate).data != null and (node as Gate).data.id == first_hop[map_id]:
+			return node as Gate
+	return null
 
 
 func _exit_tree() -> void:
@@ -280,9 +394,11 @@ func travel(gate: GateData) -> void:
 		var at: Vector3 = arrive.arrival_position if arrive != null else spawn_point()
 		player.teleport(at)
 		player.face(arrive.arrival_yaw if arrive != null else 0.0)
+		remember(at, arrive.arrival_yaw if arrive != null else 0.0)
 	if wc != null and wc.avatar != null:
 		wc.avatar.snap_to_trainer()
 	map_changed.emit(target)
+	GameManager.emit_event(&"map_entered", {"map": String(target.id)})
 	var t_signal: int = Time.get_ticks_msec()
 	var frames: PackedInt32Array = []
 	for i: int in WARM_FRAMES:
@@ -291,6 +407,7 @@ func travel(gate: GateData) -> void:
 		frames.append(Time.get_ticks_msec() - tf)
 	var t_warm: int = Time.get_ticks_msec()
 	loaded.clear()
+	GameManager.save_game()  # saved on every transition, at the arrival point
 	await _fade_to(0.0)
 	GameManager.pop_ui_lock()
 	is_travelling = false

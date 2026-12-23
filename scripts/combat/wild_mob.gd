@@ -27,6 +27,8 @@ const COLLISION_RADIUS: float = 0.45
 
 ## False while nothing may be aggroed (e.g. the whole team has fainted).
 static var aggro_enabled: bool = true
+## No mob aggroes on its own before this time (Time.get_ticks_msec): the grace after loading a save.
+static var grace_until_msec: int = 0
 ## Mob damage multiplier on top of MOB_DAMAGE_SCALE (the tutorial lowers it).
 static var damage_mult: float = 1.0
 
@@ -405,8 +407,17 @@ func _attack_step(delta: float) -> void:
 			strike.emit(self, unit.moves[i])
 
 
+## Starts the load grace: for `seconds`, mobs don't aggro on their own.
+static func start_load_grace(seconds: float = CombatConfig.LOAD_GRACE) -> void:
+	grace_until_msec = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+
+
+static func in_load_grace() -> bool:
+	return Time.get_ticks_msec() < grace_until_msec
+
+
 func _look_for_target() -> bool:
-	if not aggro_enabled or CombatConfig.is_safe(global_position):
+	if not aggro_enabled or in_load_grace() or CombatConfig.is_safe(global_position):
 		return false
 	var best: Node3D = null
 	var best_d: float = CombatConfig.AGGRO_RADIUS

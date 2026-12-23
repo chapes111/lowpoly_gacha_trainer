@@ -127,7 +127,7 @@ def render(ground, area, camps, all_camps):
     out.append("")
     camps = sorted(camps, key=lambda c: c["id"])
     for c in camps:
-        out.append('[sub_resource type="Resource" id="%s"]' % c["id"])
+        out.append('[sub_resource type="Resource" id="%s"]' % c["id"].replace(".", "_"))  # ids allow no dots
         if "body" in c:
             out += [c["body"], ""]
             continue
@@ -145,7 +145,7 @@ def render(ground, area, camps, all_camps):
         out.append('map_id = &"%s"' % M.ID)
     out += ['display_name = "%s"' % name,
             "center = Vector2(%g, %g)" % (cx, cz), "radius = %g" % radius, "min_level = %d" % lo, "max_level = %d" % hi,
-            'theme = "%s"' % theme, "camps = Array[ExtResource(\"2\")]([%s])" % ", ".join('SubResource("%s")' % c["id"] for c in camps)]
+            'theme = "%s"' % theme, "camps = Array[ExtResource(\"2\")]([%s])" % ", ".join('SubResource("%s")' % c["id"].replace(".", "_") for c in camps)]
     return "\n".join(out) + "\n"
 
 

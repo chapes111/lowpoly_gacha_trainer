@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 3
+area_id = &"larkhaven.east_scrub"
+count = 1
+
+[sub_resource type="Resource" id="Obj_1"]
+script = ExtResource("2_obj")
+type = 3
+area_id = &"larkhaven.south_fen"
+count = 1
+
+[resource]
+script = ExtResource("1_quest")
+id = &"larkhaven.closed_road"
+map_id = &"larkhaven"
+title = "The Closed Road"
+area_id = &"larkhaven.east_scrub"
+giver_npc_id = &"larkhaven.scout_tamsin"
+turn_in_npc_id = &"larkhaven.scout_tamsin"
+level_min = 18
+recommended_level = 20
+prerequisites = Array[StringName]([&"larkhaven.thinning_moor"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0"), SubResource("Obj_1")])
+offer_text = "The road east is shut. Rockslides past the gate, and worse beyond. Before we clear it I need eyes on the land around us: walk the East Scrub and the South Fen, and come back to tell me what's moving out there."
+progress_text = "The East Scrub lies along the road between the town and this gate; the South Fen is south of town."
+complete_text = "Cinderfoxes, and something bigger in the smoke. Thank you. When the road opens, and it will, you'll be the first one through it."
+reward_xp = 70
+reward_tokens = 35
+reward_items = {"ultra_orb": 1}

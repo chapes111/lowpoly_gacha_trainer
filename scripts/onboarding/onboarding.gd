@@ -413,6 +413,8 @@ static func tip_text(id: String) -> Array[String]:
 			return ["Quest complete", "Return to the giver to turn in."]
 		"first_map":
 			return ["The world map", "Press M for the world map; right-click it to set a waypoint."]
+		"new_map":
+			return ["A new region", "Each region has its own map: press M to see %s." % MapManager.current().display_name]
 	return []
 
 
@@ -433,6 +435,10 @@ func _on_tip_event(id: StringName, data: Dictionary) -> void:
 			show_tip("first_quest_accepted", "", true)
 		&"quest_ready":
 			show_tip("first_quest_ready", "", true)
+		&"map_entered":
+			# The first arrival in any map but the first one.
+			if StringName(data.get("map", "")) != MapManager.DEFAULT_MAP:
+				show_tip("new_map", "", true)
 		&"zone_discovered", &"poi_discovered":
 			# The first area or place found after the tutorial (old saves too).
 			if not GameManager.is_tutorial_active():

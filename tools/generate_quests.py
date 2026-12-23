@@ -99,8 +99,12 @@ def rewards(quest, tiers):
 # --- Hub placement ------------------------------------------------------------------------------------------------
 
 def camp_points():
+    """Every spawn camp of this map (Route 1's area files are unprefixed, every other map's start with "<map>.")."""
     pts = []
     for path in glob.glob(os.path.join(ROOT, "resources", "areas", "*.tres")):
+        stem = os.path.basename(path)[:-len(".tres")]
+        if (stem.split(".")[0] if "." in stem else "route1") != MAP:
+            continue
         for m in re.finditer(r"^position = Vector3\(([-\d.e]+), [-\d.e]+, ([-\d.e]+)\)", open(path).read(), re.M):
             pts.append((float(m.group(1)), float(m.group(2))))
     return pts
@@ -299,7 +303,7 @@ def quest_tres(quest, tiers):
               'id = &"%s.%s"' % (MAP, qid), 'map_id = &"%s"' % MAP, "title = %s" % q(title),
               'area_id = &"%s"' % area, 'giver_npc_id = &"%s.%s"' % (MAP, giver), 'turn_in_npc_id = &"%s.%s"' % (MAP, turn_in),
               "level_min = %d" % lmin, "recommended_level = %d" % rec,
-              "prerequisites = Array[StringName]([%s])" % ", ".join('&"%s.%s"' % (MAP, p) for p in pre),
+              "prerequisites = Array[StringName]([%s])" % ", ".join('&"%s"' % (p if "." in p else "%s.%s" % (MAP, p)) for p in pre),
               'objectives = Array[ExtResource("2_obj")]([%s])' % ", ".join('SubResource("Obj_%d")' % i for i in range(len(objectives))),
               "offer_text = %s" % q(offer), "progress_text = %s" % q(progress), "complete_text = %s" % q(complete),
               "reward_xp = %d" % xp, "reward_tokens = %d" % tokens,

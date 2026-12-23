@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 4
+npc_id = &"larkhaven.reeve_corvin"
+count = 1
+
+[resource]
+script = ExtResource("1_quest")
+id = &"larkhaven.mended_bridge"
+map_id = &"larkhaven"
+title = "Across the Mended Bridge"
+area_id = &""
+giver_npc_id = &"larkhaven.gatewarden_ilse"
+turn_in_npc_id = &"larkhaven.reeve_corvin"
+level_min = 16
+recommended_level = 17
+prerequisites = Array[StringName]([&"route1.road_east"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Through the gate and over the bridge, are you? Welcome to Larkhaven's road. Reeve Corvin keeps the town; he'll want to meet anyone who walks in from the west. Follow the road east to the square."
+progress_text = "The square is east along the road, past the fences. Reeve Corvin stands by the notice board."
+complete_text = "Ilse sent you on? Good. We've had no one from the west since the bridge fell. Rest at the Sleeping Lark whenever you need it; Mabry looks after travellers."
+reward_xp = 60
+reward_tokens = 16
+reward_items = {"great_orb": 2}

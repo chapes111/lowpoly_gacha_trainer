@@ -339,6 +339,7 @@ func whiteout() -> int:
 	if player != null:
 		player.respawn()
 	toast("You blacked out and lost %d tokens. Your team was healed." % penalty)
+	save_game()  # at the respawn point
 	return penalty
 
 
@@ -455,6 +456,9 @@ func new_game() -> void:
 
 
 func save_game() -> Error:
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager if is_inside_tree() else null
+	if maps != null:
+		maps.write_position(save_data)  # the map and the last spot out of combat
 	var err: Error = ResourceSaver.save(save_data, save_path)
 	if err != OK:
 		push_error("GameManager: save failed (%s)" % error_string(err))
@@ -481,6 +485,9 @@ func delete_save_and_restart() -> void:
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(save_path)
 	new_game()
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager if is_inside_tree() else null
+	if maps != null:
+		maps.forget_position()  # New Game in Larkhaven boots at Route 1's spawn
 
 
 func _emit_all() -> void:

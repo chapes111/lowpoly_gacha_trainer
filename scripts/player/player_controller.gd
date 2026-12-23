@@ -122,6 +122,11 @@ func face(yaw: float) -> void:
 	_model_pivot.rotation.y = yaw
 
 
+## The trainer's facing (radians, as face()).
+func facing() -> float:
+	return _model_pivot.rotation.y
+
+
 func is_settling() -> bool:
 	return _settle > 0
 

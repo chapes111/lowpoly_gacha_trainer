@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Obj_0"]
+script = ExtResource("2_obj")
+type = 0
+species = &"thornstag"
+area_id = &"larkhaven.north_moor"
+count = 6
+
+[resource]
+script = ExtResource("1_quest")
+id = &"larkhaven.thinning_moor"
+map_id = &"larkhaven"
+title = "Thinning the Moor"
+area_id = &"larkhaven.north_moor"
+giver_npc_id = &"larkhaven.reeve_corvin"
+turn_in_npc_id = &"larkhaven.reeve_corvin"
+level_min = 17
+recommended_level = 19
+prerequisites = Array[StringName]([&"larkhaven.mended_bridge"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Obj_0")])
+offer_text = "Thornstags have come down onto the North Moor and they charge anyone on the peat paths. Drive six of them off so the cutters can get back to work."
+progress_text = "The North Moor is north of town, up out of the basin. Thornstags hit hard; mind the Voltlynx too."
+complete_text = "The cutters are already back on the moor. Scout Tamsin at the east gate asked for someone capable; go and see her."
+reward_xp = 100
+reward_tokens = 63
+reward_items = {"super_potion": 2}

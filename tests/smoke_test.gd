@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -1628,11 +1628,11 @@ func _test_zones() -> void:
 	add_child(main)
 	await _frames(3)
 	var patches: Array[Node] = get_tree().get_nodes_in_group(&"tall_grass")
-	_check(patches.size() >= 5 * CreatureDB.get_areas().size() and patches.all(func(n: Node) -> bool:
+	_check(patches.size() >= 5 * CreatureDB.get_areas(&"route1").size() and patches.all(func(n: Node) -> bool:
 		var g := n as TallGrassZone
 		return not g.encounters and not g.monitoring and not g.is_physics_processing()), "grass is only for looks: %d patches, no turn-based encounters" % patches.size())
 	var signs_ok: bool = true
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
 		var label := main.get_node_or_null("Map/WildZone/Sign_%s/Label" % area.id) as Label3D
 		signs_ok = signs_ok and label != null and label.text.contains(area.level_text()) and label.text.contains(area.display_name)
 	_check(signs_ok, "each area has a sign with its name and levels")
@@ -1671,10 +1671,10 @@ func _test_zones() -> void:
 
 	# Debug: teleports, a forced mob, the old turn-based battle.
 	var hubs: Dictionary = {}
-	for npc: NpcData in CreatureDB.get_npcs():
+	for npc: NpcData in CreatureDB.get_npcs(&"route1"):
 		if npc.hub != "Village":
 			hubs[npc.hub] = true
-	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas().size() + hubs.size()
+	var tp_ok: bool = DebugPanel.teleport_names().size() == 1 + CreatureDB.get_areas(&"route1").size() + hubs.size()
 	for point: String in DebugPanel.teleport_names():
 		tp_ok = tp_ok and dbg.teleport(point) and player.global_position.distance_to(main.get_node("Map/TeleportPoints/" + point).global_position) < 0.6
 	_check(tp_ok, "every debug teleport point moves the player")
@@ -1692,7 +1692,7 @@ func _test_zones() -> void:
 		battle._finish()
 	await _frames(2)
 	var table: String = dbg._on_print_spawn_table()
-	_check(table.split("\n").size() == CreatureDB.get_areas().size(), "Print spawn table covers all areas")
+	_check(table.split("\n").size() == CreatureDB.get_areas(&"route1").size(), "Print spawn table covers all areas")
 	_check(Leveling.curve_report().contains("Whisperwood"), "XP curve report uses the zone tables")
 	GameManager.toast_requested.disconnect(record)
 	main.queue_free()
@@ -3434,7 +3434,7 @@ func _test_long_teleport() -> void:
 	await _frames(3)
 	var log := WarningLog.new()
 	OS.add_logger(log)
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
 		player.teleport(Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
 		await _frames(2)
 	var far := CreatureDB.get_area(&"thornreach").center
@@ -3463,7 +3463,7 @@ func _test_areas() -> void:
 	var theme_element: Dictionary = {"Grass": CreatureData.Element.GRASS, "Fire": CreatureData.Element.FIRE, "Water": CreatureData.Element.WATER,
 		"Electric": CreatureData.Element.ELECTRIC, "Normal": CreatureData.Element.NORMAL}
 	var pairs: int = 0
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
 		for camp: SpawnCamp in area.camps:
 			all.append(camp)
 			ids[camp.id] = true
@@ -3489,7 +3489,7 @@ func _test_areas() -> void:
 				near = minf(near, WildMob._flat_dist(a.position, b.position))
 		closest = minf(closest, near)
 		nearest_sum += near
-	_check(CreatureDB.get_areas().size() == 14 and ids.size() == all.size() and all.size() > 250, "14 areas, %d camps with unique ids" % all.size())
+	_check(CreatureDB.get_areas(&"route1").size() == 14 and ids.size() == all.size() and all.size() > 250, "14 areas, %d camps with unique ids" % all.size())
 	_check(closest >= 23.9 and nearest_sum / all.size() >= 28.0, "camps at least 24 m apart (closest %.1f m, nearest one %.1f m away on average)" % [closest, nearest_sum / all.size()])
 	_check(ok["levels"] and ok["inside"], "every camp lies in its own area, inside its level band")
 	_check(ok["slope"], "every camp stands on the ground, under 25 degrees")
@@ -3502,8 +3502,10 @@ func _test_areas() -> void:
 	# Same seed, same files; a locked camp survives. Needs python3 and the project folder, which a test run has.
 	var dir: String = ProjectSettings.globalize_path("res://")
 	var out: Array = []
-	var code: int = OS.execute("python3", ["-B", dir + "tools/generate_camps.py", "--check"], out, true)
-	_check(code == 0, "the camp generator reproduces the files and keeps locked camps %s" % str(out).right(200))
+	for map: MapData in CreatureDB.get_maps():
+		out.clear()
+		var code: int = OS.execute("python3", ["-B", dir + "tools/generate_camps.py", "--check", "--map", String(map.id)], out, true)
+		_check(code == 0, "the camp generator reproduces %s's files and keeps locked camps %s" % [map.id, str(out).right(200)])
 
 
 func _off_path(p: Vector3) -> float:
@@ -4556,19 +4558,22 @@ func _test_quest_ui() -> void:
 	Onboarding.enabled = false
 
 
-## The Route 1 content: every target resolves, chains have no cycles, levels fit the areas, hubs are clear of camps,
+## Every map's content: every target resolves, chains have no cycles, levels fit the areas, hubs are clear of camps,
 ## rewards follow the formulas, and the pacing report runs.
 func _test_quest_content() -> void:
 	var quests := CreatureDB.get_quests()
 	var npcs := CreatureDB.get_npcs()
-	_check(quests.size() >= 14 and quests.size() <= 18 and npcs.size() >= 5, "%d quests and %d quest givers load" % [quests.size(), npcs.size()])
+	_check(CreatureDB.get_quests().filter(func(q: QuestData) -> bool: return q.map_id == &"route1").size() == 18
+		and quests.size() == 21 and npcs.size() == 12, "%d quests and %d quest givers load (Route 1 18 and 9, Larkhaven 3 and 3)" % [quests.size(), npcs.size()])
 	var bad: Array[String] = []
 	var ids: Array[StringName] = []
 	var covered: Dictionary = {}
 	for quest: QuestData in quests:
 		ids.append(quest.id)
 		var name := String(quest.id)
-		if not name.begins_with("route1.") or quest.map_id != &"route1" or CreatureDB.get_npc(quest.giver_npc_id) == null or CreatureDB.get_npc(quest.turn_in_npc_id) == null:
+		if (not name.begins_with(String(quest.map_id) + ".") or CreatureDB.get_map(quest.map_id) == null
+				or CreatureDB.map_of(quest.giver_npc_id) != quest.map_id or CreatureDB.map_of(quest.turn_in_npc_id) != quest.map_id
+				or CreatureDB.get_npc(quest.giver_npc_id) == null or CreatureDB.get_npc(quest.turn_in_npc_id) == null):
 			bad.append(name + " ids/npcs")
 		if quest.objectives.is_empty() or quest.title == "" or quest.offer_text == "" or quest.progress_text == "" or quest.complete_text == "":
 			bad.append(name + " text")
@@ -4624,8 +4629,10 @@ func _test_quest_content() -> void:
 	var share: float = quest_tokens / kill_tokens
 	_check(share >= 0.2 and share <= 0.3, "quests add %.0f%% to the tokens earned in the same time (20-30%%)" % (share * 100.0))
 	var out: Array = []
-	var code: int = OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tools/generate_quests.py"), "--check"], out, true)
-	_check(code == 0, "tools/generate_quests.py --check: the quest files match the table %s" % str(out))
+	var code: int = 0
+	for map: MapData in CreatureDB.get_maps():
+		code += OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tools/generate_quests.py"), "--map", String(map.id), "--check"], out, true)
+	_check(code == 0, "tools/generate_quests.py --check: every map's quest files match its table %s" % str(out))
 	var pacing := Leveling.quest_pacing()
 	print(Leveling.quest_pacing_report())
 	_check(pacing.size() == quests.size(), "the level-pacing report covers every quest")
@@ -4636,12 +4643,15 @@ func _test_quest_content() -> void:
 	# Hubs: clear of camps, on flat ground, inside the map.
 	var close: Array[String] = []
 	for npc: NpcData in npcs:
-		for area: AreaData in CreatureDB.get_areas():
+		var npc_map := CreatureDB.get_map(CreatureDB.map_of(npc.npc_id))
+		for area: AreaData in CreatureDB.get_areas(npc_map.id):
 			for camp: SpawnCamp in area.camps:
 				var d: float = Vector2(npc.position.x - camp.position.x, npc.position.z - camp.position.z).length()
 				if d < 30.0:
 					close.append("%s %.0f m from %s" % [npc.npc_id, d, camp.id])
-		if absf(npc.position.x) > 492.0 or absf(npc.position.z) > 492.0 or absf(WorldTerrain.height_at(npc.position.x, npc.position.z) - npc.position.y) > 0.3:
+		var edge: float = npc_map.world_max.x - 14.0
+		var on_this_map: bool = npc_map.id == MapManager.current_id()  # WorldTerrain is the current map's ground
+		if absf(npc.position.x) > edge or absf(npc.position.z) > edge or on_this_map and absf(WorldTerrain.height_at(npc.position.x, npc.position.z) - npc.position.y) > 0.3:
 			close.append("%s off the ground or map (y %.2f, terrain %.2f)" % [npc.npc_id, npc.position.y, WorldTerrain.height_at(npc.position.x, npc.position.z)])
 	_check(close.is_empty(), "every quest giver stands 30 m or more from camps, on the ground %s" % str(close))
 	var givers := get_tree().get_nodes_in_group(&"quest_giver")
@@ -4649,7 +4659,8 @@ func _test_quest_content() -> void:
 	for g: Node in givers:
 		if (g as QuestGiver).get_node("ModelSlot").get_child_count() == 0:
 			no_model.append(String((g as QuestGiver).get_npc_id()))
-	_check(givers.size() == npcs.size() and no_model.is_empty(), "every NPC stands in the world with its model %s" % str(no_model))
+	_check(givers.size() == CreatureDB.get_npcs(MapManager.current_id()).size() and no_model.is_empty(),
+		"every NPC of the map stands in the world with its model %s" % str(no_model))
 	var maren := (main.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.elder_maren") as QuestGiver
 	await _seconds(0.6)
 	_check(maren != null and maren.marker.text == "!" and maren.marker.visible
@@ -5226,7 +5237,7 @@ func _test_maps() -> void:
 	for poi: MapPoi in map.pois:
 		if not MapMath.contains(map, poi.position):
 			outside.append(String(poi.id))
-	_check(map.get_areas().size() == CreatureDB.get_areas().size() and outside.is_empty(), "all %d areas and %d points of interest lie inside the map (outside: %s)" % [map.get_areas().size(), map.pois.size(), outside])
+	_check(map.get_areas().size() == CreatureDB.get_areas(&"route1").size() and outside.is_empty(), "all %d areas and %d points of interest lie inside the map (outside: %s)" % [map.get_areas().size(), map.pois.size(), outside])
 	var kinds: Dictionary = {}
 	var hubs_ok := true
 	for poi: MapPoi in map.pois:
@@ -5248,6 +5259,22 @@ func _test_maps() -> void:
 	_check(no_mini.get_minimap_texture() == no_mini.get_texture() and no_mini.get_texture() != null, "a map without a minimap texture uses its world map texture")
 	var info_ok: bool = info is Dictionary and Vector2(info["world_min"][0], info["world_min"][1]) == map.world_min and Vector2(info["world_max"][0], info["world_max"][1]) == map.world_max
 	_check(info_ok, "tools/bake_map.py baked the same bounds as the MapData")
+	# Every map: both textures, at its bounds, and not stale (bake_map --check reads the sources, the kit and the config).
+	var art_bad: Array[String] = []
+	var root: String = ProjectSettings.globalize_path("res://")
+	for each: MapData in CreatureDB.get_maps():
+		var m_info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map/%s.json" % each.id))
+		var m_per: int = int((m_info as Dictionary).get("texels_per_metre", 0)) if m_info is Dictionary else 0
+		var w := each.get_texture()
+		var mm_tex := each.get_minimap_texture()
+		if (w == null or mm_tex == null or mm_tex == w or m_per < 1 or w.get_width() != roundi(each.size().x) * m_per
+				or mm_tex.get_size() != w.get_size() or Vector2(m_info["world_min"][0], m_info["world_min"][1]) != each.world_min):
+			art_bad.append("%s textures" % each.id)
+		var out: Array = []
+		if OS.execute("python3", ["-B", root + "tools/bake_map.py", "--check", "--map", String(each.id)], out, true) != 0:
+			art_bad.append("%s stale: %s" % [each.id, str(out).strip_edges().right(120)])
+	_check(art_bad.is_empty() and CreatureDB.get_maps().size() == 2,
+		"every map's world map and minimap are baked at its bounds and up to date (%d maps) %s" % [CreatureDB.get_maps().size(), art_bad])
 	var no_tex := MapData.new()
 	no_tex.texture_path = "res://assets/map/missing.png"
 	_check(no_tex.get_texture() == null, "a missing map texture gives null (the UI draws a plain background)")
@@ -5416,7 +5443,7 @@ func _test_world_map() -> void:
 	var tracker := qm.get_node("QuestTracker") as QuestTracker
 	var player := main.get_node("Player") as PlayerController
 	await _frames(3)
-	_check(wm != null and not wm.is_open and wm.map != null and wm.image.texture is Texture2D and wm.area_labels.size() == CreatureDB.get_areas().size(), "the world map is built and closed")
+	_check(wm != null and not wm.is_open and wm.map != null and wm.image.texture is Texture2D and wm.area_labels.size() == CreatureDB.get_areas(&"route1").size(), "the world map is built and closed")
 	# M opens it (exact match: Shift+M does not), it locks input like any menu, M or Esc closes.
 	var m := InputEventKey.new()
 	m.physical_keycode = KEY_M
@@ -5437,7 +5464,7 @@ func _test_world_map() -> void:
 		if id == &"area_entered":
 			entered.append(String(data.get("area_id", "")))
 	GameManager.game_event.connect(listener)
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
 		_jump(player, Vector3(area.center.x, WorldTerrain.height_at(area.center.x, area.center.y) + 0.5, area.center.y))
 		await _frames(2)
 	GameManager.game_event.disconnect(listener)
@@ -5446,7 +5473,7 @@ func _test_world_map() -> void:
 	await _frames(2)
 	(get_tree().get_first_node_in_group(&"hud") as GameHUD).minimap.discover_nearby()
 	var missing: Array[String] = []
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(&"route1"):
 		if not entered.has(String(area.id)) or not GameManager.save_data.visited_zones.has(String(area.id)):
 			missing.append(String(area.id))
 	_check(missing.is_empty(), "all 14 areas register through area_entered and are discovered (missing: %s)" % str(missing))
@@ -5471,7 +5498,7 @@ func _test_world_map() -> void:
 	ob.dismiss_card()
 	GameManager.save_game()
 	GameManager.load_game()
-	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas().size() and not GameManager.save_data.discovered_pois.is_empty(), "discovered areas and places survive a save and reload")
+	_check(GameManager.save_data.visited_zones.size() == CreatureDB.get_areas(&"route1").size() and not GameManager.save_data.discovered_pois.is_empty(), "discovered areas and places survive a save and reload")
 	wm.open()
 	await _frames(2)
 	var undiscovered: int = wm.area_labels.filter(func(l: Label) -> bool: return l.text.begins_with("???")).size()
@@ -5760,6 +5787,130 @@ func _test_map_framework() -> void:
 	_check(MapManager.current() == route1, "with no MapManager in the tree, Route 1 is the current map")
 
 
+## Where the trainer stands survives a save: the map, the spot and facing (never a spot mid-fight), the load grace,
+## old saves and New Game at Route 1's spawn; goals on another map point the beam at the gate towards it.
+func _test_map_save() -> void:
+	var lark := CreatureDB.get_map(&"larkhaven")
+	WorldCombat.enabled = true  # the fight and the grace need open-world combat
+	# Old saves: no position fields, so Route 1's spawn.
+	GameManager.save_path = OLD_SAVE_FIXTURE
+	GameManager.load_game()  # read only: the path goes back before anything saves
+	GameManager.save_path = TEST_SAVE
+	var old_fields: bool = not GameManager.save_data.has_map_position and GameManager.save_data.current_map == "route1"
+	var main: Node3D = await _spawn_main()
+	var player := main.get_node("Player") as PlayerController
+	_check(old_fields and MapManager.current_id() == &"route1" and player.global_position.distance_to(MapManager.current().spawn) < 1.5
+		and not WildMob.in_load_grace(), "an old save (pre_xp) loads into Route 1 at the spawn point, with no load grace")
+	main.queue_free()
+	await _frames(2)
+	# Save and load inside Larkhaven.
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	main = await _spawn_main()
+	var maps := main.get_node("MapManager") as MapManager
+	player = main.get_node("Player") as PlayerController
+	maps.load_initial(&"larkhaven")
+	await _frames(2)
+	var wild := Vector3(120.0, 0.0, 120.0)
+	wild.y = WorldTerrain.height_at(wild.x, wild.z) + 0.3
+	player.teleport(wild)
+	player.face(1.1)
+	await _seconds(0.6)  # on the ground, tracked
+	GameManager.save_game()
+	var sd := GameManager.save_data
+	_check(sd.current_map == "larkhaven" and sd.has_map_position and Vector2(sd.map_position.x - wild.x, sd.map_position.z - wild.z).length() < 0.5
+		and absf(sd.map_yaw - 1.1) < 0.01 and not lark.is_safe(wild), "a save in Larkhaven's wilds writes the map, the spot and the facing")
+	# A save mid-fight writes the last spot out of combat.
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var spawner := main.get_node("MobSpawner") as MobSpawner
+	var far := wild + Vector3(12.0, 0.0, 0.0)
+	far.y = WorldTerrain.height_at(far.x, far.z) + 0.3
+	var mob := _place_mob(spawner, 0, &"cinderfox", 18, far + Vector3(2.0, 0.0, 0.0))
+	wc._engage(mob)
+	player.teleport(far)
+	await _seconds(0.6)
+	GameManager.save_game()
+	var mid_fight: Vector3 = GameManager.save_data.map_position
+	_check(wc.is_fighting() and Vector2(mid_fight.x - wild.x, mid_fight.z - wild.z).length() < 0.5,
+		"a save during a fight writes the last spot out of combat (%.1f m from it; the trainer stands 12 m away)" % Vector2(mid_fight.x - wild.x, mid_fight.z - wild.z).length())
+	main.queue_free()
+	await _frames(3)
+	# Boot from that save: Larkhaven, the spot, the facing, the grace.
+	GameManager.load_game()
+	GameManager.heal_all()  # the Lv 5 starter may have fainted in that fight; the avatar is the mobs' target
+	main = await _spawn_main()
+	maps = main.get_node("MapManager") as MapManager
+	player = main.get_node("Player") as PlayerController
+	spawner = main.get_node("MobSpawner") as MobSpawner
+	var yaw: float = (player.get_node("CameraRig") as Node3D).rotation.y
+	_check(MapManager.current_id() == &"larkhaven" and maps.map_node.map_id == &"larkhaven"
+		and Vector2(player.global_position.x - wild.x, player.global_position.z - wild.z).length() < 0.5 and absf(yaw - 1.1) < 0.01,
+		"loading boots into Larkhaven at the saved spot and facing (%s, yaw %.2f)" % [player.global_position, yaw])
+	var near := player.global_position + Vector3(3.0, 0.0, 0.0)
+	near.y = WorldTerrain.height_at(near.x, near.z) + 0.3
+	mob = _place_mob(spawner, 0, &"cinderfox", 18, near)
+	await _seconds(1.0)
+	var calm: bool = WildMob.in_load_grace() and not mob.is_engaged()
+	WildMob.grace_until_msec = 0  # the grace is over
+	var aggro_wait: int = 0
+	while aggro_wait < 120 and not mob.is_engaged():
+		await get_tree().physics_frame
+		aggro_wait += 1
+	var av: CreatureAvatar = (main.get_node("WorldCombat") as WorldCombat).avatar
+	_check(calm and mob.is_engaged() and CombatConfig.LOAD_GRACE == 3.0,
+		"after a load a mob 3 m away doesn't aggro during the %.0f s grace, then does (calm %s, state %d; avatar %s, trainer visible %s)"
+		% [CombatConfig.LOAD_GRACE, calm, mob.state, "none" if av == null else "creature %s visible %s" % [av.creature, av.visible], player.visible])
+	# A goal on another map: the beam points at the gate, the text names the map.
+	var quests := main.get_node("QuestManager") as QuestManager
+	var tracker := main.get_node("QuestManager/QuestTracker") as QuestTracker
+	var thin: QuestData = quests.get_quest(&"larkhaven.thinning_moor")
+	var corvin_talk: ObjectiveData = quests.get_quest(&"larkhaven.mended_bridge").objectives[0]
+	var here_text: String = QuestManager.objective_text(thin.objectives[0])
+	main.queue_free()
+	await _frames(3)
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	main = await _spawn_main()
+	quests = main.get_node("QuestManager") as QuestManager
+	tracker = main.get_node("QuestManager/QuestTracker") as QuestTracker
+	maps = main.get_node("MapManager") as MapManager
+	GameManager.save_data.completed_quests.append("route1.road_east")
+	GameManager.save_data.quests[String(thin.id)] = {"progress": [0], "tracked": true}
+	quests.set_focus(thin.id)
+	tracker._retarget = 0.0
+	await _frames(3)
+	var goal := tracker.beam_goal()
+	var east: Gate = maps.gate_toward(&"larkhaven")
+	var ring := tracker.objective_ring()
+	_check(east != null and east.data.target_map == &"larkhaven" and goal[0] == east and String(goal[1]) == "East Gate → Larkhaven"
+		and tracker.marker.get_target() == east and not ring.is_empty() and (ring[0] as Vector2).distance_to(MapMath.flat(east.global_position)) < 0.1,
+		"on Route 1 a Larkhaven goal points the beam (and the map ring) at the east gate: %s" % str(goal[1]))
+	var away_text: String = QuestManager.objective_text(thin.objectives[0])
+	_check(away_text == here_text + " (Larkhaven)" and QuestManager.objective_text(corvin_talk) == "Talk to Reeve Corvin (Larkhaven)"
+		and not here_text.contains("("), "a goal on another map names it: \"%s\" (in Larkhaven: \"%s\")" % [away_text, here_text])
+	# New Game while in Larkhaven: the next boot is Route 1's spawn.
+	maps.load_initial(&"larkhaven")
+	await _frames(2)
+	var mid_town := Vector3(0.0, 1.0, 0.0)
+	player = main.get_node("Player") as PlayerController
+	player.teleport(mid_town)
+	await _seconds(0.5)
+	GameManager.delete_save_and_restart()
+	GameManager.save_game()
+	var after_new: bool = not GameManager.save_data.has_map_position
+	main.queue_free()
+	await _frames(3)
+	GameManager.load_game()
+	main = await _spawn_main()
+	player = main.get_node("Player") as PlayerController
+	_check(after_new and MapManager.current_id() == &"route1" and player.global_position.distance_to(MapManager.current().spawn) < 1.5,
+		"New Game in Larkhaven boots into Route 1 at its spawn")
+	main.queue_free()
+	await _frames(2)
+	_check(GameManager._input_locks == 0, "no input lock left after the map save tests")
+	WorldCombat.enabled = false
+
+
 ## Gates: the data, the refusals (locked, in combat, closed), "Travel to X?" with Stay and Travel, a round trip
 ## Route 1 -> Larkhaven -> Route 1 with no engine warnings and nothing left pointing at the freed map, camp timers
 ## kept, a whiteout in Larkhaven, and no leaks over 10 round trips.
@@ -5775,7 +5926,7 @@ func _test_gates() -> void:
 		"Route 1's east gate and Larkhaven's west gate lead to each other; the east gate waits for The Road East; Larkhaven's east gate is closed")
 	if east == null or west == null:
 		return
-	_check(route1.title_with_band() == "Route 1, Lv 3–18" and lark.title_with_band() == "Larkhaven",
+	_check(route1.title_with_band() == "Route 1, Lv 3–18" and lark.title_with_band() == "Larkhaven, Lv 18–20",
 		"a map's title carries its level band (%s / %s)" % [route1.title_with_band(), lark.title_with_band()])
 	_fresh_game(100)
 	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
@@ -5843,7 +5994,7 @@ func _test_gates() -> void:
 	# Stay: nothing changes.
 	await walk_in.call(gate_node)
 	var confirm := maps.get_confirm()
-	_check(confirm.is_open and confirm.title_label.text == "Travel to Larkhaven?", "the gate asks \"%s\"" % confirm.title_label.text)
+	_check(confirm.is_open and confirm.title_label.text == "Travel to Larkhaven, Lv 18–20?", "the gate asks \"%s\" (with the level band)" % confirm.title_label.text)
 	confirm.stay_button.pressed.emit()
 	await _frames(2)
 	_check(MapManager.current_id() == &"route1" and not confirm.is_open and not GameManager.is_input_locked
@@ -5877,18 +6028,44 @@ func _test_gates() -> void:
 		and hud.minimap.map == lark and (main.get_node("WorldMap") as WorldMap).map == lark,
 		"after travel nothing points at the freed map: prompt cleared, beam target gone, no combat target, spawner, minimap and world map on Larkhaven")
 	_check(wc.avatar == null or wc.avatar.global_position.distance_to(player.global_position) < 6.0, "the creature arrives beside the trainer")
+	# Larkhaven's content: its camps (Lv 18-20), its three givers, and the new-region tip on the first arrival.
+	var lark_camps: int = 0
+	for area: AreaData in CreatureDB.get_areas(&"larkhaven"):
+		lark_camps += area.camps.size()
+	var lark_givers: Array[StringName] = []
+	for g: Node in get_tree().get_nodes_in_group(&"quest_giver"):
+		lark_givers.append((g as QuestGiver).get_npc_id())
+	lark_givers.sort()
+	_check(spawner.camps.size() == lark_camps and lark_camps >= 15 and lark.level_band() == "Lv 18–20"
+		and lark_givers == [&"larkhaven.gatewarden_ilse", &"larkhaven.reeve_corvin", &"larkhaven.scout_tamsin"]
+		and CreatureDB.get_npc(&"larkhaven.gatewarden_ilse").position.x < -200.0 and CreatureDB.get_npc(&"larkhaven.scout_tamsin").position.x > 200.0
+		and absf(CreatureDB.get_npc(&"larkhaven.reeve_corvin").position.x) < 15.0,
+		"Larkhaven has %d camps (Lv 18–20) and three givers: Ilse at the west gate, Corvin on the square, Tamsin at the east gate" % lark_camps)
+	var ob := main.get_node("Onboarding") as Onboarding
+	# (Onboarding doesn't listen in the smoke test: its handler is called here; MapManager's event is checked below.)
+	var tip_up := func() -> bool:  # shown, or queued behind a card already on screen
+		return GameManager.save_data.tips_seen.has("new_map") or ob._card_id == "new_map" \
+			or ob._card_queue.any(func(c: Dictionary) -> bool: return String(c["id"]) == "new_map")
+	ob._on_tip_event(&"map_entered", {"map": "route1"})
+	var not_for_route1: bool = not tip_up.call()
+	ob._on_tip_event(&"map_entered", {"map": "larkhaven"})
+	_check(not_for_route1 and tip_up.call() and ob.tip_text("new_map")[1] == "Each region has its own map: press M to see Larkhaven.",
+		"arriving in Larkhaven (not Route 1) shows the new-region tip: %s" % ob.tip_text("new_map")[1])
 	# Larkhaven's closed east gate; a whiteout stays in Larkhaven.
 	toasts.clear()
 	await walk_in.call(main.get_node("Map/Gates/Gate_east_gate") as Gate)
 	_check(toasts.has("Road closed, coming soon") and not maps.get_confirm().is_open, "Larkhaven's east gate: \"Road closed, coming soon\"")
 	var dp := main.get_node("DebugPanel") as DebugPanel
 	var forced := dp._on_force_nearest()
-	var forced_ok: bool = forced != null and forced.level == GameManager.get_active().level
+	var forced_ok: bool = forced != null and forced.level >= 18 and forced.level <= 20
+	var scrub := CreatureDB.get_area(&"larkhaven.east_scrub")
+	forced_ok = forced_ok and scrub != null and scrub.camps.any(func(c: SpawnCamp) -> bool:
+		return c.species.any(func(d: CreatureData) -> bool: return d.id == forced.data.id))
 	if forced != null:
 		for mob: WildMob in spawner.mobs:
 			if mob.is_alive():
 				spawner.release(mob)
-	_check(forced_ok, "F1 Force encounter works on a map without camps: a wild mob at the active creature's level")
+	_check(forced_ok, "F1 Force encounter in Larkhaven: a mob of the nearest camp (East Scrub), Lv 18-20")
 	dp._on_knock_out()
 	for i: int in 10:
 		await get_tree().physics_frame
@@ -5932,6 +6109,11 @@ func _test_gates() -> void:
 	# Back through the west gate, with the confirm.
 	await walk_in.call(main.get_node("Map/Gates/Gate_west_gate") as Gate)
 	_check(maps.get_confirm().is_open and maps.get_confirm().title_label.text == "Travel to Route 1, Lv 3–18?", "the west gate asks \"%s\"" % maps.get_confirm().title_label.text)
+	var entered: Array[String] = []
+	var on_event := func(id: StringName, data: Dictionary) -> void:
+		if id == &"map_entered":
+			entered.append(String(data.get("map", "")))
+	GameManager.game_event.connect(on_event)
 	maps.get_confirm().travel_button.pressed.emit()
 	await get_tree().process_frame
 	_check(maps.is_travelling and maps.card_text() == "Travelling to Route 1…\nLv 3–18",
@@ -5939,6 +6121,8 @@ func _test_gates() -> void:
 	await maps.travelled
 	await _frames(2)
 	arrive_ok = Vector2(player.global_position.x - east.arrival_position.x, player.global_position.z - east.arrival_position.z).length() < 0.5
+	GameManager.game_event.disconnect(on_event)
+	_check(entered == ["route1"], "a finished travel sends map_entered with the new map (%s)" % str(entered))
 	_check(MapManager.current_id() == &"route1" and arrive_ok and absf(spawner.ready_times(timer_camp.id)[0] - cleared_at) < 0.01,
 		"back on Route 1 at the east gate's arrival point; a cleared camp's respawn timer survived the round trip")
 	# By the gate: Eastwatch Post on the banner; back in the village it isn't.

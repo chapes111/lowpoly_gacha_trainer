@@ -78,6 +78,16 @@ them into Terrain3D data, `tools/generate_camps.py` places the camps, `tools/gen
 NPCs and the map's `MapData`, `tools/generate_world.py` writes the map's scene `scenes/maps/<id>.tscn` (built with
 the shared kit in `tools/worldkit.py`) and the shell `scenes/main.tscn`, and `tools/bake_map.py` bakes its map
 textures. Game code asks `WorldTerrain` for heights. Without the addon, plain placeholder ground is built instead.
+For a map whose ground changed, run them in order:
+```
+python3 tools/generate_heightmap.py --map larkhaven
+godot --headless res://tools/bake_terrain3d.tscn -- map=larkhaven
+python3 tools/generate_camps.py --map larkhaven     # --check: compare only
+python3 tools/generate_quests.py --map larkhaven    # --check, --table
+python3 tools/generate_world.py --map larkhaven
+godot --headless --import
+```
+`scenes/main.tscn` and `scenes/maps/*.tscn` are generated: change the config or the kit, never the scenes.
 
 **Benchmark:** `godot res://tests/world_bench.tscn -- novsync`, or export the `WebBench` preset and run
 `python3 tools/serve_bench.py`.
@@ -104,6 +114,14 @@ first ready to turn in. They also show on old saves that finished the tutorial. 
 area or place found after the tutorial, explains the world map (M) and waypoints.
 
 ## Maps
+- **One map at a time.** The world is a chain of maps joined by gates: Route 1 (1 km, Lv 3-18) and Larkhaven
+  (512 m, Lv 18-20, east of Route 1). Walking into a gate asks "Travel to Larkhaven, Lv 18–20?"; Travel fades to a
+  "Travelling to Larkhaven…" card while the next map loads (about 1.5 s on the desktop). Route 1's East Gate opens
+  after Warden Sol's "The Road East"; you can't leave mid-fight. Larkhaven's East Gate is closed ("Road closed,
+  coming soon"). A whiteout respawns you in the current map's town. F1 has "Open all gates" and "Travel to map".
+- **Where you stand is saved**: the map, the spot and the facing, written from your last spot out of combat (a
+  save never puts you in the middle of a fight). After a load, nearby mobs leave you alone for 3 s. Older saves
+  and New Game start at Goldmeadow.
 - **Minimap** (top right of the HUD, 180 px): the baked map of Route 1 around you, north up (Settings can rotate it
   with the camera), the current area's name under it. It shows the village, the quest hubs and the gate once found,
   the givers' quest marks (`!` / `?`) and a gold arrow on its rim towards your quest goal or waypoint. `-` / `=` zoom
@@ -115,8 +133,10 @@ area or place found after the tutorial, explains the world map (M) and waypoints
   arrive); right-click it again to clear it. Like every menu it freezes the fight around you.
 - **Discovery**: walking within 40 m of a hub or the gate finds it ("Discovered ..."), and areas count as found
   when you enter them. Both are saved (`SaveData.discovered_pois`, `visited_zones`); the village is always known.
-- **Data**: one `MapData` per map (`resources/maps/route1.tres`, written by `tools/generate_quests.py`) with its
-  bounds, places and two textures, both baked by `tools/bake_map.py`: the world map is a painted map (hill and
+- **Quests across maps**: a goal on another map points the gold beam at the gate towards it, and the quest log adds
+  the map's name ("Talk to Reeve Corvin (Larkhaven)").
+- **Data**: one `MapData` per map (`resources/maps/<id>.tres`, written by `tools/generate_quests.py`) with its
+  bounds, places, safe zones, gates, respawn point and two textures, both baked by `tools/bake_map.py`: the world map is a painted map (hill and
   tree glyphs, inked ridges and road, parchment), the minimap an orthographic render of the real world
   (`tests/world_bench.tscn -- only=ortho`, then `bake_map.py --render`). Lossless WebP masters in git, imported
   as lossy WebP (0.9 and 0.85). Rerun both when the ground changes.
@@ -139,6 +159,10 @@ area or place found after the tutorial, explains the world map (M) and waypoints
 - **Quest hubs**: Elder Maren at the fountain, then six hubs with crates, barrels and torches: Brightfield
   Farmstead (on the path east), Millbrook Mill (west), Greenwood Lodge (far west), Northwatch Camp (north),
   Saltmarsh Landing (south-east) and Eastwatch Post (east, with Warden Sol at the east gate). F1 teleports to each.
+- **Larkhaven** (through Route 1's East Gate): a small town round a cobbled square. The Sleeping Lark inn
+  (Innkeeper Mabry heals your team and saves; the inn's door is where you respawn), a merchant, a gacha shrine, a
+  well, market stalls and cottages. Givers: Gatewarden Ilse (West Gate), Reeve Corvin (square), Scout Tamsin (East
+  Gate), with three quests. Outskirts: North Moor, South Fen and East Scrub, Lv 18-20.
 
 ## Folder structure
 ```
@@ -154,12 +178,12 @@ res://
 │   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
 │   ├── quest_data.gd, objective_data.gd, npc_data.gd  # quests, their objectives, quest givers
 │   ├── map_data.gd, map_poi.gd    # MapData (bounds, texture, places) and MapPoi (village, hub, gate)
-│   ├── maps/route1.tres           # Route 1's map data (tools/generate_quests.py)
+│   ├── maps/<id>.tres             # each map's data: Route 1, Larkhaven (tools/generate_quests.py)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves
 │   ├── items/*.tres               # 6 shop items + 4 quest items (route1.*)
-│   ├── quests/*.tres, npcs/*.tres # 18 Route 1 quests, 9 givers (tools/generate_quests.py)
+│   ├── quests/*.tres, npcs/*.tres # 18 + 3 quests, 9 + 3 givers (Route 1, Larkhaven; tools/generate_quests.py)
 │   ├── areas/*.tres               # 14 AreaData with their SpawnCamps (tools/generate_camps.py)
 │   └── zones/*.tres               # turn-based tables: goldmeadow_grass, whisperwood, thornreach
 ├── export_presets.cfg             # Web, WebBench, macOS and Windows export presets
@@ -167,7 +191,7 @@ res://
 ├── assets/                        # models/ + asset_manifest.json (see assets/README.md); map/route1{,_minimap}.webp (tools/bake_map.py)
 ├── scenes/
 │   ├── main.tscn                  # the shell: the current map as "Map", player, HUD, menus, combat (tools/generate_world.py)
-│   ├── maps/route1.tscn           # one map: terrain, town, wild areas, quest givers, scatter (tools/generate_world.py)
+│   ├── maps/<id>.tscn             # one per map: terrain, town, wild areas, givers, gates, scatter (tools/generate_world.py)
 │   ├── player/player.tscn
 │   ├── props/lowpoly_tree.tscn
 │   ├── interactables/slot_machine_station.tscn

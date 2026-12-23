@@ -79,12 +79,22 @@ def path_dirt(x, z):
     return max(road, lane)
 
 
-# --- Areas and camps (none in the stub) ---------------------------------------------------------------------------
+# --- Areas and camps (tools/generate_camps.py --map larkhaven) -----------------------------------------------------
 CAMP_SEED = 3109
 SPACING, SPACING_MAX, PAIRS, WANDER, RESPAWN, MAX_SLOPE = 24.0, 42.0, 0.3, 10.0, 30.0, 25.0
-PATH_CLEAR, VILLAGE_CLEAR, EDGE, MIN_CAMPS = 20.0, 95.0, 230.0, 5
+PATH_CLEAR, VILLAGE_CLEAR, EDGE, MIN_CAMPS = 20.0, 95.0, 228.0, 5
 GATE = (-246.0, 0.0)             # camps' levels rise away from the west gate
-AREAS = []
+EPIC = 2.0
+# The outskirts: a ring round the town, all Lv 18-20, Route 1's strongest species (new ones come with later maps).
+# id, name, theme, x, z, radius, levels, [(species, weight)], grass tint
+AREAS = [
+    ("larkhaven.north_moor", "North Moor", "Grass", -40, -165, 52, (18, 20), [("thornstag", 65), ("voltlynx", 35)],
+     (0.40, 0.48, 0.28)),
+    ("larkhaven.south_fen", "South Fen", "Water", -55, 165, 52, (18, 20),
+     [("reefclaw", 100 - EPIC), ("tideserpent", EPIC)], (0.27, 0.45, 0.36)),
+    ("larkhaven.east_scrub", "East Scrub", "Fire", 160, -8, 50, (19, 20),
+     [("cinderfox", 70 - EPIC), ("voltlynx", 30), ("magmadrake", EPIC)], (0.62, 0.48, 0.26)),
+]
 
 
 def off_path(x, z):
@@ -99,17 +109,50 @@ def near_path(x, z, clear):
     return abs(z - path_z(x)) < clear
 
 
-# --- Quests, NPCs, hubs (none in the stub) --------------------------------------------------------------------------
-QUEST_ITEMS, NPCS, HUBS, QUESTS = [], [], [], []
+# --- Quests, NPCs, hubs (tools/generate_quests.py --map larkhaven) ------------------------------------------------
+QUEST_ITEMS = []
+# id, name, model (asset_manifest id), placeholder colour
+NPCS = [
+    ("gatewarden_ilse", "Gatewarden Ilse", "npc_knight", (0.42, 0.40, 0.55)),
+    ("reeve_corvin", "Reeve Corvin", "npc_elder", (0.45, 0.32, 0.22)),
+    ("scout_tamsin", "Scout Tamsin", "npc_ranger", (0.35, 0.50, 0.32)),
+]
 HUB_SEARCH, HUB_CAMP_CLEAR, HUB_PATH_CLEAR, HUB_BESIDE_PATH, HUB_MAP_EDGE = 15.0, 30.0, 20.0, (7.0, 12.0), 236.0
-POI_KIND, POI_IDS = {}, {}
-GIVERS_FACE = (-246.0, 0.0)
+# name, listed point (x, z), on the path?, [(npc id, dx, dz)], props. "Village" (the square) is fixed: Reeve Corvin by
+# the notice board; the gate hubs stand beside the road.
+HUBS = [
+    ("Village", (-8.6, -10.9), None, [("reeve_corvin", 0.0, 0.0)], "none"),
+    ("West Gate", (-226.0, 8.0), True, [("gatewarden_ilse", 0.0, 0.0)], "post"),
+    ("East Gate", (226.0, 8.0), True, [("scout_tamsin", 0.0, 0.0)], "camp"),
+]
+POI_KIND = {"Village": 0, "West Gate": 2, "East Gate": 2}   # MapPoi.Kind; the gate hubs are the gates' places
+POI_IDS = {"Village": "town", "West Gate": "west_gate", "East Gate": "east_gate"}
+GIVERS_FACE = (-246.0, 0.0)  # Ilse faces arrivals from the west gate, Tamsin faces the town
 
-# --- Quests, NPCs, hubs (stage 3, after the look review) ---------------------------------------------------------
-QUEST_ITEMS, NPCS, HUBS, QUESTS = [], [], [], []
-HUB_SEARCH, HUB_CAMP_CLEAR, HUB_PATH_CLEAR, HUB_BESIDE_PATH, HUB_MAP_EDGE = 15.0, 30.0, 20.0, (7.0, 12.0), 236.0
-POI_KIND, POI_IDS = {}, {}
-GIVERS_FACE = (-246.0, 0.0)
+# Objectives as Route 1's. A prerequisite from another map carries its map: "route1.road_east".
+QUESTS = [
+    ("mended_bridge", "Across the Mended Bridge", "gatewarden_ilse", "reeve_corvin", "", 16, 17, ["route1.road_east"],
+     [("talk", "reeve_corvin")], {"great_orb": 2},
+     "Through the gate and over the bridge, are you? Welcome to Larkhaven's road. Reeve Corvin keeps the town; "
+     "he'll want to meet anyone who walks in from the west. Follow the road east to the square.",
+     "The square is east along the road, past the fences. Reeve Corvin stands by the notice board.",
+     "Ilse sent you on? Good. We've had no one from the west since the bridge fell. Rest at the Sleeping Lark "
+     "whenever you need it; Mabry looks after travellers."),
+    ("thinning_moor", "Thinning the Moor", "reeve_corvin", "reeve_corvin", "larkhaven.north_moor", 17, 19,
+     ["mended_bridge"], [("kill", "thornstag", "larkhaven.north_moor", 6)], {"super_potion": 2},
+     "Thornstags have come down onto the North Moor and they charge anyone on the peat paths. Drive six of them off "
+     "so the cutters can get back to work.",
+     "The North Moor is north of town, up out of the basin. Thornstags hit hard; mind the Voltlynx too.",
+     "The cutters are already back on the moor. Scout Tamsin at the east gate asked for someone capable; go and see "
+     "her."),
+    ("closed_road", "The Closed Road", "scout_tamsin", "scout_tamsin", "larkhaven.east_scrub", 18, 20,
+     ["thinning_moor"], [("visit", "larkhaven.east_scrub"), ("visit", "larkhaven.south_fen")], {"ultra_orb": 1},
+     "The road east is shut. Rockslides past the gate, and worse beyond. Before we clear it I need eyes on the land "
+     "around us: walk the East Scrub and the South Fen, and come back to tell me what's moving out there.",
+     "The East Scrub lies along the road between the town and this gate; the South Fen is south of town.",
+     "Cinderfoxes, and something bigger in the smoke. Thank you. When the road opens, and it will, you'll be the "
+     "first one through it."),
+]
 
 # --- Gates ----------------------------------------------------------------------------------------------------------
 # id, name, trigger (x, z), radius, yaw through it, target map, target gate, arrival (x, z), arrival yaw, unlock, closed

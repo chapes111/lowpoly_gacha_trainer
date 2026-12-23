@@ -521,7 +521,7 @@ func _on_turn_based() -> CreatureInstance:
 ## Rolls SPAWN_TABLE_ROLLS spawns per area and prints the species counts.
 func _on_print_spawn_table() -> String:
 	var lines: Array[String] = []
-	for area: AreaData in CreatureDB.get_areas():
+	for area: AreaData in CreatureDB.get_areas(MapManager.current_id()):
 		var counts: Dictionary = {}
 		for i: int in SPAWN_TABLE_ROLLS:
 			var camp: SpawnCamp = area.camps.pick_random()

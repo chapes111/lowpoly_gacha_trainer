@@ -370,8 +370,15 @@ def draw_village(d, ss):
         return [x0 * ss, y0 * ss, x1 * ss, y1 * ss]
     ink = INK8 + (255,)
     lw = max(1, int(1.2 * ss))
-    px, pz, pw, pd = PLAZA
-    d.rounded_rectangle(rect(px, pz, pw, pd), radius=6 * SCALE * ss, fill=to8(STONE) + (255,), outline=ink, width=lw)
+    if hasattr(M, "rim_point"):   # a shaped square (Larkhaven): its rim, as the plaza shader draws it
+        rim = []
+        for k in range(96):
+            tx, ty = tex(*M.rim_point(k / 96.0 * 2.0 * math.pi))
+            rim += [tx * ss, ty * ss]
+        d.polygon(rim, fill=to8(STONE) + (255,), outline=ink, width=lw)
+    else:
+        px, pz, pw, pd = PLAZA
+        d.rounded_rectangle(rect(px, pz, pw, pd), radius=6 * SCALE * ss, fill=to8(STONE) + (255,), outline=ink, width=lw)
     fx, fz, fr = FOUNTAIN
     d.ellipse(rect(fx, fz, fr * 2, fr * 2), fill=(120, 170, 200, 255), outline=ink, width=lw)
     for bx, bz, bw, bd, roof in BUILDINGS:
@@ -384,6 +391,8 @@ def draw_village(d, ss):
         else:
             xm = (r[0] + r[2]) / 2
             d.line([xm, r[1], xm, r[3]], fill=ink, width=lw)
+    if WINDMILL is None:
+        return
     wx, wy = tex(*WINDMILL)
     wx, wy = wx * ss, wy * ss
     rr = 3.0 * SCALE * ss

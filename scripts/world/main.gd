@@ -20,8 +20,7 @@ var _visited_zones: Dictionary = {}
 
 
 func _ready() -> void:
-	_player.spawn_position = _maps.spawn_point()
-	_player.respawn()
+	_maps.boot_from_save(_player)  # the saved map and spot (old saves, new games: Route 1's spawn)
 	_player.prompt_changed.connect(_hud.set_prompt)
 	_maps.map_changed.connect(_on_map_changed)
 	# The welcome toast comes from StartMenu once the boot menu closes (and not during the tutorial).

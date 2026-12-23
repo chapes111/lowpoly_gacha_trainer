@@ -215,12 +215,31 @@ func objective_ring() -> Array:
 		var obj: ObjectiveData = quest.objectives[i]
 		if progress[i] >= obj.count:
 			continue
+		var elsewhere := _toward(QuestManager.objective_map(obj))
+		if not elsewhere.is_empty():  # on another map: a ring round the gate that leads there
+			return [MapMath.flat((elsewhere[0] as Node3D).global_position), NPC_RING_RADIUS] if elsewhere[0] != null else []
 		if obj.type == ObjectiveData.Type.TALK:
 			return _npc_ring(obj.npc_id)
 		var area := CreatureDB.get_area(obj.area_id)
 		if area != null:
 			return [area.center, area.radius]
+	var turn_in := _toward(CreatureDB.map_of(quest.turn_in_npc_id))
+	if not turn_in.is_empty():
+		return [MapMath.flat((turn_in[0] as Node3D).global_position), NPC_RING_RADIUS] if turn_in[0] != null else []
 	return _npc_ring(quest.turn_in_npc_id)
+
+
+## [the gate node on the way, "East Gate → Larkhaven"] when `map_id` is another map than the current one (the node is
+## null when no gate leads there); [] when it is the current map (or no map there is).
+func _toward(map_id: StringName) -> Array:
+	if map_id == &"" or map_id == MapManager.current_id() or CreatureDB.get_map(map_id) == null:
+		return []
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	var gate: Gate = maps.gate_toward(map_id) if maps != null else null
+	var target := CreatureDB.get_map(map_id)
+	if gate == null or target == null:
+		return [null, ""]
+	return [gate, "%s → %s" % [gate.data.display_name, target.display_name]]
 
 
 func _npc_ring(npc_id: StringName) -> Array:
@@ -246,6 +265,9 @@ func beam_goal() -> Array:
 		var obj: ObjectiveData = quest.objectives[i]
 		if progress[i] >= obj.count:
 			continue
+		var elsewhere := _toward(QuestManager.objective_map(obj))
+		if not elsewhere.is_empty():  # the goal is on another map: the beam points at the gate towards it
+			return elsewhere
 		match obj.type:
 			ObjectiveData.Type.TALK:
 				return [giver_node(obj.npc_id), QuestManager.npc_name(obj.npc_id)]
@@ -259,6 +281,9 @@ func beam_goal() -> Array:
 				if camp != null:
 					_place(camp.position)
 					return [_point, QuestManager.species_name(obj.species)]
+	var turn_in := _toward(CreatureDB.map_of(quest.turn_in_npc_id))
+	if not turn_in.is_empty():
+		return turn_in
 	return [giver_node(quest.turn_in_npc_id), QuestManager.npc_name(quest.turn_in_npc_id)]
 
 

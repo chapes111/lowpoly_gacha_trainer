@@ -262,8 +262,26 @@ static func species_name(id: StringName) -> String:
 	return data.display_name if data != null else String(id)
 
 
-## "Leafkit slain", "Sweet Clover", "Pebblepup caught", "Visit Mirefen", "Talk to Farmer Tobin".
+## "Leafkit slain", "Sweet Clover", "Pebblepup caught", "Visit Mirefen", "Talk to Farmer Tobin"; a goal on another
+## map than the current one ends with that map's name: "Talk to Reeve Corvin (Larkhaven)".
 static func objective_text(obj: ObjectiveData) -> String:
+	var text := _objective_words(obj)
+	var map_id := objective_map(obj)
+	var map := CreatureDB.get_map(map_id) if map_id != &"" and map_id != MapManager.current_id() else null
+	if map != null:
+		text += " (%s)" % map.display_name
+	return text
+
+
+## The map an objective is on: its area's, or the NPC's for talk; &"" when it names no area (any map).
+static func objective_map(obj: ObjectiveData) -> StringName:
+	if obj.type == ObjectiveData.Type.TALK:
+		return CreatureDB.map_of(obj.npc_id)
+	var area := CreatureDB.get_area(obj.area_id)
+	return area.map_id if area != null else &""
+
+
+static func _objective_words(obj: ObjectiveData) -> String:
 	match obj.type:
 		ObjectiveData.Type.KILL:
 			return "%s defeated" % species_name(obj.species)
