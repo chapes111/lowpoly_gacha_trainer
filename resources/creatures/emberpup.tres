@@ -22,5 +22,5 @@ wild_weight = 6
 in_gacha_pool = true
 placeholder_color = Color(0.95, 0.42, 0.2, 1)
 model_scale = 1
-plate_height = 1.56
+plate_height = 1.33
 paint_preset = &"fur"

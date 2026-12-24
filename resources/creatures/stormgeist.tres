@@ -23,5 +23,5 @@ wild_weight = 0
 in_gacha_pool = true
 placeholder_color = Color(0.5, 0.8, 1, 1)
 model_scale = 1.4
-plate_height = 1.47
+plate_height = 1.24
 paint_preset = &"crystal"

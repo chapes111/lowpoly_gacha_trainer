@@ -4006,13 +4006,14 @@ func _test_world_combat() -> void:
 	wc.set_target(fmob)
 	await _frames(2)
 	var patch_top: float = 0.07
+	var ground_y: float = WorldTerrain.height_at(fmob.global_position.x, fmob.global_position.z)
 	_check(ring.visible and is_equal_approx(ring.radius(), WildMob.COLLISION_RADIUS * 1.6) and is_equal_approx(ring.scale.x, ring.radius())
-		and ring.global_position.y - fmob.global_position.y >= patch_top + 0.03
+		and ring.global_position.y - ground_y >= patch_top + 0.005 and ring.global_position.y - ground_y <= 0.12
 		and Vector2(ring.global_position.x - fmob.global_position.x, ring.global_position.z - fmob.global_position.z).length() < 0.01,
-		"the ring sits under the target, radius 0.72, clear of the grass-patch top")
+		"the ring sits under the target just above the ground (%.3f m), radius 0.72, clear of the grass-patch top" % (ring.global_position.y - ground_y))
 	_check(ring.rim_material().no_depth_test == TargetRing.RIM_IGNORES_DEPTH and not ring.disc_material().no_depth_test
 		and ring.disc_material().albedo_color.r > 0.8 and ring.disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-		"rim drawn through grass, disc depth-tested, red, no shadows")
+		"rim and disc depth-tested (the creature hides the far side), red, no shadows")
 	FxSettings.set_reduced(true)
 	await _frames(3)
 	var a1: float = ring.disc_material().albedo_color.a
@@ -5826,10 +5827,10 @@ func _test_painted_look() -> void:
 		var h: float = CreatureModel.local_aabb(fitted).size.y * fitted.scale.x if fitted != null else 0.0
 		if fitted != null:
 			fitted.free()
-		if data.model_scale < 0.8 or data.model_scale > 1.8 or data.plate_height < h + 0.3 or data.plate_height > h + 0.6 \
+		if data.model_scale < 0.8 or data.model_scale > 1.8 or data.plate_height < h + 0.12 or data.plate_height > h + 0.35 \
 				or not PaintedLook.PRESETS.has(data.paint_preset):
 			size_bad.append("%s (h %.2f, plate %.2f)" % [data.id, h, data.plate_height])
-	_check(size_bad.is_empty(), "all 15 species have a model scale, a painted preset and an HP bar 0.3-0.6 m over their head %s" % [size_bad])
+	_check(size_bad.is_empty(), "all 15 species have a model scale, a painted preset and an HP bar 0.12-0.35 m over their head %s" % [size_bad])
 	_check(CreatureModel.instance_fitted(null, 1.0) == null and CreatureModel.instance_species(null, 1.0) == null,
 		"no model: no instance (the capsule placeholder stays)")
 	PaintedLook.apply(null)
@@ -5927,7 +5928,38 @@ func _test_painted_look() -> void:
 	_check(PaintedLook.clean_kind("Face") == 3 and PaintedLook.clean_kind("Eyes_White") == 1 and PaintedLook.clean_kind("Eyes_Pupil") == 2
 		and PaintedLook.clean_kind("Skin") == 0 and bool((mob_mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"atlas_cells")),
 		"eyes, noses, teeth and claws are kept clean (by atlas column on creatures, by material name on characters)")
+	# A creature's nameplate is world-sized but limited on screen; the goal label too.
+	var plate := mob._nameplate as NameplateLabel
+	var near_share: float = plate.screen_limited(plate.base_pixel_size, 1.0, 40.0) * plate.font_size / (2.0 * tan(deg_to_rad(20.0)))
+	var far_share: float = plate.screen_limited(plate.base_pixel_size, 60.0, 75.0) * plate.font_size / (2.0 * 60.0 * tan(deg_to_rad(37.5)))
+	_check(plate != null and not plate.fixed_size and is_equal_approx(near_share, WildMob.NAMEPLATE_MAX_SCREEN)
+		and is_equal_approx(far_share, WildMob.NAMEPLATE_MIN_SCREEN), "creature nameplates stay within %.3f-%.3f of the screen (%.3f up close, %.3f far)"
+		% [WildMob.NAMEPLATE_MIN_SCREEN, WildMob.NAMEPLATE_MAX_SCREEN, near_share, far_share])
+	_check(not wc.ring.rim_material().no_depth_test and not wc.ring.disc_material().no_depth_test,
+		"the target ring is depth-tested: the creature hides its far side")
 	spawner.release(mob)
+	# The zone name follows a teleport at once (it used to keep the old area for WILDS_DELAY).
+	var area_spot := Vector3.ZERO
+	var wild_spot := Vector3.INF
+	for area: AreaData in CreatureDB.get_areas(MapManager.current_id()):
+		area_spot = Vector3(area.center.x, 0.0, area.center.y)
+		break
+	for gx: int in range(-20, 21):
+		for gz: int in range(-20, 21):
+			var p := Vector3(gx * 20.0, 0.0, gz * 20.0)
+			if wild_spot == Vector3.INF and CreatureDB.area_at(p) == null and not CombatConfig.is_safe(p) \
+					and MapManager.current().place_at(p).is_empty() and absf(p.x) < 400.0 and absf(p.z) < 400.0:
+				wild_spot = p
+	if area_spot != Vector3.ZERO and wild_spot != Vector3.INF:
+		player.teleport(Vector3(area_spot.x, WorldTerrain.height_at(area_spot.x, area_spot.z) + 0.5, area_spot.z))
+		await _frames(2)
+		var in_area: String = main.call(&"get_current_area")
+		player.teleport(Vector3(wild_spot.x, WorldTerrain.height_at(wild_spot.x, wild_spot.z) + 0.5, wild_spot.z))
+		await _frames(2)
+		var after: String = main.call(&"get_current_area")
+		_check(in_area != "Wilds" and after == "Wilds", "the zone name updates right after a teleport (%s, then %s)" % [in_area, after])
+	else:
+		_check(false, "found an area and a wild spot for the zone-name check (%s, %s)" % [area_spot, wild_spot])
 	main.queue_free()
 	await _frames(2)
 	WorldCombat.enabled = false

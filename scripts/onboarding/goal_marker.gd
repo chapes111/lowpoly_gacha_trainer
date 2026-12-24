@@ -8,6 +8,13 @@ extends Node3D
 signal distance_changed(meters: int)
 
 const BEAM_HEIGHT: float = 28.0
+## The label floats this high over the goal, lowered (to LABEL_MIN_HEIGHT at most) while it would sit in the zone
+## banner's band at the top of the screen (GameHUD: 110-204 px of 720).
+const LABEL_HEIGHT: float = 4.0
+const LABEL_MIN_HEIGHT: float = 2.2
+const BANNER_CLEAR: float = 0.31
+const LABEL_MAX_SCREEN: float = 0.026
+const LABEL_MIN_SCREEN: float = 0.016
 const BEAM_COLOR: Color = Color(1.0, 0.78, 0.3, 0.32)
 const RING_COLOR: Color = Color(1.0, 0.82, 0.35)
 
@@ -66,17 +73,21 @@ func _ready() -> void:
 	ring.material_override = ring_mat
 	add_child(ring)
 
-	label = Label3D.new()
+	var plate := NameplateLabel.new()  # world-sized, limited on screen: readable far off, not huge up close
+	plate.near_distance = 0.0
+	plate.far_distance = 1.0e9
+	plate.max_screen = LABEL_MAX_SCREEN
+	plate.min_screen = LABEL_MIN_SCREEN
+	label = plate
 	label.name = "Label"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.fixed_size = true
 	label.no_depth_test = true
-	label.pixel_size = 0.0018
+	label.pixel_size = 0.012
 	label.font_size = 40
 	label.outline_size = 10
 	label.modulate = Color(1.0, 0.9, 0.55)
 	label.outline_modulate = Color(0.1, 0.05, 0.0)
-	label.position.y = 4.0
+	label.position.y = LABEL_HEIGHT
 	add_child(label)
 
 	_reduced = FxSettings.is_reduced()
@@ -118,6 +129,7 @@ func _update() -> void:
 	if not visible:
 		return
 	global_position = target.global_position
+	_clear_banner()
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	if player == null:
 		return
@@ -129,6 +141,21 @@ func _update() -> void:
 	label.text = "%s · %d m" % [_target_name, meters]
 	updates += 1
 	distance_changed.emit(meters)
+
+
+## Lowers the label while it would overlap the zone banner's band (the top BANNER_CLEAR of the screen).
+func _clear_banner() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var h: float = get_viewport().get_visible_rect().size.y
+	var y: float = LABEL_HEIGHT
+	while y > LABEL_MIN_HEIGHT:
+		var at: Vector3 = global_position + Vector3(0.0, y, 0.0)
+		if cam.is_position_behind(at) or cam.unproject_position(at).y > h * BANNER_CLEAR:
+			break
+		y -= 0.2
+	label.position.y = maxf(y, LABEL_MIN_HEIGHT)
 
 
 func _apply_style() -> void:
