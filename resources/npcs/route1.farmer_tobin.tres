@@ -10,3 +10,4 @@ model_id = &"npc_worker_male"
 hub = "Brightfield Farmstead"
 position = Vector3(154.4, 6.72, 7)
 placeholder_color = Color(0.55, 0.45, 0.25, 1)
+skin_tone = Color(0.8, 0.6, 0.45, 1)

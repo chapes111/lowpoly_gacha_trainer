@@ -307,7 +307,8 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 
 ## Systems at a glance
 - **GameManager**: `add_tokens / spend_tokens`, pity get/set, `add_creature` (a duplicate species adds +5% stats
-  to the owned one instead of a second copy), `get_party()` (first 6 roster entries), `get_storage()` (the rest),
+  to the owned one instead of a second copy; catching one at a higher level also raises the owned one to that level,
+  summoning doesn't), `get_party()` (first 6 roster entries), `get_storage()` (the rest),
   `swap_roster(a, b)` / `move_roster_to_front(i)` (reorder and save), `save_game / load_game`
   (a `SaveData` .tres in `user://`), `push_ui_lock / pop_ui_lock` (freezes player + camera while menus are open).
   `game_event(id, data)` is a decoupled event signal (moved, shrine_opened, pull_done, area_entered,

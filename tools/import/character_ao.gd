@@ -4,8 +4,6 @@ extends EditorScenePostImport
 ## Bakes, per vertex and in the rest pose:
 ##   COLOR.r   ambient occlusion: the model's meshes voxelised together, short rays from each vertex, plus a soft
 ##             darkening towards the feet. The painted shader multiplies albedo by it; the stock materials ignore it.
-##   TANGENT   the position-averaged (smoothed) normal, for the painted outline pass: hard edges would split the hull.
-##             These models have no normal maps, so nothing else reads the tangents.
 ## The source files are untouched; the result lives in the import cache, so every machine gets it from a plain
 ## import (no Blender). Meshes with blend shapes are left alone. Each baked mesh gets meta "painted_ao" = true.
 
@@ -134,7 +132,7 @@ func _bake_mesh(mesh: ArrayMesh, xf: Transform3D, solid: PackedByteArray, dims: 
 		if nrm.size() != pos.size():
 			im.add_surface(mesh.surface_get_primitive_type(s), arrays, [], {}, mesh.surface_get_material(s), mesh.surface_get_name(s))
 			continue
-		# Smoothed normals and AO, averaged over vertices that share a position (no seams at UV splits).
+		# AO from the smoothed normal, averaged over vertices that share a position (no seams at UV splits).
 		var groups: Dictionary = {}
 		for i: int in pos.size():
 			var key := Vector3i((pos[i] * 10000.0).round())
@@ -143,8 +141,6 @@ func _bake_mesh(mesh: ArrayMesh, xf: Transform3D, solid: PackedByteArray, dims: 
 			(groups[key] as Array).append(i)
 		var colors := PackedColorArray()
 		colors.resize(pos.size())
-		var tangents := PackedFloat32Array()
-		tangents.resize(pos.size() * 4)
 		for key: Vector3i in groups:
 			var members: Array = groups[key]
 			var smooth := Vector3.ZERO
@@ -158,12 +154,7 @@ func _bake_mesh(mesh: ArrayMesh, xf: Transform3D, solid: PackedByteArray, dims: 
 			var ao: float = clampf(1.0 - occl * 1.15, MIN_AO, 1.0) * lerpf(FOOT_DARK, 1.0, smoothstep(0.0, 1.0, height))
 			for i: int in members:
 				colors[i] = Color(ao, ao, ao, 1.0)
-				tangents[i * 4] = smooth.x
-				tangents[i * 4 + 1] = smooth.y
-				tangents[i * 4 + 2] = smooth.z
-				tangents[i * 4 + 3] = 1.0
 		arrays[Mesh.ARRAY_COLOR] = colors
-		arrays[Mesh.ARRAY_TANGENT] = tangents
 		var flags: int = mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		im.add_surface(mesh.surface_get_primitive_type(s), arrays, [], {}, mesh.surface_get_material(s), mesh.surface_get_name(s), flags)
 	im.generate_lods(MERGE_ANGLE, 60.0, [])

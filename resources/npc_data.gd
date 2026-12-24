@@ -9,3 +9,5 @@ extends Resource
 @export var hub: String = ""
 @export var position: Vector3
 @export var placeholder_color: Color = Color(0.6, 0.5, 0.4)
+## The character's skin (sRGB), written by the generators (maplib.skin_tone); alpha 0 keeps the manifest's "skin".
+@export var skin_tone: Color = Color(0, 0, 0, 0)

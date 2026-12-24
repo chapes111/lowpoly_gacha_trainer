@@ -783,7 +783,10 @@ func _finish_orb() -> void:
 	if target == mob:
 		set_target(null)
 	_release_mob(mob)
-	floating_text.emit(at, "Gotcha! %s" % wild.data.display_name, Kind.REWARD, false)
+	var said: String = "Gotcha! %s" % wild.data.display_name
+	if result.raised_to > 0:
+		said += " - yours is now Lv %d" % result.raised_to
+	floating_text.emit(at, said, Kind.REWARD, false)
 	_show_xp(result.xp)
 	GameManager.emit_event(&"creature_caught", caught)
 	_report_level_ups(result)

@@ -90,7 +90,7 @@ HEIGHT_AT_FIT = {
     "nyxara": 0.73, "pebblepup": 0.46, "reefclaw": 0.47, "sparkmouse": 0.57, "splashling": 1.26, "stormgeist": 0.73,
     "thornstag": 1.14, "tideserpent": 1.12, "voltlynx": 0.64,
 }
-PLATE_MARGIN = 0.45
+PLATE_MARGIN = 0.22
 
 CREATURES = [
     # Commons

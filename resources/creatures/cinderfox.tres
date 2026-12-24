@@ -23,5 +23,5 @@ wild_weight = 2.5
 in_gacha_pool = true
 placeholder_color = Color(0.92, 0.3, 0.12, 1)
 model_scale = 1.15
-plate_height = 0.98
+plate_height = 0.75
 paint_preset = &"scale"

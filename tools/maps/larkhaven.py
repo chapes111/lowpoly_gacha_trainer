@@ -5,6 +5,7 @@ Every generator reads this module with --map larkhaven. All ids are prefixed "la
 """
 import math
 
+import maplib
 from maplib import smooth
 
 ID = "larkhaven"
@@ -362,7 +363,8 @@ def build_town(s, rng, refs):
     nid, nname, model, col = INNKEEPER
     npc = s.sub("Resource", {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://resources/npc_data.gd"),
                              "npc_id": '&"%s.%s"' % (ID, nid), "display_name": '"%s"' % nname,
-                             "model_id": '&"%s"' % model, "placeholder_color": "Color(%g, %g, %g, 1)" % col})
+                             "model_id": '&"%s"' % model, "placeholder_color": "Color(%g, %g, %g, 1)" % col,
+                             "skin_tone": "Color(%g, %g, %g, 1)" % maplib.skin_tone(nid)})
     s.node("Innkeeper", "Area3D", t, {"transform": xform(cx, 0.0, z0 + 1.45),
                                       "script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/healer.gd"),
                                       "npc": 'SubResource("%s")' % npc})

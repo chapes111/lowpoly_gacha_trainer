@@ -10,3 +10,4 @@ model_id = &"npc_ranger"
 hub = "Greenwood Lodge"
 position = Vector3(-321, 13.68, -162)
 placeholder_color = Color(0.3, 0.45, 0.25, 1)
+skin_tone = Color(0.93, 0.75, 0.62, 1)

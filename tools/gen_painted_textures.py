@@ -76,25 +76,26 @@ def preset(name, n):
     rng = np.random.default_rng(seed)
     k = n / 256.0  # the same pattern per tile at both sizes, only finer
     if name == "skin":
-        x = 0.9 * soft_cel(filtered(rng, n, 5), 5, 0.35) + 0.2 * filtered(rng, n, 16 * k, 2.0, 0.6)
-        amp = 0.07
+        x = 0.9 * soft_cel(filtered(rng, n, 4), 5, 0.6) + 0.15 * filtered(rng, n, 8 * k, 1.6, 0.6)
+        amp = 0.06
     elif name == "cloth":
         weave = np.cos(np.arange(n) / n * 2 * np.pi * 48)[None, :] * np.cos(np.arange(n) / n * 2 * np.pi * 48)[:, None]
-        x = 0.8 * soft_cel(filtered(rng, n, 4), 4, 0.3) + 0.35 * filtered(rng, n, 12 * k, 5.0, 0.2) + 0.08 * weave
-        amp = 0.08
+        x = 0.8 * soft_cel(filtered(rng, n, 4), 4, 0.55) + 0.25 * filtered(rng, n, 7 * k, 3.0, 0.2) + 0.06 * weave
+        amp = 0.07
     elif name == "leather":
         d1, d2 = wrapped_cells(rng, n, 90)
         creases = np.clip((d2 - d1) * n / (3.0 * k), 0, 1)
-        x = 0.8 * soft_cel(filtered(rng, n, 5), 4, 0.3) + 0.4 * (creases - 0.7) * 2 + 0.15 * filtered(rng, n, 20 * k, 3.0, 1.1)
-        amp = 0.08
+        x = 0.8 * soft_cel(filtered(rng, n, 4), 4, 0.55) + 0.25 * (creases - 0.7) * 2 + 0.1 * filtered(rng, n, 10 * k, 2.0, 1.1)
+        amp = 0.07
     elif name == "metal":
         streak = filtered(rng, n, 24 * k, 12.0, 0.0)
         x = 0.9 * soft_cel(filtered(rng, n, 3, 1.5, 0.8), 3, 0.25) + 0.3 * streak
         amp = 0.10
     elif name == "fur":
-        strands = filtered(rng, n, 22 * k, 8.0, np.pi / 2) + 0.6 * filtered(rng, n, 14 * k, 6.0, np.pi / 2 + 0.25)
-        x = 0.8 * soft_cel(filtered(rng, n, 5), 4, 0.35) + 0.35 * strands
-        amp = 0.09
+        # Broad, soft strokes (a few per tile), not fine strands: fine ones read as wood grain from the chase view.
+        strokes = filtered(rng, n, 8 * k, 3.0, np.pi / 2) + 0.5 * filtered(rng, n, 6 * k, 2.5, np.pi / 2 + 0.3)
+        x = 0.8 * soft_cel(filtered(rng, n, 4), 4, 0.6) + 0.3 * strokes
+        amp = 0.08
     elif name == "scale":
         yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
         rows = 16

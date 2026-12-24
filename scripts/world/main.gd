@@ -23,6 +23,8 @@ func _ready() -> void:
 	_maps.boot_from_save(_player)  # the saved map and spot (old saves, new games: Route 1's spawn)
 	_player.prompt_changed.connect(_hud.set_prompt)
 	_maps.map_changed.connect(_on_map_changed)
+	_player.teleported.connect(_on_teleported)
+	_player.respawned.connect(_on_teleported)
 	# The welcome toast comes from StartMenu once the boot menu closes (and not during the tutorial).
 	print("Slot machine theoretical RTP: %.1f%%" % (SlotMachineLogic.theoretical_rtp() * 100.0))
 
@@ -49,6 +51,12 @@ func _process(delta: float) -> void:
 
 ## A new map: the banner shows wherever the trainer arrives.
 func _on_map_changed(_map: MapData) -> void:
+	_area = ""
+	_outside_time = 0.0
+
+
+## A teleport or a whiteout: the old area's name must not linger (it waited WILDS_DELAY before turning to "Wilds").
+func _on_teleported() -> void:
 	_area = ""
 	_outside_time = 0.0
 

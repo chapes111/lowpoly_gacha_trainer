@@ -202,6 +202,7 @@ def npc_tres(npc, pos):
         "hub = %s" % q(pos[3]),
         "position = Vector3(%g, %g, %g)" % pos[:3],
         "placeholder_color = %s" % color(col),
+        "skin_tone = %s" % color(maplib.skin_tone(npc_id)),
         "",
     ])
 

@@ -13,6 +13,8 @@ extends Node3D
 ## `colors` (optional) recolours materials by name: {"leafsGreen": [r, g, b]} in sRGB, or the name of a set in the
 ## manifest's "_palettes". It also removes the metallic shine glTF gives materials that don't say otherwise.
 ## `painted` (optional, characters): the painted look (PaintedLook), with `detail` px painted detail (256 default).
+## `skin` (optional, characters): [r, g, b] in sRGB for the material named "Skin" (the Quaternius characters' is
+## near-black); `skin_tone` (an NPC's NpcData.skin_tone), when its alpha is above 0, wins over it.
 
 const MANIFEST_PATH: String = "res://assets/asset_manifest.json"
 
@@ -23,6 +25,8 @@ static var _recolored: Dictionary = {}
 @export var asset_id: StringName = &""
 ## Names of sibling nodes (children of this node's parent) removed when the model loads.
 @export var placeholder_names: PackedStringArray = PackedStringArray()
+## Overrides the manifest's "skin" when alpha > 0 (sRGB).
+@export var skin_tone: Color = Color(0, 0, 0, 0)
 
 
 func _ready() -> void:
@@ -62,8 +66,18 @@ func _ready() -> void:
 	model.rotation.y = yaw
 	add_child(model)
 	bind_skins(model)
-	if entry is Dictionary and (entry as Dictionary).has("colors"):
-		_recolor(model, (entry as Dictionary)["colors"])
+	var colors: Variant = (entry as Dictionary).get("colors") if entry is Dictionary else null
+	var skin: Variant = (entry as Dictionary).get("skin") if entry is Dictionary else null
+	if skin_tone.a > 0.0:
+		skin = [skin_tone.r, skin_tone.g, skin_tone.b]
+	if skin is Array:
+		var table: Dictionary = (colors as Dictionary).duplicate() if colors is Dictionary else {}
+		if colors is String and _manifest.get("_palettes") is Dictionary:
+			table = ((_manifest["_palettes"] as Dictionary).get(colors, {}) as Dictionary).duplicate()
+		table["Skin"] = skin
+		colors = table
+	if colors != null:
+		_recolor(model, colors)
 	if entry is Dictionary and bool((entry as Dictionary).get("painted", false)):
 		PaintedLook.apply(model, &"", int((entry as Dictionary).get("detail", 256)))
 

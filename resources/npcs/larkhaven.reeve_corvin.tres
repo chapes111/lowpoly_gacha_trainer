@@ -10,3 +10,4 @@ model_id = &"npc_elder"
 hub = "Village"
 position = Vector3(-8.6, 0, -10.9)
 placeholder_color = Color(0.45, 0.32, 0.22, 1)
+skin_tone = Color(0.96, 0.8, 0.69, 1)

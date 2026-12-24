@@ -18,6 +18,8 @@ extends Node
 ## look = still shots of fixed views (gate, vista, plaza, tavern, shrine, hills) with the HUD hidden; on the desktop
 ## looks=<json file> repeats them per named light setup: {"name": {"env": {property: value}, "sun": {..}, "sky": {..}}}.
 ## engage = Goldmeadow's real mobs from first sight to the first kill; firstuse = each effect alone (use nowarm).
+## Asked for by name: paint_ab (painted look A/B), crowd (40 mobs), lookfix (painted review shots with model masks for
+## tools/look_check.py, and every species' fitted height), model_check (stage 3's candidate models from build/).
 ## On the web the result is shown on the page with a Copy button and also POSTed to result (serve_bench.py).
 ## "BENCH SHOT <name>" marks a still moment for a screenshot. Uses its own save file.
 
@@ -198,6 +200,13 @@ func _run() -> void:
 		await _phase_paint_ab()
 	if _only.has("crowd"):
 		await _phase_crowd()
+	if _only.has("lookfix"):
+		_print_species_heights()
+		await _phase_lookfix()
+	if _only.has("model_check"):
+		await _phase_model_check()
+	if _only.has("crowd_diag"):
+		await _phase_crowd_diag()
 	if _only.has("firstuse"):
 		await _phase_first_use()
 	if _wants("engage"):
@@ -1131,6 +1140,300 @@ func _phase_crowd() -> void:
 		spawner.release(spawner.mobs[i])
 	spawner.set_physics_process(true)
 
+
+## The look-fix review (asked for by name), painted look, outlines off: the trainer (chase view with the HUD, close
+## back and front), Elder Maren with the quest beam hidden, Emberpup, Leafkit and Pebblepup close, and Cinderfox in a
+## fight. Every close shot also saves <shot>_bg_desktop.png with the model drawn as a shadow only, so
+## tools/look_check.py can tell the model's pixels from the background and count the clipped ones.
+func _phase_lookfix() -> void:
+	_status("look fixes")
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	FxSettings.set_outlines(false)
+	PaintedLook.set_enabled(true, get_tree())
+	var row: Array = [[&"emberpup", 5], [&"leafkit", 4], [&"pebblepup", 5]]
+	var base := _on_ground(60.0, -60.0, 0.0)
+	var mobs: Array[WildMob] = []
+	for i: int in row.size():
+		var pos := _on_ground(base.x + i * 3.2, base.z, 0.0)
+		var mob: WildMob = spawner.mobs[i]
+		mob.spawn(CreatureInstance.create(CreatureDB.get_creature(row[i][0]), row[i][1]), pos, 0.0, pos, 0.0)
+		mobs.append(mob)
+	await _wait(0.5)
+	for m: WildMob in mobs:
+		m.set_physics_process(false)
+		m.rotation.y = 0.0
+	var free := Camera3D.new()
+	free.fov = 40.0
+	world.add_child(free)
+	var huds: Array[Node] = get_tree().get_nodes_in_group(&"hud")
+	var show_hud := func(on: bool) -> void:
+		for hud: Node in huds:
+			(hud as CanvasLayer).visible = on
+	var trainer_at := _on_ground(30.0, 2.0)
+	show_hud.call(true)
+	cam.make_current()
+	_place(trainer_at, PI * 0.5, -14.0, 4.0)
+	await _wait(1.2)
+	await _shot("look_trainer_chase")
+	show_hud.call(false)
+	player.teleport(_on_ground(base.x - 10.0, base.z + 8.0))  # open grass, no fence in the way
+	await _wait(0.6)
+	var p: Vector3 = player.global_position
+	var trainer_model := player.get_node_or_null("ModelPivot/ModelSlot") as Node3D
+	# The way the trainer's model faces (-Z of the slot: the slot turns the glTF 180 degrees).
+	var fwd: Vector3 = -trainer_model.global_transform.basis.z if trainer_model != null else Vector3.FORWARD
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	for body: Node3D in wc.avatars:
+		body.process_mode = Node.PROCESS_MODE_DISABLED  # the companions stand beside the trainer
+		body.visible = false
+	free.make_current()
+	free.look_at_from_position(p - fwd * 3.4 + Vector3(0, 1.3, 0), p + Vector3(0, 0.65, 0))
+	await _masked_shot("look_trainer_back", trainer_model)
+	free.look_at_from_position(p + fwd * 3.4 + Vector3(0, 1.2, 0), p + Vector3(0, 0.65, 0))
+	await _masked_shot("look_trainer_front", trainer_model)
+	for body: Node3D in wc.avatars:
+		body.process_mode = Node.PROCESS_MODE_INHERIT
+		body.visible = true
+	var tracker := world.get_node("QuestManager/QuestTracker") as QuestTracker
+	var maren := tracker.giver_node(&"route1.elder_maren")
+	if maren != null:
+		var markers: Array[GoalMarker] = []
+		for node: Node in get_tree().root.find_children("*", "Node3D", true, false):
+			if node is GoalMarker:
+				markers.append(node as GoalMarker)
+		for marker: GoalMarker in markers:
+			marker.process_mode = Node.PROCESS_MODE_DISABLED  # the quest tracker re-shows it every refresh
+			marker.visible = false
+		var mp: Vector3 = maren.global_position
+		var mf: Vector3 = maren.global_transform.basis.z.normalized()
+		free.look_at_from_position(mp + mf * 2.8 + Vector3(0, 1.3, 0), mp + Vector3(0, 0.8, 0))
+		await _wait(0.3)
+		await _masked_shot("look_npc_maren", maren.get_node_or_null("ModelSlot") as Node3D)
+		for marker: GoalMarker in markers:
+			marker.process_mode = Node.PROCESS_MODE_INHERIT
+	player.teleport(_on_ground(base.x + 4.8, base.z + 10.0))
+	await _wait(0.4)
+	for i: int in row.size():
+		var cp: Vector3 = mobs[i].global_position
+		free.look_at_from_position(cp + Vector3(0.9, 1.0, 2.4), cp + Vector3(0, 0.5, 0))
+		await _masked_shot("look_creature_%s" % row[i][0], mobs[i].model())
+	for m: WildMob in mobs:
+		spawner.release(m)
+	# Cinderfox in a fight: pulled onto the companion, targeted, the chase camera behind the trainer.
+	free.queue_free()
+	cam.make_current()
+	show_hud.call(true)
+	var fight_at := _on_ground(base.x, base.z + 30.0)
+	player.teleport(fight_at)
+	await _wait(0.5)
+	var foe_pos := _on_ground(fight_at.x, fight_at.z - 5.0, 0.0)
+	var foe: WildMob = spawner.mobs[0]
+	foe.spawn(CreatureInstance.create(CreatureDB.get_creature(&"cinderfox"), 6), foe_pos, 0.0, foe_pos, 0.0)
+	await _wait(0.3)
+	wc.set_target(foe)
+	foe.pull(wc.avatar)
+	var t: float = 0.0
+	while t < 4.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		for u: CombatUnit in wc.units:
+			u.heal_full()
+		if foe.unit != null:
+			foe.unit.heal_full()
+	# From the side, at the chase distance: the companion, the ring, the nameplate and the HP bar in one frame.
+	var fight_cam := Camera3D.new()
+	world.add_child(fight_cam)
+	# Beyond the foe, looking back past it at the companion and the trainer.
+	var fp: Vector3 = foe.global_position
+	var away: Vector3 = fp - player.global_position
+	away.y = 0.0
+	away = away.normalized().rotated(Vector3.UP, 0.5) if away.length() > 0.1 else Vector3.BACK
+	fight_cam.look_at_from_position(fp + away * 3.4 + Vector3(0, 1.5, 0), fp + Vector3(0, 0.45, 0))
+	fight_cam.make_current()
+	await _wait(0.6)
+	await _shot("look_mob_cinderfox_fight")
+	fight_cam.queue_free()
+	cam.make_current()
+	print("BENCH plate cinderfox bar_y=%.2f plate_height=%.2f" % [foe.bar.position.y, foe.unit.inst.data.plate_height])
+	wc.set_target(null)
+	foe.force_evade()
+	spawner.release(foe)
+	spawner.set_physics_process(true)
+
+
+## A shot, then the same frame with `model` drawn as a shadow only (<shot>_bg): their difference is the model.
+func _masked_shot(shot_name: String, model: Node3D) -> void:
+	await _shot(shot_name)
+	if model == null or _shots == "":
+		return
+	var meshes: Array[GeometryInstance3D] = []
+	for node: Node in model.find_children("*", "GeometryInstance3D", true, false):
+		var gi := node as GeometryInstance3D
+		if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			meshes.append(gi)
+	var before: Array = meshes.map(func(gi: GeometryInstance3D) -> int: return gi.cast_shadow)
+	for gi: GeometryInstance3D in meshes:
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	await get_tree().process_frame
+	await _shot(shot_name + "_bg")
+	for i: int in meshes.size():
+		meshes[i].cast_shadow = before[i]
+
+
+## Stage 3's model check (asked for by name; no game changes): today's Emberpup, Pebblepup, Cinderfox and Leafkit
+## beside the Quaternius Ultimate Animated Animals Shiba Inu, Husky, Fox and a green Fox, painted, in the same light.
+## The animals are read from build/model_check/ (git-ignored, never exported); a missing file is skipped.
+const CHECK_ANIMALS: Array = [
+	["shiba_inu", "res://build/model_check/ShibaInu.glb", &"fur", {}],
+	["husky", "res://build/model_check/Husky.glb", &"fur", {}],
+	["fox", "res://build/model_check/Fox.glb", &"fur", {}],
+	["fox_green", "res://build/model_check/Fox.glb", &"fur", {"Main": Color(0.42, 0.62, 0.25), "Main_Light": Color(0.80, 0.88, 0.62)}],
+]
+
+
+func _phase_model_check() -> void:
+	_status("model check")
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var huds: Array[Node] = get_tree().get_nodes_in_group(&"hud")
+	for hud: Node in huds:
+		(hud as CanvasLayer).visible = false
+	FxSettings.set_outlines(false)
+	PaintedLook.set_enabled(true, get_tree())
+	var base := _on_ground(60.0, -60.0, 0.0)
+	player.teleport(_on_ground(base.x + 6.0, base.z + 12.0))
+	var free := Camera3D.new()
+	free.fov = 40.0
+	world.add_child(free)
+	free.make_current()
+	await _wait(0.5)
+	var holder := Node3D.new()
+	world.add_child(holder)
+	var subjects: Array = []
+	for id: StringName in [&"emberpup", &"pebblepup", &"cinderfox", &"leafkit"]:
+		var data: CreatureData = CreatureDB.get_creature(id)
+		subjects.append([String(id), CreatureModel.instance_species(data, WildMob.FIT_SIZE)])
+	for a: Array in CHECK_ANIMALS:
+		if not ResourceLoader.exists(a[1]):
+			print("BENCH model_check: %s missing, skipped" % a[1])
+			continue
+		var model := CreatureModel.instance_fitted(load(a[1]) as PackedScene, WildMob.FIT_SIZE, 0.0, a[2])
+		if model == null:
+			continue
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for s: int in mi.mesh.get_surface_count():
+				var mat := mi.get_surface_override_material(s) as ShaderMaterial
+				var src := mi.mesh.surface_get_material(s)
+				if mat != null and src != null and (a[3] as Dictionary).has(src.resource_name):
+					var copy := mat.duplicate() as ShaderMaterial
+					copy.set_shader_parameter(&"albedo_color", a[3][src.resource_name])
+					mi.set_surface_override_material(s, copy)
+		subjects.append([a[0], model])
+	for s: Array in subjects:
+		var model: Node3D = s[1]
+		if model == null:
+			continue
+		holder.add_child(model)
+		model.global_position = base
+		model.rotation.y = deg_to_rad(-25.0)
+		var anim := CreatureModel.find_animation_player(model)
+		var idle: StringName = CreatureModel.first_clip(anim, [&"Idle", &"AnimalArmature|Idle", &"Flying_Idle"])
+		if idle != &"":
+			anim.play(idle)
+		await _wait(0.4)
+		free.look_at_from_position(base + Vector3(0.9, 1.0, 2.6), base + Vector3(0, 0.5, 0))
+		await _shot("model_%s" % s[0])
+		model.visible = false
+	holder.queue_free()
+	free.queue_free()
+	cam.make_current()
+	for hud: Node in huds:
+		(hud as CanvasLayer).visible = true
+	spawner.set_physics_process(true)
+
+
+## Every species' fitted height (a wild mob's model, rest pose, at model_scale 1): tools/generate_content.py's
+## HEIGHT_AT_FIT, from which the HP bar heights (CreatureData.plate_height) are written.
+func _print_species_heights() -> void:
+	var out: Dictionary = {}
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		var model := CreatureModel.instance_species(data, WildMob.FIT_SIZE)
+		if model == null:
+			continue
+		var top: float = CreatureModel.local_aabb(model).size.y * model.scale.x
+		out[String(data.id)] = snappedf(top / data.model_scale, 0.01)
+		model.free()
+	print("BENCH heights ", JSON.stringify(out))
+
+
+## Where the 40-mob crowd's frame time goes (asked for by name; no game changes): the same crowd as `crowd`, painted,
+## measured with everything on, then with one thing switched off at a time: animation, mob AI (physics process),
+## overhead plates, and the models themselves. Prints fps, script process ms, physics ms and draw calls per step.
+func _phase_crowd_diag() -> void:
+	_status("crowd diagnosis")
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var species: Array[CreatureData] = CreatureDB.get_all_creatures()
+	var centre := Vector2(60.0, -60.0)
+	_place(_on_ground(centre.x, centre.y), 0.0, -16.0, 6.0)
+	await _wait(0.8)
+	var mobs: Array[WildMob] = []
+	for i: int in 40:
+		var ring: int = i / 10
+		var a: float = deg_to_rad(-55.0 + 110.0 * float(i % 10) / 9.0)
+		var r: float = 6.0 + ring * 6.5
+		var p := Vector2(centre.x + sin(a) * r, centre.y - cos(a) * r)
+		var pos := _on_ground(p.x, p.y, 0.5)
+		spawner.mobs[i].spawn(CreatureInstance.create(species[i % species.size()], 10), pos, 0.0, pos, 0.0)
+		mobs.append(spawner.mobs[i])
+	PaintedLook.set_enabled(true, get_tree())
+	await _wait(2.0)
+	var steps: Array[String] = ["all_on", "no_animation", "no_mob_ai", "no_plates", "no_models", "no_mobs"]
+	var table: Dictionary = {}
+	for step: String in steps:
+		for m: WildMob in mobs:
+			var anim := CreatureModel.find_animation_player(m.model()) if m.model() != null else null
+			if anim != null:
+				anim.active = step != "no_animation"
+			m.set_physics_process(step != "no_mob_ai")
+			m.bar.visible = step != "no_plates"
+			m._nameplate.visible = step != "no_plates"
+			if m.model() != null:
+				m.model().visible = step != "no_models"
+			m.visible = step != "no_mobs"
+		await _wait(1.0)
+		var proc: float = 0.0
+		var phys: float = 0.0
+		var n: int = 0
+		var t: float = 0.0
+		while t < 5.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			n += 1
+		table[step] = {"fps": snappedf(n / t, 0.1), "process_ms": snappedf(proc / n, 0.01),
+			"physics_ms": snappedf(phys / n, 0.01),
+			"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			"objects": int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))}
+		print("BENCH crowd_diag %s %s" % [step, JSON.stringify(table[step])])
+	result["crowd_diag"] = table
+	for m: WildMob in mobs:
+		m.visible = true
+		if m.model() != null:
+			m.model().visible = true
+		spawner.release(m)
+	spawner.set_physics_process(true)
 
 func _phase_fight() -> void:
 	_status("fight: 6 mobs on a hillside")

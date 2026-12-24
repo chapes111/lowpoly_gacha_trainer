@@ -1705,6 +1705,34 @@ func _test_zones() -> void:
 const OLD_SAVE_FIXTURE: String = "res://tests/fixtures/pre_xp_save.tres"
 
 
+## Catching an owned species at a higher level raises yours to it, keeping the +5% duplicate bonus.
+func _test_catch_raises_level() -> void:
+	GameManager.save_data.roster.clear()
+	var mine := _make(&"leafkit", 5)
+	mine.xp = 7
+	mine.current_hp = 3
+	GameManager.save_data.roster.append(mine)
+	var lines: Array[String] = []
+	var max_before: int = _make(&"leafkit", 5).get_max_hp()
+	var result := BattleRewards.capture(_make(&"leafkit", 19), [] as Array[CreatureInstance], lines)
+	var want := _make(&"leafkit", 19)
+	want.duplicates = 1
+	_check(result.caught == mine and mine.level == 19 and mine.duplicates == 1 and mine.xp == 7 and GameManager.get_roster().size() == 1
+		and mine.get_max_hp() == want.get_max_hp() and mine.current_hp >= 3 + want.get_max_hp() - ceili(max_before * 1.05) and mine.current_hp < mine.get_max_hp(),
+		"catching an owned species at a higher level raises yours and keeps the +5%% (Lv %d, HP %d/%d)" % [mine.level, mine.current_hp, mine.get_max_hp()])
+	_check(result.raised_to == 19 and lines.has("Your Leafkit is now Lv 19, like the one you caught!") and result.level_ups.size() == 1
+		and result.level_ups[0]["old_level"] == 5 and result.level_ups[0]["new_level"] == 19, "the catch message says the new level")
+	lines.clear()
+	result = BattleRewards.capture(_make(&"leafkit", 8), [] as Array[CreatureInstance], lines)
+	_check(mine.level == 19 and mine.duplicates == 2 and result.raised_to == 0 and result.level_ups.is_empty()
+		and not lines.any(func(l: String) -> bool: return l.contains("is now Lv")), "a lower-level catch only adds the duplicate bonus")
+	mine.current_hp = 0
+	BattleRewards.capture(_make(&"leafkit", 25), [] as Array[CreatureInstance], lines)
+	_check(mine.level == 25 and mine.current_hp == 0, "a fainted creature is raised but stays fainted")
+	GameManager.add_creature(mine.data, 40)
+	_check(mine.level == 25 and mine.duplicates == 4, "a summon duplicate doesn't change the level")
+
+
 func _make(id: StringName, level: int) -> CreatureInstance:
 	return CreatureInstance.create(CreatureDB.get_creature(id), level)
 
@@ -1847,6 +1875,7 @@ func _test_leveling() -> void:
 	_check(state.phase == BattleState.Phase.CAUGHT and catcher.xp == state.xp_awarded
 		and state.xp_awarded >= floori(base_catch * 0.9) and state.xp_awarded <= ceili(base_catch * 1.1),
 		"capture gives 50%% (%d XP vs full ~%.0f)" % [state.xp_awarded, Leveling.base_reward(target)])
+	_test_catch_raises_level()
 	var runner := _make(&"voltlynx", 30)
 	GameManager.save_data.roster.clear()
 	GameManager.save_data.roster.append(runner)
@@ -4006,13 +4035,14 @@ func _test_world_combat() -> void:
 	wc.set_target(fmob)
 	await _frames(2)
 	var patch_top: float = 0.07
+	var ground_y: float = WorldTerrain.height_at(fmob.global_position.x, fmob.global_position.z)
 	_check(ring.visible and is_equal_approx(ring.radius(), WildMob.COLLISION_RADIUS * 1.6) and is_equal_approx(ring.scale.x, ring.radius())
-		and ring.global_position.y - fmob.global_position.y >= patch_top + 0.03
+		and ring.global_position.y - ground_y >= patch_top + 0.005 and ring.global_position.y - ground_y <= 0.12
 		and Vector2(ring.global_position.x - fmob.global_position.x, ring.global_position.z - fmob.global_position.z).length() < 0.01,
-		"the ring sits under the target, radius 0.72, clear of the grass-patch top")
+		"the ring sits under the target just above the ground (%.3f m), radius 0.72, clear of the grass-patch top" % (ring.global_position.y - ground_y))
 	_check(ring.rim_material().no_depth_test == TargetRing.RIM_IGNORES_DEPTH and not ring.disc_material().no_depth_test
 		and ring.disc_material().albedo_color.r > 0.8 and ring.disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-		"rim drawn through grass, disc depth-tested, red, no shadows")
+		"rim and disc depth-tested (the creature hides the far side), red, no shadows")
 	FxSettings.set_reduced(true)
 	await _frames(3)
 	var a1: float = ring.disc_material().albedo_color.a
@@ -4952,6 +4982,28 @@ func _test_open_world_party() -> void:
 	_check(_roster_ids()[0] == &"pebblepup" and wc.unit.inst.data.id == &"pebblepup" and GameManager.get_active() == GameManager.get_party()[0],
 		"Set as active moves the creature to slot 1 and puts it in the world")
 	party.close()
+	# A world catch of the fighting creature's own species, at a higher level.
+	var fighter: CombatUnit = wc.unit
+	var prey := _place_mob(spawner, 2, &"pebblepup", 12, wc.avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	prey.set_physics_process(false)
+	var said: Array[String] = []
+	var on_text := func(_at: Vector3, text: String, _kind: int, _crit: bool) -> void: said.append(text)
+	wc.floating_text.connect(on_text)
+	notices.clear()
+	for attempt: int in 40:
+		if not prey.is_alive():
+			break
+		GameManager.add_item(&"ultra_orb", 1)
+		prey.unit.hp = 1.0
+		wc.orb_item = CreatureDB.get_item(&"ultra_orb")
+		wc._orb_target = prey
+		wc._finish_orb()
+	wc.floating_text.disconnect(on_text)
+	var normal: int = fighter.inst.get_max_hp()
+	_check(fighter.inst.level == 12 and said.has("Gotcha! Pebblepup - yours is now Lv 12") and notices.has("Pebblepup grew to Lv 12!")
+		and is_equal_approx(fighter.max_hp, float(normal) * CombatConfig.HP_SCALE * fighter.role.hp_mult) and fighter.inst.current_hp <= normal,
+		"a world catch raises the fighting creature, updates its HP and says so")
+	wc.end_possession()
 	_check(GameManager._input_locks == 0, "no input lock left after the open-world checks")
 	WildMob.aggro_enabled = true
 	main.queue_free()
@@ -5327,11 +5379,15 @@ func _check_companions(wc: WorldCombat, player: PlayerController, spawner: MobSp
 		u.focus = 0.0
 	wc.combat_text.set_process(false)
 	wc._process(0.05)
+	# Count only after deferred frees have run: on a busy machine frees queued by earlier steps (or by the fight)
+	# can still be pending when the count is taken, which read as a leak (+59) that wasn't one.
+	await _frames(2)
 	var objects: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	for i: int in 400:
 		foe.unit.hp = foe.unit.max_hp
 		foe.threat.tick(0.05)
 		wc._process(0.05)
+	await _frames(2)
 	var grown: int = int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects
 	_check(grown <= 2, "20 s of party combat leaves no objects behind (%+d)" % grown)
 	wc.combat_text.set_process(true)
@@ -5925,7 +5981,7 @@ func _test_map_framework() -> void:
 ## mobs, the companion), the CharacterLight, the A/B and outline toggles, hit flash and status tints, and the
 ## per-species size and HP-bar height.
 func _test_painted_look() -> void:
-	# Baked at import: every character and creature mesh has AO in COLOR and the smoothed normal in TANGENT.
+	# Baked at import: every character and creature mesh has AO in COLOR.
 	var unbaked: Array[String] = []
 	var meshes_seen: int = 0
 	for dir: String in ["res://assets/models/characters/", "res://assets/models/monsters/"]:
@@ -5956,10 +6012,10 @@ func _test_painted_look() -> void:
 		var h: float = CreatureModel.local_aabb(fitted).size.y * fitted.scale.x if fitted != null else 0.0
 		if fitted != null:
 			fitted.free()
-		if data.model_scale < 0.8 or data.model_scale > 1.8 or data.plate_height < h + 0.3 or data.plate_height > h + 0.6 \
+		if data.model_scale < 0.8 or data.model_scale > 1.8 or data.plate_height < h + 0.12 or data.plate_height > h + 0.35 \
 				or not PaintedLook.PRESETS.has(data.paint_preset):
 			size_bad.append("%s (h %.2f, plate %.2f)" % [data.id, h, data.plate_height])
-	_check(size_bad.is_empty(), "all 15 species have a model scale, a painted preset and an HP bar 0.3-0.6 m over their head %s" % [size_bad])
+	_check(size_bad.is_empty(), "all 15 species have a model scale, a painted preset and an HP bar 0.12-0.35 m over their head %s" % [size_bad])
 	_check(CreatureModel.instance_fitted(null, 1.0) == null and CreatureModel.instance_species(null, 1.0) == null,
 		"no model: no instance (the capsule placeholder stays)")
 	PaintedLook.apply(null)
@@ -6036,7 +6092,59 @@ func _test_painted_look() -> void:
 	mob.unit.burst.clear()
 	_check(guard_tint == PaintedLook.TINT_GUARD and tinted == PaintedLook.TINT_GUARD and burst_tint == PaintedLook.TINT_BURST
 		and PaintedLook.status_color(mob.unit).a == 0.0, "Guard and Burst tint the creature that carries them; none, no tint")
+	# Skin: the trainer's from the manifest, each NPC's own (NpcData.skin_tone); never the glTF's near-black.
+	var skin_of := func(model: Node3D) -> Color:
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for i: int in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_material(i) != null and mi.mesh.surface_get_material(i).resource_name == "Skin":
+					var sm := mi.get_surface_override_material(i) as ShaderMaterial
+					return sm.get_shader_parameter(&"albedo_color") if sm != null else Color.BLACK
+		return Color.BLACK
+	var maren_npc: NpcData = load("res://resources/npcs/route1.elder_maren.tres")
+	var tones: Dictionary = {}
+	for npc_path: String in DirAccess.get_files_at("res://resources/npcs/"):
+		if npc_path.ends_with(".tres"):
+			tones[(load("res://resources/npcs/" + npc_path) as NpcData).skin_tone] = true
+	var trainer_skin: Color = skin_of.call(trainer_model)
+	var maren_skin: Color = skin_of.call(maren_model)
+	_check(trainer_skin.get_luminance() > 0.4 and maren_skin.is_equal_approx(maren_npc.skin_tone) and maren_npc.skin_tone.a > 0.0
+		and tones.size() >= 5, "the trainer and every NPC have a natural skin tone, varied (%d tones)" % tones.size())
+	_check(PaintedLook.clean_kind("Face") == 3 and PaintedLook.clean_kind("Eyes_White") == 1 and PaintedLook.clean_kind("Eyes_Pupil") == 2
+		and PaintedLook.clean_kind("Skin") == 0 and bool((mob_mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"atlas_cells")),
+		"eyes, noses, teeth and claws are kept clean (by atlas column on creatures, by material name on characters)")
+	# A creature's nameplate is world-sized but limited on screen; the goal label too.
+	var plate := mob._nameplate as NameplateLabel
+	var near_share: float = plate.screen_limited(plate.base_pixel_size, 1.0, 40.0) * plate.font_size / (2.0 * tan(deg_to_rad(20.0)))
+	var far_share: float = plate.screen_limited(plate.base_pixel_size, 60.0, 75.0) * plate.font_size / (2.0 * 60.0 * tan(deg_to_rad(37.5)))
+	_check(plate != null and not plate.fixed_size and is_equal_approx(near_share, WildMob.NAMEPLATE_MAX_SCREEN)
+		and is_equal_approx(far_share, WildMob.NAMEPLATE_MIN_SCREEN), "creature nameplates stay within %.3f-%.3f of the screen (%.3f up close, %.3f far)"
+		% [WildMob.NAMEPLATE_MIN_SCREEN, WildMob.NAMEPLATE_MAX_SCREEN, near_share, far_share])
+	_check(not wc.ring.rim_material().no_depth_test and not wc.ring.disc_material().no_depth_test,
+		"the target ring is depth-tested: the creature hides its far side")
 	spawner.release(mob)
+	# The zone name follows a teleport at once (it used to keep the old area for WILDS_DELAY).
+	var area_spot := Vector3.ZERO
+	var wild_spot := Vector3.INF
+	for area: AreaData in CreatureDB.get_areas(MapManager.current_id()):
+		area_spot = Vector3(area.center.x, 0.0, area.center.y)
+		break
+	for gx: int in range(-20, 21):
+		for gz: int in range(-20, 21):
+			var p := Vector3(gx * 20.0, 0.0, gz * 20.0)
+			if wild_spot == Vector3.INF and CreatureDB.area_at(p) == null and not CombatConfig.is_safe(p) \
+					and MapManager.current().place_at(p).is_empty() and absf(p.x) < 400.0 and absf(p.z) < 400.0:
+				wild_spot = p
+	if area_spot != Vector3.ZERO and wild_spot != Vector3.INF:
+		player.teleport(Vector3(area_spot.x, WorldTerrain.height_at(area_spot.x, area_spot.z) + 0.5, area_spot.z))
+		await _frames(2)
+		var in_area: String = main.call(&"get_current_area")
+		player.teleport(Vector3(wild_spot.x, WorldTerrain.height_at(wild_spot.x, wild_spot.z) + 0.5, wild_spot.z))
+		await _frames(2)
+		var after: String = main.call(&"get_current_area")
+		_check(in_area != "Wilds" and after == "Wilds", "the zone name updates right after a teleport (%s, then %s)" % [in_area, after])
+	else:
+		_check(false, "found an area and a wild spot for the zone-name check (%s, %s)" % [area_spot, wild_spot])
 	main.queue_free()
 	await _frames(2)
 	WorldCombat.enabled = false

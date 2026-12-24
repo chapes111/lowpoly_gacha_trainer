@@ -29,6 +29,9 @@ const COLLISION_RADIUS: float = 0.45
 static var aggro_enabled: bool = true
 ## Longest side of a wild mob's model at model_scale 1 (CreatureData.model_scale scales it).
 const FIT_SIZE: float = 1.3
+## A creature's nameplate text stays between these shares of the screen's height (about 14-26 px at 1080p).
+const NAMEPLATE_MAX_SCREEN: float = 0.024
+const NAMEPLATE_MIN_SCREEN: float = 0.013
 ## No mob aggroes on its own before this time (Time.get_ticks_msec): the grace after loading a save.
 static var grace_until_msec: int = 0
 ## Mob damage multiplier on top of MOB_DAMAGE_SCALE (the tutorial lowers it).
@@ -115,11 +118,14 @@ func _ready() -> void:
 
 
 static func make_nameplate() -> Label3D:
-	var label := Label3D.new()
+	var label := NameplateLabel.new()  # world-sized, limited on screen: no giant names up close
 	label.name = "Nameplate"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.fixed_size = true
-	label.pixel_size = 0.0014
+	label.pixel_size = 0.006
+	label.near_distance = 0.0
+	label.far_distance = 1.0e9
+	label.max_screen = NAMEPLATE_MAX_SCREEN
+	label.min_screen = NAMEPLATE_MIN_SCREEN
 	label.font_size = 36
 	label.outline_size = 8
 	label.position.y = 1.9

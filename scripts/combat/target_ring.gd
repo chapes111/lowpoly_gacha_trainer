@@ -1,15 +1,16 @@
 class_name TargetRing
 extends Node3D
 ## Red ground marker under the Tab target: a semi-transparent filled disc plus a brighter thin rim.
-## Sized to the mob's collision radius x RADIUS_FACTOR; sits HEIGHT above the mob's feet (clear of the
-## grass-patch top at 0.07 m, so no z-fighting). Shown only for a living, non-evading target.
+## Sized to the mob's collision radius x RADIUS_FACTOR; lies HEIGHT above the ground under the mob (clear of the
+## grass-patch top at 0.07 m, so no z-fighting), depth-tested so the creature hides its far side. Shown only for a
+## living, non-evading target.
 ## The disc breathes very slowly (alpha 0.34-0.46 over 3 s); Reduced effects keeps it static.
 ## Shared static materials; per frame only a transform write and one material alpha.
 
-## Draw the rim without depth test so grass blades never hide it (the disc stays depth-tested).
-const RIM_IGNORES_DEPTH: bool = true
+## The rim is depth-tested like the disc: drawn without, its far edge crossed the creature's head.
+const RIM_IGNORES_DEPTH: bool = false
 const RADIUS_FACTOR: float = 1.6
-const HEIGHT: float = 0.10
+const HEIGHT: float = 0.08
 const DISC_ALPHA: float = 0.40
 const DISC_BREATH: float = 0.06
 const BREATH_PERIOD: float = 3.0
@@ -99,6 +100,7 @@ func set_target(mob: WildMob) -> void:
 func _follow() -> void:
 	# Lies on the slope: a level disc would cut into the hillside.
 	var at: Vector3 = target.global_position
+	at.y = WorldTerrain.height_at(at.x, at.z)
 	var normal: Vector3 = WorldTerrain.normal_at(at.x, at.z)
 	var r: float = radius()
 	var tilt := Basis(Quaternion(Vector3.UP, normal)) if normal != Vector3.UP else Basis.IDENTITY

@@ -10,6 +10,7 @@ Generators that import each other see the same map, because the choice comes fro
 import importlib
 import os
 import sys
+import zlib
 
 DEFAULT_MAP = "route1"
 _cache = {}
@@ -34,6 +35,18 @@ def load(mid=None):
             sys.path.insert(0, tools)
         _cache[mid] = importlib.import_module("maps.%s" % mid)
     return _cache[mid]
+
+
+# Natural skin tones (sRGB), fair to deep. NpcData.skin_tone; ModelSlot recolours the character's "Skin" material.
+SKIN_TONES = [
+    (0.96, 0.80, 0.69), (0.93, 0.75, 0.62), (0.87, 0.67, 0.52), (0.80, 0.60, 0.45),
+    (0.70, 0.50, 0.36), (0.60, 0.42, 0.29), (0.50, 0.34, 0.23), (0.40, 0.27, 0.19),
+]
+
+
+def skin_tone(npc_id):
+    """A stable, varied skin tone for an NPC id (the same on every run and machine)."""
+    return SKIN_TONES[zlib.crc32(npc_id.encode("utf-8")) % len(SKIN_TONES)]
 
 
 def smooth(a, b, x):

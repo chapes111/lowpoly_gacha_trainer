@@ -166,9 +166,8 @@ Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock 
 - Happy with stage 1 after the playtest (2026-12-23).
 - Stage 1 was built from `main` with both "Before stage 1" items still open; they are to be merged before stage 2.
 
-**Open before stage 2**
-- Character art tuning (`64b18d3`, `555826a`): only on local `feature/character-art` (worktree `lowpoly_gacha_trainer`), not pushed, not on `main`. Ask before merging.
-- Catch rule: written and smoke-tested (931 checks) but **uncommitted** on `feature/catch-up-xp` (worktree `lowpoly_gacha_trainer_catchup`). Ask before committing or merging.
+**Before stage 2** (done 2026-12-23, local `main` not pushed)
+- Character art tuning (`64b18d3`, `555826a`) and the catch rule (`8dd97b8`) are merged into `main` and into this branch (953 checks, web export clean).
 
 **Related requests, not part of this plan**
 - Shared catch-up XP for resting party members (3+ levels below the fighter, Lv 5 to 15 in about 40 Larkhaven kills, numbers in `CombatConfig`, shown on screen, smoke tests), on `feature/catch-up-xp`. A short plan was given (`CATCH_UP_MIN_GAP = 3`, `CATCH_UP_SHARE = 0.72`); not yet approved or built.
