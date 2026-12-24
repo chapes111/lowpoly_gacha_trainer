@@ -86,6 +86,7 @@ func set_map(id: StringName) -> void:
 		_left_maps[map_id] = keep
 	for mob: WildMob in mobs:
 		mob.partner = null
+		mob.pack = []
 		if mob.state != WildMob.State.POOLED:
 			mob.remove()
 	_build_camps(id)
@@ -233,6 +234,8 @@ static var respawn_scale: float = 1.0
 
 
 func _free_place(mob: WildMob) -> void:
+	mob.pack.erase(mob)  # the list is shared by the rest of its pack
+	mob.pack = []
 	if mob.partner != null:
 		mob.partner.partner = null
 		mob.partner = null
@@ -295,6 +298,22 @@ func spawn_at(pos: Vector3) -> WildMob:
 		mob.spawn(CreatureInstance.create(kind, level), pos, 0.0, pos, 2.0)
 		mob_spawned.emit(mob)
 	return mob
+
+
+## Debug (F1): mobs of no camp around `center`, one pack. Fewer (or none) when the pool runs out.
+func spawn_pack(kinds: Array[StringName], level: int, rank: MobRank, center: Vector3) -> Array[WildMob]:
+	var out: Array[WildMob] = []
+	for i: int in kinds.size():
+		var kind: CreatureData = CreatureDB.get_creature(kinds[i])
+		var mob := _free_mob(kind)
+		if mob == null:
+			break
+		var at: Vector3 = spawn_point(center + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / kinds.size()) * 2.0, 0.5)
+		mob.spawn(CreatureInstance.create(kind, level), at, CombatConfig.AI_TICK * randf(), at, 1.0, rank)
+		out.append(mob)
+		mob.pack = out
+		mob_spawned.emit(mob)
+	return out
 
 
 func _on_input_lock_changed(is_locked: bool) -> void:

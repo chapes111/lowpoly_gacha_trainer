@@ -195,6 +195,9 @@ func _on_continue() -> void:
 
 
 func _on_new_game() -> void:
+	if GameManager.test_mode:
+		GameManager.toast("End the party test first (F1).")
+		return
 	if mode == Mode.BOOT and not GameManager.loaded_existing_save:
 		_close_menu()  # the fresh game GameManager made at boot is the new game
 	else:
@@ -206,6 +209,8 @@ func _on_cancel_new_game() -> void:
 
 
 func _on_confirm_new_game() -> void:
+	if GameManager.test_mode:
+		return
 	GameManager.delete_save_and_restart()
 	GameManager.save_game()
 	GameManager.loaded_existing_save = true

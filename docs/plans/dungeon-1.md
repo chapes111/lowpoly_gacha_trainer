@@ -1,6 +1,6 @@
 # Dungeon 1: The Mournbriar
 
-Status: plan agreed 2026-12-23, nothing built yet. Map id `mournbriar`.
+Status: plan agreed 2026-12-23. Stage 1 built on `feature/dungeon-1`, waiting for its playtest. Map id `mournbriar`.
 
 ## Goal
 Larkhaven (Lv 18-20) is the end of the game today. The Mournbriar is the first dungeon: a Lv 20-22 forest maze, 15-20 minutes for a first clear, with four packs, a mini-boss and a boss whose attacks you can see coming. You bring three creatures and control one; the other two fight on their own by role. Real-time combat only, existing species, CC0 assets.
@@ -154,6 +154,14 @@ Every stage ends with the CLAUDE.md checks (import, smoke test with new checks, 
 
 ### Later, with Route 2
 Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock (`GateData.unlock_quest` already does this).
+
+## Stage notes
+**Stage 1**
+- Both "Before stage 1" items are still open (character art tuning on `main`, the catch rule). Neither affects the test trio; merge them before stage 2.
+- "1 -> 3 -> 1 across travel" is only half checked: there is no dungeon map yet, so the smoke test uses a stand-in `MapData`. Check real travel in stage 2.
+- `WorldCombat.apply_party_mode()` runs on `map_changed`, so a map with `Kind.DUNGEON` turns party mode on by itself.
+- `MobRank` has only HP and damage so far. Test pack mobs can be caught; stage 4 adds "can't be caught".
+- The test pack's balance has not been simulated: `CombatSim` doesn't know ranks until stage 6.
 
 ## Files
 - **New:** `tools/maps/mournbriar.py`, `scripts/map/walk_grid.gd`, `scripts/combat/telegraph.gd`, `resources/mob_rank.gd`, `resources/boss_attack_data.gd`, and the generated map, area, quest and terrain files.

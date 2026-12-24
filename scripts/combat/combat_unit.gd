@@ -25,6 +25,8 @@ var cast_left: float = 0.0
 var cast_total: float = 0.0
 ## Damage multiplier for attacks this unit makes (PLAYER_ or MOB_DAMAGE_SCALE).
 var damage_scale: float = 1.0
+## Extra max HP of a ranked mob (MobRank).
+var hp_mult: float = 1.0
 ## Place in the active trio (-1 for wild mobs).
 var slot: int = -1
 ## Null for wild mobs.
@@ -97,7 +99,7 @@ func threat_mult() -> float:
 
 
 func _full_hp() -> float:
-	return float(inst.get_max_hp()) * CombatConfig.HP_SCALE * (role.hp_mult if role != null else 1.0)
+	return float(inst.get_max_hp()) * CombatConfig.HP_SCALE * (role.hp_mult if role != null else 1.0) * hp_mult
 
 
 ## Re-reads HP from the creature (call when it becomes active, e.g. after healing at the shrine).

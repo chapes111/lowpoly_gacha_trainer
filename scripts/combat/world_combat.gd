@@ -12,7 +12,9 @@ extends Node
 ##   (CombatUnit: GCD, cooldowns, Focus, casts; moving cancels a cast).
 ## - Mobs fight whoever tops their threat (ThreatTable); CombatRules works out every hit, heal and effect.
 ## - Each kill pays tokens once and its full XP to every living creature of the trio (BattleRewards).
-## - A fainted creature stays down until the fight ends (then the next living party member takes its place);
+## - In a dungeon (and the F1 test trio) the team is party slots 1-3, locked: no reserves, and after a won fight the
+##   fainted get up at DUNGEON_REVIVE_HP (apply_party_mode).
+## - Otherwise a fainted creature stays down until the fight ends (then the next living party member takes its place);
 ##   control passes to a living one. With all of them down it is a defeat (GameManager.whiteout()), whatever is
 ##   left in reserve. The village is a safe zone.
 ## - Freezes while any menu holds the input lock (it never takes the lock itself).
@@ -41,7 +43,7 @@ enum State { EXPLORING, POSSESSED }
 ## Tests turn this off so scene tests that walk through Goldmeadow are not attacked by mobs.
 static var enabled: bool = true
 ## How many creatures fight at once: 1 in the open world; 3 turns on companions, party frames and mid-fight swapping
-## (dungeons, tests). Read when the node enters the tree.
+## (dungeons, tests). Read when the node enters the tree; apply_party_mode() changes it from there.
 static var party_size: int = CombatConfig.ACTIVE_PARTY_SIZE
 const HOTBAR_ACTIONS: Array[StringName] = [&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6"]
 ## What pressing a hotbar ability did.
@@ -68,6 +70,14 @@ var avatars: Array[CreatureAvatar] = []
 var units: Array[CombatUnit] = []
 ## Plays the creatures you don't control.
 var companions: CompanionDriver = null
+## The team is party slots 1-3 and nobody steps in for them.
+var team_locked: bool = false
+## party_size outside dungeons, restored when this node leaves the tree.
+var _base_size: int = 1
+var _resized: bool = false
+## The running fight: mobs beaten, and whether one got away.
+var _fight_kills: int = 0
+var _fight_fled: bool = false
 ## The slot you control.
 var controlled: int = 0
 var avatar: CreatureAvatar:
@@ -111,13 +121,10 @@ func _ready() -> void:
 	GameManager.input_lock_changed.connect(_on_input_lock_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
 	companions = CompanionDriver.new(self)
+	_base_size = party_size
 	units.resize(party_size)
 	for i: int in party_size:
-		var body := CreatureAvatar.new()
-		body.name = "CreatureAvatar" if i == 0 else "CreatureAvatar%d" % (i + 1)
-		body.slot = i
-		add_child(body)
-		avatars.append(body)
+		_add_body()
 	ring = TargetRing.new()
 	ring.name = "TargetRing"
 	add_child(ring)
@@ -127,6 +134,55 @@ func _ready() -> void:
 	floating_text.connect(combat_text.show_text)
 	target_changed.connect(ring.set_target)
 	_setup.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _resized:
+		party_size = _base_size
+	GameManager.team_locked = false
+
+
+func _add_body() -> CreatureAvatar:
+	var body := CreatureAvatar.new()
+	body.slot = avatars.size()
+	body.name = "CreatureAvatar" if body.slot == 0 else "CreatureAvatar%d" % (body.slot + 1)
+	add_child(body)
+	avatars.append(body)
+	return body
+
+
+## Three creatures and a locked team in a dungeon or with the F1 test trio, else the open world's size. `map` is the
+## current map unless a test passes a stand-in.
+func apply_party_mode(map: MapData = null) -> void:
+	if map == null:
+		map = MapManager.current()
+	var locked: bool = GameManager.test_trio or (map != null and map.kind == MapData.Kind.DUNGEON)
+	set_party_size(CombatConfig.MAX_ACTIVE_CREATURES if locked else _base_size, locked)
+
+
+## Adds or removes bodies; a running fight ends first (its mobs give up).
+func set_party_size(size: int, locked: bool) -> void:
+	if state == State.POSSESSED:
+		for mob: WildMob in engaged.duplicate():
+			mob.force_evade()
+		set_target(null)
+		end_possession()
+	_resized = true
+	team_locked = locked
+	GameManager.team_locked = locked
+	party_size = size
+	while avatars.size() < size:
+		var body := _add_body()
+		body.setup(trainer, rig)
+	while avatars.size() > size:
+		var body: CreatureAvatar = avatars.pop_back()
+		body.set_creature(null)
+		remove_child(body)
+		body.queue_free()
+	units.resize(size)
+	controlled = 0
+	if enabled:
+		_refresh_trio()
 
 
 func _setup() -> void:
@@ -146,7 +202,14 @@ func _setup() -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"wild_mob"):
 		_watch_mob(node as WildMob)
-	_refresh_trio()
+	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager
+	if maps != null:
+		maps.map_changed.connect(apply_party_mode)
+	var map: MapData = MapManager.current()
+	if GameManager.test_trio or (map != null and map.kind == MapData.Kind.DUNGEON):
+		apply_party_mode(map)
+	else:
+		_refresh_trio()
 
 
 func _watch_mob(mob: WildMob) -> void:
@@ -154,34 +217,48 @@ func _watch_mob(mob: WildMob) -> void:
 		return
 	mob.strike.connect(_on_mob_strike)
 	mob.aggroed.connect(_on_mob_aggroed)
-	mob.evade_started.connect(_on_mob_left)
+	mob.evade_started.connect(_on_mob_evaded)
 	mob.died.connect(_on_mob_left)
 
 
 # --- The active trio ------------------------------------------------------------
 
-## The active creature, or with a party size of 3 the first three living party members, take the slots (outside
+## The active creature, or with a party size of 3 the first three living party members (with a locked team, party
+## slots 1-3, a fainted one leaving its place empty), take the slots (outside
 ## combat only). A creature that stays keeps its
 ## CombatUnit, so Focus and cooldowns carry over.
 func _refresh_trio() -> void:
 	var old: Array[CombatUnit] = units.duplicate()
 	var lead_before: CreatureInstance = units[0].inst if units[0] != null else null
-	var i: int = 0
+	var filled: Array[bool] = []
+	filled.resize(party_size)
 	if party_size == 1:
 		var active := GameManager.get_active()
 		if active != null:
 			_fill_slot(0, active, old)
-			i = 1
+			filled[0] = true
 	else:
-		for inst: CreatureInstance in GameManager.get_party():
-			if i < party_size and not inst.is_fainted():
-				_fill_slot(i, inst, old)
+		var i: int = 0
+		var party := GameManager.get_party()
+		for n: int in party.size():
+			if i >= party_size or (team_locked and n >= party_size):
+				break
+			if not party[n].is_fainted():
+				var at: int = n if team_locked else i
+				_fill_slot(at, party[n], old)
+				filled[at] = true
 				i += 1
-	for empty: int in range(i, party_size):  # its body leaves "mob_target"; with none left nothing aggroes
-		units[empty] = null
-		avatars[empty].set_creature(null)
-	if units[controlled] == null or units[0].inst != lead_before:
+	for empty: int in party_size:  # its body leaves "mob_target"; with none left nothing aggroes
+		if not filled[empty]:
+			units[empty] = null
+			avatars[empty].set_creature(null)
+	var lead_now: CreatureInstance = units[0].inst if units[0] != null else null
+	if units[controlled] == null or lead_now != lead_before:
 		controlled = 0
+		for s: int in party_size:
+			if units[s] != null:
+				controlled = s
+				break
 	unit_changed.emit(unit)
 
 
@@ -399,9 +476,22 @@ func end_possession() -> void:
 	_set_modes()
 	rig.follow(trainer, CombatConfig.CAMERA_BLEND)
 	engaged.clear()
+	if team_locked and _fight_kills > 0 and not _fight_fled:
+		_revive_fallen()
+	_fight_kills = 0
+	_fight_fled = false
 	GameManager.save_game()
 	possession_changed.emit(false)
 	_refresh_trio()
+
+
+## Locked team, after a won fight: the fainted of party slots 1-3 get up.
+func _revive_fallen() -> void:
+	var party := GameManager.get_party()
+	for i: int in mini(party_size, party.size()):
+		if party[i].is_fainted():
+			party[i].current_hp = maxi(1, ceili(party[i].get_max_hp() * CombatConfig.DUNGEON_REVIVE_HP))
+			notice.emit("%s got back up" % party[i].get_display_name())
 
 
 func _start_combat(mob: WildMob) -> void:
@@ -788,6 +878,7 @@ func _participants() -> Array[CreatureInstance]:
 
 
 func _on_mob_killed(mob: WildMob) -> void:
+	_fight_kills += 1
 	engaged.erase(mob)
 	if target == mob:
 		set_target(null)
@@ -856,8 +947,12 @@ func _on_mob_aggroed(mob: WildMob) -> void:
 	_pull_friends(mob)
 
 
-## Social aggro: a mob's pair partner joins when it is near, up to party size + 1 engaged mobs. Off during the tutorial.
+## A pack comes whole. Social aggro: a mob's pair partner joins when it is near, up to party size + 1 engaged mobs
+## (off during the tutorial).
 func _pull_friends(mob: WildMob) -> void:
+	for member: WildMob in mob.pack.duplicate():
+		if member != mob and not member.is_engaged() and member.is_hostile_target():
+			member.pull(mob.target)
 	var friend: WildMob = mob.partner
 	if friend == null or not WildMob.aggro_enabled or GameManager.is_tutorial_active() or engaged.size() > party_size:
 		return
@@ -869,6 +964,12 @@ func _pull_friends(mob: WildMob) -> void:
 
 func _on_mob_left(mob: WildMob) -> void:
 	engaged.erase(mob)
+
+
+func _on_mob_evaded(mob: WildMob) -> void:
+	if engaged.has(mob):
+		_fight_fled = true
+	_on_mob_left(mob)
 
 
 func _on_mob_strike(mob: WildMob, move: MoveData) -> void:

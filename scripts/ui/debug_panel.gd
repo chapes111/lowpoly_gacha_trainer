@@ -5,6 +5,10 @@ extends ModalUI
 
 const TOKEN_GRANT: int = 100
 const SPAWN_TABLE_ROLLS: int = 50
+## The F1 test pack: three mobs that attack together, at TEST_RANK's HP and damage.
+const TEST_PACK: Array[StringName] = [&"cinderfox", &"voltlynx", &"cinderfox"]
+const TEST_PACK_LEVEL: int = 20
+const TEST_PACK_DISTANCE: float = 14.0
 
 var _picker: OptionButton
 var _creatures: Array[CreatureData] = []
@@ -21,6 +25,7 @@ var _gates_check: CheckBox
 var _map_picker: OptionButton
 var _slow_check: CheckBox
 var _scroll: ScrollContainer
+var _test_mobs: Array[WildMob] = []
 ## Height left for the title, the status line, the bottom buttons and the panel's margins.
 const CHROME_HEIGHT: float = 290.0
 
@@ -75,6 +80,18 @@ func _build_ui() -> void:
 	grant_row.add_child(grant)
 
 	_add_button(left, "Grant 8 random creatures (new species)", _on_grant_eight)
+
+	# Party test (dungeon stage 1): nothing is saved until End test.
+	left.add_child(UIKit.make_label("Party test (no saving until End test)", 16))
+	var party_row := HBoxContainer.new()
+	party_row.add_theme_constant_override("separation", 8)
+	left.add_child(party_row)
+	for spec: Array in [["Test trio (Lv 20)", _on_test_trio], ["Test pack (x2)", _on_test_pack], ["End test", _on_end_test]]:
+		var pb := UIKit.make_button(String(spec[0]), Vector2(0.0, 40.0))
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pb.add_theme_font_size_override("font_size", 14)
+		pb.pressed.connect(spec[1] as Callable)
+		party_row.add_child(pb)
 
 	# Maps: open every locked gate (session only), travel straight to a map.
 	left.add_child(UIKit.make_label("Maps", 16))
@@ -676,9 +693,64 @@ func _on_force_jackpot() -> int:
 	return count
 
 
+func _world_combat() -> WorldCombat:
+	return get_tree().get_first_node_in_group(&"world_combat") as WorldCombat
+
+
+## A temporary tank, healer and damage dealer, with the other two fighting beside you.
+func _on_test_trio() -> bool:
+	var wc := _world_combat()
+	if wc == null or wc.is_fighting():
+		GameManager.toast("Finish the fight first.")
+		return false
+	close()
+	GameManager.use_test_trio()
+	wc.apply_party_mode()
+	GameManager.toast("Test trio out. Z, X, C change who you control. Nothing is saved.")
+	return true
+
+
+## Three tough mobs ahead of the camera; pull one and all three come.
+func _on_test_pack() -> Array[WildMob]:
+	var wc := _world_combat()
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	var none: Array[WildMob] = []
+	if wc == null or spawner == null or wc.trainer == null:
+		return none
+	var from: Vector3 = wc.trainer.global_position
+	var at: Vector3 = from + Vector3.FORWARD.rotated(Vector3.UP, wc.rig.yaw) * TEST_PACK_DISTANCE
+	if CombatConfig.is_safe(from) or CombatConfig.is_safe(at):
+		GameManager.toast("Walk further out of town first: nothing fights there.")
+		return none
+	close()
+	GameManager.begin_test()
+	var spawned := spawner.spawn_pack(TEST_PACK, TEST_PACK_LEVEL, MobRank.make(2.0, 2.0), at)
+	_test_mobs.append_array(spawned)
+	GameManager.toast("Test pack ahead. Nothing is saved." if spawned.size() == TEST_PACK.size() else "No free mob bodies here.")
+	return spawned
+
+
+## Removes the test mobs and puts your own team, tokens, items and quests back.
+func _on_end_test() -> void:
+	var wc := _world_combat()
+	var spawner := get_tree().get_first_node_in_group(&"mob_spawner") as MobSpawner
+	if wc == null or not GameManager.test_mode:
+		GameManager.toast("No test running.")
+		return
+	close()
+	wc.set_party_size(wc.party_size, wc.team_locked)  # ends a running fight
+	for mob: WildMob in _test_mobs:
+		if spawner != null and is_instance_valid(mob) and mob.state != WildMob.State.POOLED and spawner.camp_of(mob) == null:
+			spawner.release(mob)
+	_test_mobs.clear()
+	GameManager.end_test()
+	wc.apply_party_mode()
+	GameManager.toast("Test over: your own team is back.")
+
+
 func _on_save() -> void:
-	GameManager.save_game()
-	GameManager.toast("Saved.")
+	var err: Error = GameManager.save_game()
+	GameManager.toast("Saved." if err == OK else "Not saved: party test running.")
 
 
 func _on_wipe() -> void:

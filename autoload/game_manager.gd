@@ -9,6 +9,8 @@ signal input_lock_changed(is_locked: bool)
 signal wild_battle_requested(wild: CreatureInstance)
 signal toast_requested(message: String)
 signal inventory_changed
+## The F1 party test started or ended (test_mode).
+signal test_mode_changed(active: bool)
 ## Decoupled gameplay events (moved, shrine_opened, pull_done, battle_won, ...). Only listeners such as
 ## the onboarding tutorial use it; gameplay code never depends on who listens.
 signal game_event(id: StringName, data: Dictionary)
@@ -63,6 +65,17 @@ var suppress_start_menu_once: bool = false
 ## While true, the player emits one `moved` game event on its next move input, then clears this.
 ## A listener (the tutorial's first goal) sets it; a plain bool check keeps the per-frame cost nil.
 var watch_moves: bool = false
+## The F1 party test: save_data is a throwaway copy and nothing is written to disk until end_test().
+var test_mode: bool = false
+## The test put its own three creatures in the party.
+var test_trio: bool = false
+## Set by WorldCombat while the team is party slots 1-3: the order can't change.
+var team_locked: bool = false
+var _kept_save: SaveData = null
+var _kept_active: CreatureInstance = null
+
+const TEST_TRIO: Array[StringName] = [&"reefclaw", &"thornstag", &"voltlynx"]
+const TEST_TRIO_LEVEL: int = 20
 
 ## True while any modal UI (slots, shrine, battle) is open. Player & camera obey this.
 var is_input_locked: bool:
@@ -362,6 +375,9 @@ func swap_roster(a: int, b: int) -> void:
 	var n: int = save_data.roster.size()
 	if a == b or a < 0 or b < 0 or a >= n or b >= n:
 		return
+	if team_locked and mini(a, b) < CombatConfig.MAX_ACTIVE_CREATURES:
+		toast("Your team is locked in here.")
+		return
 	var tmp: CreatureInstance = save_data.roster[a]
 	save_data.roster[a] = save_data.roster[b]
 	save_data.roster[b] = tmp
@@ -372,6 +388,9 @@ func swap_roster(a: int, b: int) -> void:
 ## Moves a roster entry to slot 1 (the battle lead); everything before it shifts down one. Saves.
 func move_roster_to_front(index: int) -> void:
 	if index <= 0 or index >= save_data.roster.size():
+		return
+	if team_locked:
+		toast("Your team is locked in here.")
 		return
 	var inst: CreatureInstance = save_data.roster[index]
 	save_data.roster.remove_at(index)
@@ -456,6 +475,8 @@ func new_game() -> void:
 
 
 func save_game() -> Error:
+	if test_mode:
+		return ERR_UNAVAILABLE  # the F1 test: the save stays as it was
 	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager if is_inside_tree() else null
 	if maps != null:
 		maps.write_position(save_data)  # the map and the last spot out of combat
@@ -482,12 +503,59 @@ func load_game() -> void:
 
 
 func delete_save_and_restart() -> void:
+	if test_mode:
+		toast("End the party test first (F1).")
+		return
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(save_path)
 	new_game()
 	var maps := get_tree().get_first_node_in_group(&"map_manager") as MapManager if is_inside_tree() else null
 	if maps != null:
 		maps.forget_position()  # New Game in Larkhaven boots at Route 1's spawn
+
+
+# --- F1 party test ------------------------------------------------------------
+
+## Saves, then swaps in a copy of the save until end_test(). Nothing happens when already testing.
+func begin_test() -> void:
+	if test_mode:
+		return
+	save_game()
+	_kept_save = save_data
+	_kept_active = _active
+	save_data = save_data.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as SaveData
+	save_data.tutorial_step = SaveData.TUTORIAL_DONE  # full mob damage, no goals in the way
+	save_data.tips_enabled = false
+	test_mode = true
+	_active = null
+	_emit_all()
+	test_mode_changed.emit(true)
+
+
+## The test team: a tank, a healer and a damage dealer, fresh, as the whole roster of the copy.
+func use_test_trio() -> void:
+	begin_test()
+	test_trio = true
+	save_data.roster.clear()
+	for id: StringName in TEST_TRIO:
+		save_data.roster.append(CreatureInstance.create(CreatureDB.get_creature(id), TEST_TRIO_LEVEL))
+	_active = null
+	roster_changed.emit()
+
+
+## Puts your own save back. The caller then has WorldCombat.apply_party_mode() run.
+func end_test() -> void:
+	if not test_mode:
+		return
+	save_data = _kept_save
+	_active = _kept_active
+	_kept_save = null
+	_kept_active = null
+	test_mode = false
+	test_trio = false
+	_emit_all()
+	emit_event(&"tutorial_changed")
+	test_mode_changed.emit(false)
 
 
 func _emit_all() -> void:

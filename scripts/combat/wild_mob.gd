@@ -72,6 +72,8 @@ var bar: OverheadBar
 var targeted: bool = false
 ## The other mob of its pair, if any: it joins the fight when this one does.
 var partner: WildMob = null
+## The mobs of its pack, itself included (empty = none): pull one and all of them come.
+var pack: Array[WildMob] = []
 ## Threat of each creature of the active trio, by slot.
 var threat := ThreatTable.new()
 ## Several living mobs are close by: most plates are hidden (CombatConfig.CROWD_*).
@@ -126,9 +128,15 @@ static func make_nameplate() -> Label3D:
 
 
 ## Brings a pooled mob to life at `pos` as `inst`. `tick_offset` (0..AI_TICK) staggers AI ticks.
-func spawn(inst: CreatureInstance, pos: Vector3, tick_offset: float, center: Vector3, p_wander_radius: float) -> void:
+func spawn(inst: CreatureInstance, pos: Vector3, tick_offset: float, center: Vector3, p_wander_radius: float,
+		rank: MobRank = null) -> void:
 	unit = CombatUnit.create(inst, CombatConfig.MOB_DAMAGE_SCALE, 2)
+	if rank != null:
+		unit.hp_mult = rank.hp_mult
+		unit.damage_scale *= rank.damage_mult
+		unit.sync_from_instance()
 	unit.heal_full()
+	pack = []
 	home = pos
 	wander_center = center
 	wander_radius = p_wander_radius

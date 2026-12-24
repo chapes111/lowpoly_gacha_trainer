@@ -89,6 +89,8 @@ const MOB_SEPARATION_DEADZONE: float = 0.12
 ## WorldCombat.party_size to MAX_ACTIVE_CREATURES (companions, party frames, swapping mid-fight).
 const ACTIVE_PARTY_SIZE: int = 1
 const MAX_ACTIVE_CREATURES: int = 3
+## With a locked team (a dungeon), a creature that fainted in a won fight gets up with this share of its HP.
+const DUNGEON_REVIVE_HP: float = 0.25
 const THREAT_SWITCH: float = 1.1
 const HEAL_THREAT: float = 0.3
 ## Threat a mob starts with on whoever it turns on, so the first small heal doesn't steal it.

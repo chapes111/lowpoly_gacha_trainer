@@ -262,7 +262,7 @@ func _build_party_frames() -> void:
 	party_box.add_theme_constant_override("separation", 6)
 	party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(party_box)
-	for i: int in WorldCombat.party_size:
+	for i: int in CombatConfig.MAX_ACTIVE_CREATURES:  # the party size changes with the map
 		var panel := _frame_panel()
 		panel.name = "Party%d" % (i + 1)
 		panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -321,7 +321,7 @@ func _on_unit_changed(unit: CombatUnit) -> void:
 	_shown_max = -1
 	_slot_shown_secs.fill(-1)
 	for i: int in party_frames.size():
-		var member: CombatUnit = combat.units[i]
+		var member: CombatUnit = combat.units[i] if i < combat.units.size() else null
 		party_frames[i].visible = member != null
 		if member != null:
 			_party_names[i].text = "%s  %s" % [CreatureDB.get_role(member.inst.data.role).letter, member.inst.get_display_name()]
@@ -432,7 +432,7 @@ func _update_creature(unit: CombatUnit) -> void:
 
 func _update_party() -> void:
 	for i: int in party_frames.size():
-		var member: CombatUnit = combat.units[i]
+		var member: CombatUnit = combat.units[i] if i < combat.units.size() else null
 		if member == null:
 			continue
 		_party_hp[i].value = member.hp_ratio()

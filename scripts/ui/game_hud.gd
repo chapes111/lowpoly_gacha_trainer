@@ -12,6 +12,7 @@ var _items_label: Label
 var _pity_label: Label
 var _roster_label: Label
 var _prompt_label: Label
+var test_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
 var _banner_label: Label
@@ -62,6 +63,12 @@ func _ready() -> void:
 	root.add_child(_prompt_label)
 
 	# Toast (top centre)
+	test_label = UIKit.make_label("TEST: not saving", 16, Color(1.0, 0.55, 0.4), true)
+	_anchor_strip(test_label, true, 2.0, 22.0)
+	test_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	test_label.add_theme_constant_override("outline_size", 8)
+	test_label.visible = false
+	root.add_child(test_label)
 	_toast_label = UIKit.make_label("", 20, UIKit.COLOR_GOLD, true)
 	_anchor_strip(_toast_label, true, 24.0, 64.0)
 	_toast_label.offset_left = TOAST_SIDE_MARGIN  # centred, clear of the minimap on the right
@@ -103,6 +110,8 @@ func _ready() -> void:
 	GameManager.pity_changed.connect(_on_pity_changed)
 	GameManager.roster_changed.connect(_on_roster_changed)
 	GameManager.toast_requested.connect(show_toast)
+	GameManager.test_mode_changed.connect(_on_test_mode_changed)
+	_on_test_mode_changed(GameManager.test_mode)
 	_on_tokens_changed(GameManager.get_tokens())
 	_on_inventory_changed()
 	_on_pity_changed(GameManager.get_pity())
@@ -120,6 +129,10 @@ func _anchor_strip(label: Label, at_top: bool, offset_a: float, offset_b: float)
 	label.offset_top = offset_a
 	label.offset_bottom = offset_b
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _on_test_mode_changed(active: bool) -> void:
+	test_label.visible = active
 
 
 func set_prompt(text: String) -> void:

@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_painted_look, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_party_mode, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_painted_look, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -4720,6 +4720,140 @@ func _check_quest_events() -> void:
 		and int(events[0]["level"]) >= camp.min_level and events[1]["species_id"] == kind_b and events[1]["camp_id"] == camp_b.id and events[1]["species"] == kind_b,
 		"kills and catches send species, level, area and camp %s" % str(events))
 	WildMob.aggro_enabled = true
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
+
+
+## Party mode by map, the locked team, getting up after a won fight, and the F1 test that never saves.
+func _test_party_mode() -> void:
+	WorldCombat.enabled = true
+	CompanionDriver.enabled = false
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	for id: StringName in [&"pebblepup", &"leafkit", &"sparkmouse"]:
+		GameManager.add_creature(CreatureDB.get_creature(id), 5)
+	GameManager.save_game()
+	GameManager.load_game()  # creatures as a real save holds them: built-in subresources
+	var main: Node3D = await _spawn_main()
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var hud := main.get_node("CombatHUD") as CombatHUD
+	var player := main.get_node("Player") as PlayerController
+	var spawner := main.get_node("MobSpawner") as MobSpawner
+	var maps := main.get_node("MapManager") as MapManager
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	var game_hud := main.find_children("*", "GameHUD", true, false)[0] as GameHUD
+	spawner.set_physics_process(false)
+	WildMob.aggro_enabled = false
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	await _frames(3)
+
+	# A stand-in dungeon map (the real one is stage 2).
+	var dungeon := MapData.new()
+	dungeon.kind = MapData.Kind.DUNGEON
+	var owned: Array = GameManager.get_party().map(func(c: CreatureInstance) -> StringName: return c.data.id)
+	var slots := func() -> Array: return wc.units.map(func(u: CombatUnit) -> StringName: return u.inst.data.id if u != null else &"")
+	wc.apply_party_mode(dungeon)
+	await _frames(2)
+	_check(wc.units.size() == 3 and wc.avatars.size() == 3 and get_tree().get_nodes_in_group(&"creature_avatar").size() == 3
+		and slots.call() == owned.slice(0, 3) and wc.team_locked, "in a dungeon, party slots 1-3 walk out %s" % str(slots.call()))
+	GameManager.get_party()[1].current_hp = 0
+	GameManager.roster_changed.emit()
+	_check(slots.call() == [owned[0], &"", owned[2]], "a fainted team member's place stays empty: no reserve steps in %s" % str(slots.call()))
+	GameManager.swap_roster(0, 3)
+	GameManager.move_roster_to_front(2)
+	_check(GameManager.get_party().map(func(c: CreatureInstance) -> StringName: return c.data.id) == owned, "the team order can't change inside")
+
+	# A won fight gets the fallen up at 25%; a fight a mob got away from doesn't.
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+	var fight := func(won: bool) -> void:
+		var prey := _place_mob(spawner, 0, &"leafkit", 3, Vector3(45.0, 0.5, -4.0))
+		prey.set_physics_process(false)
+		wc.begin_possession()
+		wc._engage(prey)
+		if won:
+			prey.unit.hp = 0.0
+			prey.state = WildMob.State.DEAD
+			wc._on_mob_killed(prey)
+		else:
+			prey.force_evade()
+		wc.end_possession()
+		spawner.release(prey)
+	fight.call(false)
+	var fallen: CreatureInstance = GameManager.get_party()[1]
+	_check(fallen.is_fainted(), "no getting up when the mob got away")
+	fight.call(true)
+	_check(fallen.current_hp == ceili(fallen.get_max_hp() * CombatConfig.DUNGEON_REVIVE_HP) and slots.call() == owned.slice(0, 3),
+		"after a won fight the fallen gets up at 25%% (%d/%d HP)" % [fallen.current_hp, fallen.get_max_hp()])
+	wc.apply_party_mode()
+	await _frames(2)
+	_check(wc.units.size() == 1 and wc.avatars.size() == 1 and not wc.team_locked and not GameManager.team_locked
+		and get_tree().get_nodes_in_group(&"creature_avatar").size() == 1, "back on an open map: one creature, order unlocked")
+
+	# The F1 test: a copy of the save, nothing written.
+	GameManager.save_game()
+	var bytes: String = FileAccess.get_file_as_string(TEST_SAVE)
+	var mine: SaveData = GameManager.save_data
+	var mine_lead: CreatureInstance = mine.roster[0]
+	var mine_hp: int = mine_lead.current_hp
+	var tokens: int = GameManager.get_tokens()
+	_check(dbg._on_test_trio(), "F1 starts the test trio")
+	await _frames(2)
+	_check(slots.call() == GameManager.TEST_TRIO and wc.units.all(func(u: CombatUnit) -> bool: return u.inst.level == 20)
+		and GameManager.test_mode and GameManager.save_data != mine and mine.roster.size() == 4,
+		"the test trio is a Lv 20 tank, healer and damage dealer on a copy of the save %s" % str(slots.call()))
+	_check(game_hud.test_label.visible, "the HUD says TEST: not saving")
+	await _frames(2)
+	wc.begin_possession()
+	await _frames(2)
+	_check(hud.party_box.visible and hud.party_frames.all(func(f: PanelContainer) -> bool: return f.visible),
+		"the party frames appear when the size changes mid-session")
+	wc.end_possession()
+
+	# The pack: pull one, get all three, at x2 HP and damage.
+	player.teleport(Vector3(45.0, 0.5, 2.0))
+	await _frames(2)
+	var pack: Array[WildMob] = dbg._on_test_pack()
+	var plain := CombatUnit.create(pack[0].get_instance(), CombatConfig.MOB_DAMAGE_SCALE, 2) if not pack.is_empty() else null
+	_check(pack.size() == 3 and is_equal_approx(pack[0].unit.max_hp, plain.max_hp * 2.0)
+		and is_equal_approx(pack[0].unit.damage_scale, plain.damage_scale * 2.0) and pack[0].unit.hp == pack[0].unit.max_hp,
+		"the test pack is three mobs at x2 HP and damage")
+	for m: WildMob in pack:
+		m.set_physics_process(false)
+	WildMob.aggro_enabled = true
+	pack[0].pull(wc.avatars[0])
+	WildMob.aggro_enabled = false
+	_check(wc.engaged.size() == 3, "pulling one pulls the pack (%d engaged)" % wc.engaged.size())
+	for m: WildMob in pack.duplicate():
+		m.unit.hp = 0.0
+		m.state = WildMob.State.DEAD
+		wc._on_mob_killed(m)
+	wc.end_possession()
+	GameManager.add_tokens(500)
+	GameManager.save_game()
+	GameManager.delete_save_and_restart()
+	GameManager.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	maps.travel_to(&"larkhaven")
+	await maps.travelled
+	await _frames(2)
+	_check(MapManager.current_id() == &"larkhaven" and wc.units.size() == 3, "the test trio stays three across travel")
+	_check(FileAccess.get_file_as_string(TEST_SAVE) == bytes,
+		"kills, travel, a wipe, losing focus: the save file is byte-identical")
+	dbg._on_end_test()
+	await _frames(2)
+	_check(not GameManager.test_mode and GameManager.save_data == mine and GameManager.get_tokens() == tokens
+		and mine.roster[0] == mine_lead and mine_lead.current_hp == mine_hp and mine.roster.size() == 4 and wc.units.size() == 1
+		and pack.all(func(m: WildMob) -> bool: return m.state == WildMob.State.POOLED),
+		"End test puts your own team and tokens back, one creature out")
+	maps.travel_to(&"route1")
+	await maps.travelled
+	await _frames(2)
+	_check(wc.units.size() == 1 and FileAccess.get_file_as_string(TEST_SAVE) != bytes, "saving works again after the test")
+	_check(GameManager._input_locks == 0, "no input lock left after the party mode checks")
+	WildMob.aggro_enabled = true
+	CompanionDriver.enabled = true
 	main.queue_free()
 	await _frames(2)
 	WorldCombat.enabled = false

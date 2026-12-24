@@ -44,7 +44,7 @@ Open this folder in Godot 4.7 or newer (Project Manager > Import) and press F5.
 | M | World map (Esc or M closes it). Right-click on it: set a waypoint for the gold beam; right-click it again to clear it |
 | - / = | Minimap zoom (also the round buttons on its rim) |
 | Shift+M | Mute / unmute (also in Settings) |
-| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area and quest hub, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, finish focused quest, reset all quests, quest pacing report, reveal map, reset map discovery, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe) |
+| F1 or ` | Debug panel (tokens, pity, heal, forced battle, grant creature, +500 XP / set lead level, print XP curve, teleport to each area and quest hub, force encounter, turn-based battle, print spawn table, log ability presses, +10 of every item, clear inventory, print economy report, finish focused quest, reset all quests, quest pacing report, reveal map, reset map discovery, restart tutorial, skip to tutorial step N, reset all tips, slot landing test, next spin jackpot, preview summon per tier, volume/mute, reduced effects, skip summon cinematics, save wipe, party test) |
 
 ## Desktop builds
 Presets `macOS` (universal, signed ad hoc with the system `codesign`) and `Windows` (x86_64):
@@ -112,6 +112,17 @@ When the tutorial ends (or is skipped), its last card and the gold beam send you
 the first quest giver. Two one-time tips follow: on the first accepted quest (L opens the log) and when a quest is
 first ready to turn in. They also show on old saves that finished the tutorial. A third one-time tip, on the first
 area or place found after the tutorial, explains the world map (M) and waypoints.
+
+## Party test (dungeon stage 1)
+
+Dungeons are fought with three creatures: you control one, the other two play their role. The team is party slots 1-3,
+locked inside, and a creature that faints in a won fight gets up at 25% HP. No dungeon map exists yet, so F1 has a test:
+
+- **Test trio (Lv 20):** a temporary Reefclaw (tank), Thornstag (healer) and Voltlynx (damage). Z/X/C or the party
+  frames change who you control.
+- **Test pack (x2):** three Lv 20 mobs with double HP and damage, ahead of the camera. Walk out of town first.
+- **End test:** your own team, tokens, items and quests come back. Nothing is saved while a test runs (the screen says
+  "TEST: not saving"), and quitting leaves your save as it was.
 
 ## Maps
 - **One map at a time.** The world is a chain of maps joined by gates: Route 1 (1 km, Lv 3-18) and Larkhaven

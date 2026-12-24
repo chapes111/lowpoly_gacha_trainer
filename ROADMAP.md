@@ -249,6 +249,11 @@ Branch `feature/map-framework` (2026-12-21):
 - [ ] Stage 3: creature spec, Pebblepup options, pilot of 3 with LODs. Review.
 - [ ] Stage 4: roll-out plan for the other 12 species (with a species/model mismatch audit).
 
+### Dungeon 1: The Mournbriar (`docs/plans/dungeon-1.md`)
+- [x] Stage 1: party mode by map (3 in a dungeon, else 1), locked team, getting up at 25%, F1 test trio and test pack
+  with no saving. Playtest pending: is controlling one of three fun?
+- [ ] Stages 2-7: see the plan.
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
