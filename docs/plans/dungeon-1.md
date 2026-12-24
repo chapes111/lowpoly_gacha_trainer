@@ -1,6 +1,6 @@
 # Dungeon 1: The Mournbriar
 
-Status: plan agreed 2026-12-23. Stage 1 built on `feature/dungeon-1`, waiting for its playtest. Map id `mournbriar`.
+Status: plan agreed 2026-12-23. **Stage 1 done** and accepted after its playtest; stage 2 is next, on `feature/dungeon-1`. Map id `mournbriar`.
 
 ## Goal
 Larkhaven (Lv 18-20) is the end of the game today. The Mournbriar is the first dungeon: a Lv 20-22 forest maze, 15-20 minutes for a first clear, with four packs, a mini-boss and a boss whose attacks you can see coming. You bring three creatures and control one; the other two fight on their own by role. Real-time combat only, existing species, CC0 assets.
@@ -103,7 +103,7 @@ entrance camp (safe) -> pack 1 -> pack 2 -> Old Bramble -> pack 3 -> pack 4 -> T
 ## Stages (one session each)
 Every stage ends with the CLAUDE.md checks (import, smoke test with new checks, web export if rendering changed) and a ROADMAP update. **Stop for a playtest after stages 1, 2, 5 and 7.**
 
-### 1. Party mode: is it fun?
+### 1. Party mode: is it fun? (done)
 - `WorldCombat.set_party_size()` when the map changes: 3 in a dungeon, else 1. The HUD shows the frames in use.
 - Team lock, and getting up at 25%.
 - F1 **"Test trio"**: a temporary Lv 20 Reefclaw, Thornstag and Voltlynx, with party mode on, on any map.
@@ -155,13 +155,31 @@ Every stage ends with the CLAUDE.md checks (import, smoke test with new checks, 
 ### Later, with Route 2
 Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock (`GateData.unlock_quest` already does this).
 
-## Stage notes
-**Stage 1**
-- Both "Before stage 1" items are still open (character art tuning on `main`, the catch rule). Neither affects the test trio; merge them before stage 2.
-- "1 -> 3 -> 1 across travel" is only half checked: there is no dungeon map yet, so the smoke test uses a stand-in `MapData`. Check real travel in stage 2.
-- `WorldCombat.apply_party_mode()` runs on `map_changed`, so a map with `Kind.DUNGEON` turns party mode on by itself.
-- `MobRank` has only HP and damage so far. Test pack mobs can be caught; stage 4 adds "can't be caught".
-- The test pack's balance has not been simulated: `CombatSim` doesn't know ranks until stage 6.
+## Stage notes (handoff for stage 2)
+
+**What stage 1 changed** (commit `7e3a3d8`)
+- `WorldCombat.apply_party_mode()` runs on `map_changed`: a `Kind.DUNGEON` map gives 3 creatures and a locked team (party slots 1-3, no reserves, order can't change). The fallen get up at 25% after a won fight, not if a mob got away.
+- F1 "Test trio", "Test pack (x2)", "End test". `GameManager.test_mode` swaps in a copy of the save; `save_game()`, New Game and Wipe refuse.
+- New `resources/mob_rank.gd` (HP and damage only). `WildMob.pack` and `MobSpawner.spawn_pack()` pull a group together.
+
+**Shawn's decisions so far** (beyond the design above)
+- Happy with stage 1 after the playtest (2026-12-23).
+- Stage 1 was built from `main` with both "Before stage 1" items still open; they are to be merged before stage 2.
+
+**Open before stage 2**
+- Character art tuning (`64b18d3`, `555826a`): only on local `feature/character-art` (worktree `lowpoly_gacha_trainer`), not pushed, not on `main`. Ask before merging.
+- Catch rule: written and smoke-tested (931 checks) but **uncommitted** on `feature/catch-up-xp` (worktree `lowpoly_gacha_trainer_catchup`). Ask before committing or merging.
+
+**Related requests, not part of this plan**
+- Shared catch-up XP for resting party members (3+ levels below the fighter, Lv 5 to 15 in about 40 Larkhaven kills, numbers in `CombatConfig`, shown on screen, smoke tests), on `feature/catch-up-xp`. A short plan was given (`CATCH_UP_MIN_GAP = 3`, `CATCH_UP_SHARE = 0.72`); not yet approved or built.
+- Music and ambience: CC0 links sent, waiting for Shawn to pick. `feature/audio` exists locally at `03bbdc2`, nothing added.
+
+**Known problems and limits**
+- "1 -> 3 -> 1 across travel" is only half checked: with no dungeon map yet, the smoke test uses a stand-in `MapData`. Check real travel in stage 2.
+- The playtest log showed two "Texture with GL ID ... leaked" errors at shutdown. Not traced; may predate stage 1.
+- In the same log the first health bar took 1.4 s to draw, before the combat warm-up had finished.
+- Test pack mobs can be caught (stage 4 adds "can't be caught"). Its balance is not simulated (`CombatSim` learns ranks in stage 6).
+- A team member that is already fainted on entry leaves its place empty, with no party frame until it gets up.
 
 ## Files
 - **New:** `tools/maps/mournbriar.py`, `scripts/map/walk_grid.gd`, `scripts/combat/telegraph.gd`, `resources/mob_rank.gd`, `resources/boss_attack_data.gd`, and the generated map, area, quest and terrain files.

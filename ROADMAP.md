@@ -251,7 +251,7 @@ Branch `feature/map-framework` (2026-12-21):
 
 ### Dungeon 1: The Mournbriar (`docs/plans/dungeon-1.md`)
 - [x] Stage 1: party mode by map (3 in a dungeon, else 1), locked team, getting up at 25%, F1 test trio and test pack
-  with no saving. Playtest pending: is controlling one of three fun?
+  with no saving. Playtest passed 2026-12-23. Handoff notes are in the plan.
 - [ ] Stages 2-7: see the plan.
 
 ## Test checklist
