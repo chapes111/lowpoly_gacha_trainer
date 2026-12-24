@@ -11,6 +11,7 @@ var reduced_check: CheckBox
 var skip_cine_check: CheckBox
 var minimap_check: CheckBox
 var rotate_check: CheckBox
+var outline_check: CheckBox
 var replay_button: Button
 
 
@@ -45,6 +46,9 @@ func _build_ui() -> void:
 	skip_cine_check = _add_check(col, "Skip summon cinematics", FxSettings.set_skip_summon_cinematics)
 	minimap_check = _add_check(col, "Show minimap", MapSettings.set_show_minimap)
 	rotate_check = _add_check(col, "Rotate minimap with the camera", MapSettings.set_rotate)
+	outline_check = _add_check(col, "Outlines round characters", func(on: bool) -> void:
+		FxSettings.set_outlines(on)
+		PaintedLook.refresh_all(get_tree()))
 
 	replay_button = UIKit.make_button("Replay tutorial", Vector2(0.0, 42.0))
 	replay_button.pressed.connect(_on_replay)
@@ -99,6 +103,7 @@ func _refresh() -> void:
 	skip_cine_check.set_pressed_no_signal(FxSettings.skips_summon_cinematics())
 	minimap_check.set_pressed_no_signal(MapSettings.shows_minimap())
 	rotate_check.set_pressed_no_signal(MapSettings.rotates())
+	outline_check.set_pressed_no_signal(FxSettings.outlines())
 
 
 func _on_replay() -> void:

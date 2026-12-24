@@ -99,6 +99,9 @@ var _swap_cd: float = 0.0
 ## By slot: what each creature's running ability is aimed at.
 var _cast_mob: Array[WildMob] = [null, null, null]
 var _cast_ally: Array[CombatUnit] = [null, null, null]
+## Status tints (PaintedLook) are refreshed this often.
+const TINT_SECONDS: float = 0.2
+var _tint_check: float = 0.0
 ## Reused list for smart heals.
 var _reach: Array[CombatUnit] = []
 
@@ -284,6 +287,15 @@ func _set_modes() -> void:
 
 # --- Main loop ----------------------------------------------------------------------
 
+## Guard / Burst / Renew tint the creatures that carry them (the trio and the mobs in the fight).
+func _update_tints() -> void:
+	for i: int in avatars.size():
+		PaintedLook.set_status_tint(avatars[i].model(), PaintedLook.status_color(units[i] if i < units.size() else null))
+	for mob: WildMob in engaged:
+		if is_instance_valid(mob):
+			PaintedLook.set_status_tint(mob.model(), PaintedLook.status_color(mob.unit))
+
+
 func _process(delta: float) -> void:
 	if trainer == null:
 		return
@@ -294,6 +306,12 @@ func _process(delta: float) -> void:
 		key_lost.emit(_key_waiting, String(holder.name) if holder != null else "nothing")
 		_key_waiting = -1
 	_swap_cd = maxf(0.0, _swap_cd - delta)
+	for body: CreatureAvatar in avatars:
+		PaintedLook.tick_flash(body.model(), delta)
+	_tint_check -= delta
+	if _tint_check <= 0.0:
+		_tint_check = TINT_SECONDS
+		_update_tints()
 	if target != null and not target.is_hostile_target():
 		set_target(null)
 	if unit == null:
@@ -870,6 +888,7 @@ func _on_mob_strike(mob: WildMob, move: MoveData) -> void:
 		floating_text.emit(at, "Miss", Kind.MISS, false)
 		return
 	victim.take_damage(hit.amount)
+	PaintedLook.hit_flash(avatars[slot].model())
 	floating_text.emit(at, str(ceili(hit.amount / CombatConfig.HP_SCALE)), Kind.DAMAGE_IN, hit.crit)
 	if victim.is_dead():
 		_on_fainted(victim)

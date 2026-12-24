@@ -230,6 +230,25 @@ Branch `feature/map-framework` (2026-12-21):
   ("Talk to Reeve Corvin (Larkhaven)"). F1's spawn table lists the current map. README, CLAUDE.md (per-map map art).
   Playtest pending.
 
+### Character art pass 1 (branch `feature/character-art`, plan approved 2026-12-23)
+- [x] Stage 0: audit (screenshots in `build/screenshots/art_audit/`).
+- [x] Stage 1: the shared painted look, no mesh changes. `scripts/fx/painted_core.gdshaderinc` (albedo x baked
+  vertex AO x a subtle object-space painted detail, a soft banded light ramp with cool shadows, a warm rim, no
+  specular; hit flash and status tint as instance uniforms) with one- and two-sided shaders and an inverted-hull
+  outline (`painted_outline.gdshader`, smoothed normals, fades out by 25 m). AO and smoothed normals are baked at
+  import by `tools/import/character_ao.gd` (the glTFs' import script; source files untouched, no Blender).
+  `PaintedLook` paints every character: ModelSlot entries with `"painted": true` (trainer at 512 px detail, NPCs)
+  and every `CreatureModel.instance_fitted` creature; Guard / Burst / Renew tint, hits flash. A shadowless
+  CharacterLight on the camera rig lights only the characters layer. `tools/gen_painted_textures.py` (7 tileable
+  presets, 256 and 512 px, `--check`). Settings > Outlines (off by default), F1 > Painted look (A/B).
+  CreatureData `model_scale`, `plate_height` (replaces the fixed 1.9 m HP bar and nameplate) and `paint_preset`,
+  set for all 15 species in `tools/generate_content.py`. Bench `only=paint_ab` (A/B shots) and `only=crowd` (40
+  mobs). Review pending.
+- [ ] Stage 2: trainer and NPCs (pack comparison with the upgraded Elf as baseline, shared rig and AnimationTree,
+  outfits, faces, NPC looks from data). Review.
+- [ ] Stage 3: creature spec, Pebblepup options, pilot of 3 with LODs. Review.
+- [ ] Stage 4: roll-out plan for the other 12 species (with a species/model mismatch audit).
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls

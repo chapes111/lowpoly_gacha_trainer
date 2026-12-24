@@ -392,7 +392,14 @@ TallGrassZone (Area3D)            layer 5 "encounter_zone", mask 2
 ## Swapping in your own art
 See `assets/README.md`. Short version: drop a `.glb` in `assets/models/` and edit `assets/asset_manifest.json`.
 - **Player / stations / trees**: handled by `ModelSlot` nodes + the manifest (no scene editing needed).
-- **Creatures**: set `model_scene` on a creature `.tres`; the battle screen shows it (`CreatureView`).
+- **Creatures**: set `model_scene` on a creature `.tres`; the battle screen shows it (`CreatureView`). Its world size,
+  HP-bar height and painted preset are `model_scale`, `plate_height` and `paint_preset` (`tools/generate_content.py`,
+  `VISUALS`).
+- **Painted look**: characters (manifest entries with `"painted": true`) and every creature model wear
+  `scripts/fx/painted_character.gdshader` through `PaintedLook`: baked vertex AO (`tools/import/character_ao.gd`,
+  the glTFs' import script), a soft light ramp, a warm rim and a painted detail from
+  `tools/gen_painted_textures.py`. Settings > Outlines adds a thin outline; F1 > Painted look switches it off to
+  compare.
 - **UI look**: all code-built menus share `scripts/ui/ui_kit.gd`. Assign a `Theme` there or on the CanvasLayers' children.
 
 ## Adding content

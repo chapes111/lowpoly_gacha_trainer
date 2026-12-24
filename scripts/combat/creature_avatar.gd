@@ -30,6 +30,8 @@ var _pivot: Node3D
 var _placeholder: MeshInstance3D
 var _placeholder_mat: StandardMaterial3D
 var _model: Node3D = null
+## Longest side of the companion's model at model_scale 1 (CreatureData.model_scale scales it).
+const FIT_SIZE: float = 1.2
 var _anim: AnimationPlayer = null
 var _anim_clip: StringName = &""
 ## An attack, cast or death clip is playing: walk and idle wait for it.
@@ -91,7 +93,7 @@ func set_creature(inst: CreatureInstance) -> void:
 			_model.queue_free()
 			_model = null
 			_anim = null
-		_model = CreatureModel.instance_fitted(inst.data.model_scene, 1.2)
+		_model = CreatureModel.instance_species(inst.data, FIT_SIZE)
 		_placeholder.visible = _model == null
 		if _model != null:
 			_pivot.add_child(_model)
@@ -102,6 +104,11 @@ func set_creature(inst: CreatureInstance) -> void:
 					if clip != &"":
 						_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_anim_clip = &""
+
+
+## The species model (null while the placeholder shows): WorldCombat flashes and tints it.
+func model() -> Node3D:
+	return _model
 
 
 ## The creature fainted: it lies where it fell and mobs ignore it until the fight is over.

@@ -72,7 +72,7 @@ func show_creature(inst: CreatureInstance) -> void:
 	if inst != _shown:
 		_shown = inst
 		_last_hp = inst.current_hp
-		_load_model(inst.data.model_scene)
+		_load_model(inst.data.model_scene, inst.data.paint_preset)
 		if inst.is_fainted():
 			_play_first(DEATH_CLIPS)
 		return
@@ -83,13 +83,13 @@ func show_creature(inst: CreatureInstance) -> void:
 	_last_hp = inst.current_hp
 
 
-func _load_model(scene: PackedScene) -> void:
+func _load_model(scene: PackedScene, preset: StringName = &"fur") -> void:
 	if _model != null:
 		_model.queue_free()
 		_model = null
 		_anim = null
 	# Models face +Z (towards the camera); turn them towards the other side of the screen.
-	var model := CreatureModel.instance_fitted(scene, FIT_SIZE, deg_to_rad(TURN_DEGREES if faces_right else -TURN_DEGREES))
+	var model := CreatureModel.instance_fitted(scene, FIT_SIZE, deg_to_rad(TURN_DEGREES if faces_right else -TURN_DEGREES), preset)
 	if model == null:
 		return
 	_stage.add_child(model)

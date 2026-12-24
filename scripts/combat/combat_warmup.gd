@@ -146,7 +146,7 @@ static func _fade(label: Label3D) -> void:
 
 
 static func _creature(holder: Node3D, data: CreatureData) -> Callable:
-	var model := CreatureModel.instance_fitted(data.model_scene, 0.05)
+	var model := CreatureModel.instance_fitted(data.model_scene, 0.05, 0.0, data.paint_preset)
 	if model != null:
 		holder.add_child(model)
 		var anim := CreatureModel.find_animation_player(model)

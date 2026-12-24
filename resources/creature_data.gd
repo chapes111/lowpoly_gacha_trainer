@@ -59,6 +59,14 @@ const _TYPE_CHART: Dictionary = {
 @export var placeholder_color: Color = Color.WHITE
 ## Assign an imported .glb here later; UI/world code can instantiate it.
 @export var model_scene: PackedScene
+## World size against the standard fit (a wild mob 1.3 m, a companion 1.2 m on its longest side): rares and up are
+## bigger. Collision is unchanged. Written by tools/generate_content.py (VISUALS).
+@export var model_scale: float = 1.0
+## Metres above a wild mob's feet where its HP bar sits (the nameplate floats just above it), at model_scale.
+@export var plate_height: float = 1.9
+## Painted detail preset for the painted look (assets/textures/painted/<preset>_256.png): fur, scale, skin, leather,
+## cloth, metal or crystal.
+@export var paint_preset: StringName = &"fur"
 
 
 static func tier_name(t: Tier) -> String:

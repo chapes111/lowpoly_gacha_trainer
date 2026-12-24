@@ -21,3 +21,6 @@ catch_rate = 0.2
 wild_weight = 0
 in_gacha_pool = true
 placeholder_color = Color(0.1, 0.4, 0.75, 1)
+model_scale = 1.25
+plate_height = 1.85
+paint_preset = &"scale"

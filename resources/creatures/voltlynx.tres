@@ -21,3 +21,6 @@ catch_rate = 0.35
 wild_weight = 2.5
 in_gacha_pool = true
 placeholder_color = Color(0.95, 0.78, 0.1, 1)
+model_scale = 1.2
+plate_height = 1.22
+paint_preset = &"fur"

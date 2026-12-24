@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_painted_look, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -5785,6 +5785,127 @@ func _test_map_framework() -> void:
 	main.queue_free()
 	await _frames(2)
 	_check(MapManager.current() == route1, "with no MapManager in the tree, Route 1 is the current map")
+
+
+## The painted character look: AO baked at import, the detail textures, every character painted (trainer, NPCs,
+## mobs, the companion), the CharacterLight, the A/B and outline toggles, hit flash and status tints, and the
+## per-species size and HP-bar height.
+func _test_painted_look() -> void:
+	# Baked at import: every character and creature mesh has AO in COLOR and the smoothed normal in TANGENT.
+	var unbaked: Array[String] = []
+	var meshes_seen: int = 0
+	for dir: String in ["res://assets/models/characters/", "res://assets/models/monsters/"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gltf"):
+				continue
+			var scene := (load(dir + f) as PackedScene).instantiate()
+			for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
+				var m := (node as MeshInstance3D).mesh as ArrayMesh
+				meshes_seen += 1
+				var arrays: Array = m.surface_get_arrays(0)
+				var cols: Variant = arrays[Mesh.ARRAY_COLOR]
+				if not m.get_meta(&"painted_ao", false) or not cols is PackedColorArray or (cols as PackedColorArray).is_empty():
+					unbaked.append(f)
+			scene.free()
+	_check(unbaked.is_empty() and meshes_seen >= 21, "AO is baked at import into all %d character and creature meshes %s" % [meshes_seen, unbaked])
+	var out: Array = []
+	var code: int = OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tools/gen_painted_textures.py"), "--check"], out, true)
+	_check(code == 0 and PaintedLook.PRESETS.all(func(p: StringName) -> bool: return PaintedLook.detail_texture(p, 256) != null and PaintedLook.detail_texture(p, 512) != null),
+		"the painted detail textures (7 presets, 256 and 512 px) are up to date %s" % str(out).right(120))
+	_check(PaintedLook.preset_for_material("Skin") == &"skin" and PaintedLook.preset_for_material("Armor_Dark") == &"metal"
+		and PaintedLook.preset_for_material("Belt") == &"leather" and PaintedLook.preset_for_material("Shirt") == &"cloth",
+		"humanoid materials map to painted presets by name")
+	# Per-species size and HP-bar height, measured from the models.
+	var size_bad: Array[String] = []
+	for data: CreatureData in CreatureDB.get_all_creatures():
+		var fitted := CreatureModel.instance_species(data, WildMob.FIT_SIZE)
+		var h: float = CreatureModel.local_aabb(fitted).size.y * fitted.scale.x if fitted != null else 0.0
+		if fitted != null:
+			fitted.free()
+		if data.model_scale < 0.8 or data.model_scale > 1.8 or data.plate_height < h + 0.3 or data.plate_height > h + 0.6 \
+				or not PaintedLook.PRESETS.has(data.paint_preset):
+			size_bad.append("%s (h %.2f, plate %.2f)" % [data.id, h, data.plate_height])
+	_check(size_bad.is_empty(), "all 15 species have a model scale, a painted preset and an HP bar 0.3-0.6 m over their head %s" % [size_bad])
+	_check(CreatureModel.instance_fitted(null, 1.0) == null and CreatureModel.instance_species(null, 1.0) == null,
+		"no model: no instance (the capsule placeholder stays)")
+	PaintedLook.apply(null)
+	# In the world.
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	WorldCombat.enabled = true
+	var main: Node3D = await _spawn_main()
+	await _frames(4)
+	var player := main.get_node("Player") as PlayerController
+	var spawner := main.get_node("MobSpawner") as MobSpawner
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var trainer_model := player.get_node("ModelPivot/ModelSlot").get_child(0) as Node3D
+	var tracker := main.get_node("QuestManager/QuestTracker") as QuestTracker
+	var maren_model := tracker.giver_node(&"route1.elder_maren").get_node("ModelSlot").get_child(0) as Node3D
+	var mob: WildMob = spawner.mobs[0]
+	spawner.set_physics_process(false)
+	spawner.release(mob)
+	var spot := Vector3(60.0, 0.0, -60.0)
+	spot.y = WorldTerrain.height_at(spot.x, spot.z)
+	mob.spawn(CreatureInstance.create(CreatureDB.get_creature(&"cinderfox"), 16), spot, 0.0, spot, 0.0)
+	await _frames(2)
+	var shader_of := func(model: Node3D) -> Shader:
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mat := (node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+			return mat.shader if mat != null else null
+		return null
+	var layered := func(model: Node3D) -> bool:
+		return model.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return ((n as MeshInstance3D).layers & PaintedLook.CHAR_LAYER) != 0)
+	var light := player.get_node("CameraRig/CharacterLight") as DirectionalLight3D
+	var painted_shaders: Array[Shader] = [PaintedLook.SHADER_1S, PaintedLook.SHADER_2S]  # the glTF's sidedness decides
+	_check(PaintedLook.is_painted(trainer_model) and painted_shaders.has(shader_of.call(trainer_model)) and int(trainer_model.get_meta(&"painted_size")) == 512
+		and PaintedLook.is_painted(maren_model) and painted_shaders.has(shader_of.call(maren_model))
+		and PaintedLook.is_painted(mob.model()) and shader_of.call(mob.model()) == PaintedLook.SHADER_2S
+		and wc.avatar != null and PaintedLook.is_painted(wc.avatar.model()),
+		"the trainer (512 px detail), Elder Maren, a mob and the companion wear the painted look (%s %s %s / %s %s / %s %s / %s)" % [
+			PaintedLook.is_painted(trainer_model), shader_of.call(trainer_model), trainer_model.get_meta(&"painted_size", 0),
+			PaintedLook.is_painted(maren_model), shader_of.call(maren_model), PaintedLook.is_painted(mob.model()), shader_of.call(mob.model()),
+			wc.avatar != null and PaintedLook.is_painted(wc.avatar.model())])
+	_check(layered.call(trainer_model) and layered.call(mob.model()) and light != null and light.light_cull_mask == PaintedLook.CHAR_LAYER
+		and not light.shadow_enabled and light.visible, "characters join the characters layer, which the shadowless CharacterLight lights alone")
+	_check(is_equal_approx(mob.bar.position.y, mob.unit.inst.data.plate_height) and is_equal_approx(mob._nameplate.position.y, mob.unit.inst.data.plate_height)
+		and mob.unit.inst.data.plate_height < 1.5, "a mob's HP bar and nameplate sit at its species' height (Cinderfox %.2f m, not 1.9)" % mob.bar.position.y)
+	# A/B off and on.
+	var mesh0 := trainer_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	PaintedLook.set_enabled(false, get_tree())
+	var off_ok: bool = not PaintedLook.is_painted(trainer_model) and not mesh0.get_surface_override_material(0) is ShaderMaterial and not light.visible \
+		and not PaintedLook.is_painted(mob.model())
+	PaintedLook.set_enabled(true, get_tree())
+	_check(off_ok and PaintedLook.is_painted(trainer_model) and light.visible, "F1 Painted look off shows the stock materials (and hides the light); on again repaints")
+	# Outlines.
+	FxSettings.set_outlines(true)
+	PaintedLook.refresh_all(get_tree())
+	var with_outline: bool = (mesh0.get_surface_override_material(0) as ShaderMaterial).next_pass == PaintedLook.outline_material()
+	FxSettings.set_outlines(false)
+	PaintedLook.refresh_all(get_tree())
+	_check(with_outline and (mesh0.get_surface_override_material(0) as ShaderMaterial).next_pass == null and not FxSettings.outlines(),
+		"Settings > Outlines adds the outline pass and removes it again (off by default)")
+	# Hit flash and status tint (instance uniforms on the mob's meshes).
+	var mob_mesh := mob.model().find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mob.take_hit(1.0, null)
+	await _frames(1)
+	var flash_now: float = float(mob_mesh.get_instance_shader_parameter(&"flash"))
+	await _seconds(PaintedLook.FLASH_SECONDS + 0.15)
+	var flash_after: float = float(mob_mesh.get_instance_shader_parameter(&"flash"))
+	_check(flash_now > 0.4 and flash_after < 0.01, "a hit flashes the mob white and fades (%.2f, then %.2f)" % [flash_now, flash_after])
+	mob.unit.guard.start(0.3, 5.0)
+	var guard_tint := PaintedLook.status_color(mob.unit)
+	PaintedLook.set_status_tint(mob.model(), guard_tint)
+	var tinted: Color = mob_mesh.get_instance_shader_parameter(&"status_tint")
+	mob.unit.guard.clear()
+	mob.unit.burst.start(0.3, 5.0)
+	var burst_tint := PaintedLook.status_color(mob.unit)
+	mob.unit.burst.clear()
+	_check(guard_tint == PaintedLook.TINT_GUARD and tinted == PaintedLook.TINT_GUARD and burst_tint == PaintedLook.TINT_BURST
+		and PaintedLook.status_color(mob.unit).a == 0.0, "Guard and Burst tint the creature that carries them; none, no tint")
+	spawner.release(mob)
+	main.queue_free()
+	await _frames(2)
+	WorldCombat.enabled = false
 
 
 ## Where the trainer stands survives a save: the map, the spot and facing (never a spot mid-fight), the load grace,

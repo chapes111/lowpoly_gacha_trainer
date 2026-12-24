@@ -21,3 +21,6 @@ catch_rate = 0.08
 wild_weight = 0
 in_gacha_pool = true
 placeholder_color = Color(0.25, 0.1, 0.4, 1)
+model_scale = 1.4
+plate_height = 1.47
+paint_preset = &"crystal"

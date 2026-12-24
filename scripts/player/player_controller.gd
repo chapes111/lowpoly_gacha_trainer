@@ -47,6 +47,23 @@ func _ready() -> void:
 	_sensor.area_entered.connect(_on_sensor_area_entered)
 	_sensor.area_exited.connect(_on_sensor_area_exited)
 	_setup_animations()
+	_add_character_light()
+
+
+## A soft warm fill on characters only (render layer PaintedLook.CHAR_LAYER), from above the camera's left
+## shoulder: it turns with the camera, so whatever the camera sees has a lit side. No shadows, no sky.
+func _add_character_light() -> void:
+	var light := DirectionalLight3D.new()
+	light.name = "CharacterLight"
+	light.light_color = Color(1.0, 0.9, 0.78)
+	light.light_energy = 0.38
+	light.light_cull_mask = PaintedLook.CHAR_LAYER
+	light.shadow_enabled = false
+	light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	light.rotation_degrees = Vector3(-38.0, 28.0, 0.0)
+	light.visible = PaintedLook.enabled
+	light.add_to_group(PaintedLook.LIGHT_GROUP)
+	_camera_rig.add_child(light)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -14,8 +14,9 @@ const DEATH_CLIPS: Array[StringName] = [&"Death"]
 
 
 ## A new instance of `scene` whose largest dimension is `fit_size`, centred on x/z, standing on y = 0 and
-## turned `yaw` radians (models face +Z). Returns null if the scene is missing or not a Node3D.
-static func instance_fitted(scene: PackedScene, fit_size: float, yaw: float = 0.0) -> Node3D:
+## turned `yaw` radians (models face +Z), with the painted look (PaintedLook, detail `preset`).
+## Returns null if the scene is missing or not a Node3D.
+static func instance_fitted(scene: PackedScene, fit_size: float, yaw: float = 0.0, preset: StringName = &"fur") -> Node3D:
 	if scene == null:
 		return null
 	var model := scene.instantiate() as Node3D
@@ -28,7 +29,15 @@ static func instance_fitted(scene: PackedScene, fit_size: float, yaw: float = 0.
 	model.rotation.y = yaw
 	var centre := box.get_center()
 	model.position = model.basis * Vector3(-centre.x, -box.position.y, -centre.z)
+	PaintedLook.apply(model, preset)
 	return model
+
+
+## A species in the world: fitted to `base_fit` x its model_scale, painted with its preset.
+static func instance_species(data: CreatureData, base_fit: float, yaw: float = 0.0) -> Node3D:
+	if data == null:
+		return null
+	return instance_fitted(data.model_scene, base_fit * data.model_scale, yaw, data.paint_preset)
 
 
 ## The model's AnimationPlayer (first one found), or null.

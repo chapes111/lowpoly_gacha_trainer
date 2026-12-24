@@ -194,6 +194,10 @@ func _run() -> void:
 		await _phase_larkhaven()
 	if _only.has("look"):
 		await _phase_look()
+	if _only.has("paint_ab"):
+		await _phase_paint_ab()
+	if _only.has("crowd"):
+		await _phase_crowd()
 	if _only.has("firstuse"):
 		await _phase_first_use()
 	if _wants("engage"):
@@ -1005,6 +1009,127 @@ func _phase_ortho() -> void:
 	if _shots != "":
 		big.save_png(_shots + "/ortho.png")
 	print("BENCH ortho saved ", big.get_size())
+
+
+## The painted look A/B (asked for by name): the same shots with the stock look, painted, and painted with outlines:
+## the trainer (chase view, close back and front), Elder Maren, Emberpup, Leafkit, Pebblepup and a targeted
+## Cinderfox with its nameplate and HP bar. <shot>_<off|painted|outlines>_desktop.png.
+const LOOKS: Array[String] = ["off", "painted", "outlines"]
+
+
+func _set_look(look: String) -> void:
+	FxSettings.set_outlines(look == "outlines")  # the bench's own settings file
+	PaintedLook.set_enabled(look != "off", get_tree())
+	await _wait(0.3)
+
+
+func _phase_paint_ab() -> void:
+	_status("painted look A/B")
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var row: Array = [[&"emberpup", 5], [&"leafkit", 4], [&"pebblepup", 5], [&"cinderfox", 16]]
+	var base := _on_ground(60.0, -60.0, 0.0)
+	var mobs: Array[WildMob] = []
+	for i: int in row.size():
+		var pos := _on_ground(base.x + i * 3.2, base.z, 0.0)
+		var mob: WildMob = spawner.mobs[i]
+		mob.spawn(CreatureInstance.create(CreatureDB.get_creature(row[i][0]), row[i][1]), pos, 0.0, pos, 0.0)
+		mobs.append(mob)
+	await _wait(0.5)
+	for m: WildMob in mobs:
+		m.set_physics_process(false)
+		m.rotation.y = 0.0
+	var free := Camera3D.new()
+	free.fov = 40.0
+	world.add_child(free)
+	var huds: Array[Node] = get_tree().get_nodes_in_group(&"hud")
+	var show_hud := func(on: bool) -> void:
+		for hud: Node in huds:
+			(hud as CanvasLayer).visible = on
+	var maren := (world.get_node("QuestManager/QuestTracker") as QuestTracker).giver_node(&"route1.elder_maren")
+	var trainer_at := _on_ground(30.0, 2.0)
+	for look: String in LOOKS:
+		await _set_look(look)
+		# The trainer in the chase view (4 m, with the HUD), then close from behind and the front.
+		show_hud.call(true)
+		cam.make_current()
+		_place(trainer_at, PI * 0.5, -14.0, 4.0)
+		await _wait(1.2)
+		await _shot("ab_trainer_chase_" + look)
+		show_hud.call(false)
+		var p: Vector3 = player.global_position
+		var fwd: Vector3 = -rig.global_transform.basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		free.make_current()
+		free.look_at_from_position(p - fwd * 3.0 + Vector3(0, 1.4, 0), p + Vector3(0, 0.8, 0))
+		await _shot("ab_trainer_back_" + look)
+		free.look_at_from_position(p + fwd * 3.0 + Vector3(0, 1.2, 0), p + Vector3(0, 0.75, 0))
+		await _shot("ab_trainer_front_" + look)
+		if maren != null:
+			var mp: Vector3 = maren.global_position
+			var mf: Vector3 = maren.global_transform.basis.z.normalized()
+			free.look_at_from_position(mp + mf * 2.8 + Vector3(0, 1.3, 0), mp + Vector3(0, 0.8, 0))
+			await _shot("ab_npc_maren_" + look)
+		player.teleport(_on_ground(base.x + 4.8, base.z + 10.0))
+		await _wait(0.4)
+		for i: int in 3:
+			var cp: Vector3 = mobs[i].global_position
+			free.look_at_from_position(cp + Vector3(0.9, 1.0, 2.4), cp + Vector3(0, 0.5, 0))
+			await _shot("ab_creature_%s_%s" % [row[i][0], look])
+	# The mob last (targeted: its nameplate and HP bar draw over everything), from the chase distance, HUD on.
+	show_hud.call(true)
+	wc.set_target(mobs[3])
+	mobs[3].update_bar_visibility()
+	var tp: Vector3 = mobs[3].global_position
+	for look: String in LOOKS:
+		await _set_look(look)
+		free.look_at_from_position(tp + Vector3(1.6, 2.3, 4.2), tp + Vector3(0, 0.9, 0))
+		await _shot("ab_mob_cinderfox_" + look)
+	wc.set_target(null)
+	cam.make_current()
+	free.queue_free()
+	await _set_look("painted")
+	FxSettings.set_outlines(false)
+	for m: WildMob in mobs:
+		spawner.release(m)
+	spawner.set_physics_process(true)
+
+
+## 40 mobs of mixed species in an arc 5-26 m in front of the chase camera, 8 s per look (asked for by name).
+func _phase_crowd() -> void:
+	_status("crowd: 40 mobs")
+	var spawner := world.get_node("MobSpawner") as MobSpawner
+	spawner.set_physics_process(false)
+	for m: WildMob in spawner.mobs:
+		spawner.release(m)
+	var species: Array[CreatureData] = CreatureDB.get_all_creatures()
+	var centre := Vector2(60.0, -60.0)
+	_place(_on_ground(centre.x, centre.y), 0.0, -16.0, 6.0)  # looking north (-Z)
+	await _wait(0.8)
+	for i: int in 40:
+		var ring: int = i / 10
+		var a: float = deg_to_rad(-55.0 + 110.0 * float(i % 10) / 9.0)
+		var r: float = 6.0 + ring * 6.5
+		var p := Vector2(centre.x + sin(a) * r, centre.y - cos(a) * r)
+		var pos := _on_ground(p.x, p.y, 0.5)
+		spawner.mobs[i].spawn(CreatureInstance.create(species[i % species.size()], 10), pos, 0.0, pos, 0.0)
+	await _wait(2.0)
+	var counts: Dictionary = {}
+	for look: String in LOOKS:
+		await _set_look(look)
+		await _measure("crowd_" + look, 8.0)
+		counts[look] = result["phases"]["crowd_" + look]["fps"]
+	await _shot("crowd_outlines")
+	print("BENCH crowd fps ", JSON.stringify(counts))
+	await _set_look("painted")
+	FxSettings.set_outlines(false)
+	for i: int in 40:
+		spawner.release(spawner.mobs[i])
+	spawner.set_physics_process(true)
 
 
 func _phase_fight() -> void:

@@ -13,6 +13,7 @@ var _level_spin: SpinBox
 var _volume_sliders: Dictionary = {}
 var _mute_check: CheckBox
 var _fx_check: CheckBox
+var _paint_check: CheckBox
 var _skip_cine_check: CheckBox
 var _step_spin: SpinBox
 var _tp_row: GridContainer
@@ -243,6 +244,11 @@ func _build_ui() -> void:
 	toggle_row.add_child(_mute_check)
 	toggle_row.add_child(_fx_check)
 	right.add_child(toggle_row)
+	_paint_check = CheckBox.new()
+	_paint_check.text = "Painted look (A/B)"
+	_paint_check.button_pressed = PaintedLook.enabled
+	_paint_check.toggled.connect(func(on: bool) -> void: PaintedLook.set_enabled(on, get_tree()))
+	right.add_child(_paint_check)
 	_skip_cine_check = CheckBox.new()
 	_skip_cine_check.text = "Skip summon cinematics"
 	_skip_cine_check.button_pressed = FxSettings.skips_summon_cinematics()
@@ -319,6 +325,7 @@ func _on_opened() -> void:
 		(_volume_sliders[bus] as HSlider).set_value_no_signal(AudioManager.get_volume(bus) * 100.0)
 	_mute_check.set_pressed_no_signal(AudioManager.is_muted())
 	_fx_check.set_pressed_no_signal(FxSettings.is_reduced())
+	_paint_check.set_pressed_no_signal(PaintedLook.enabled)
 	_skip_cine_check.set_pressed_no_signal(FxSettings.skips_summon_cinematics())
 	if _picker.item_count == 0:
 		_creatures = CreatureDB.get_all_creatures()

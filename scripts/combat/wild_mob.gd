@@ -27,6 +27,8 @@ const COLLISION_RADIUS: float = 0.45
 
 ## False while nothing may be aggroed (e.g. the whole team has fainted).
 static var aggro_enabled: bool = true
+## Longest side of a wild mob's model at model_scale 1 (CreatureData.model_scale scales it).
+const FIT_SIZE: float = 1.3
 ## No mob aggroes on its own before this time (Time.get_ticks_msec): the grace after loading a save.
 static var grace_until_msec: int = 0
 ## Mob damage multiplier on top of MOB_DAMAGE_SCALE (the tutorial lowers it).
@@ -234,6 +236,7 @@ func take_hit(amount: float, attacker: Node3D) -> bool:
 	if not is_hostile_target():
 		return false
 	unit.take_damage(amount)
+	PaintedLook.hit_flash(_model)
 	_sync_bar()
 	if unit.is_dead():
 		_enter(State.DEAD)
@@ -312,6 +315,7 @@ func remove() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	PaintedLook.tick_flash(_model, delta)
 	if _settle > 0:
 		_settle -= 1
 		return
@@ -504,6 +508,11 @@ func _set_asleep(on: bool) -> void:
 		_anim.active = not on
 
 
+## The species model (null while the placeholder shows).
+func model() -> Node3D:
+	return _model
+
+
 ## It already has this species' model.
 func wears(data: CreatureData) -> bool:
 	return data == _species
@@ -589,7 +598,9 @@ func _set_species(data: CreatureData) -> void:
 		_model.queue_free()
 		_model = null
 		_anim = null
-	_model = CreatureModel.instance_fitted(data.model_scene, 1.3)
+	_model = CreatureModel.instance_species(data, FIT_SIZE)
+	bar.position.y = data.plate_height
+	_nameplate.position.y = data.plate_height
 	_placeholder.visible = _model == null
 	if _model != null:
 		_pivot.add_child(_model)

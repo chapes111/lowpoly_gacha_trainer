@@ -12,6 +12,7 @@ extends Node3D
 ## `offset` (optional) shifts an off-centre model pivot; it is added after scaling, in slot space.
 ## `colors` (optional) recolours materials by name: {"leafsGreen": [r, g, b]} in sRGB, or the name of a set in the
 ## manifest's "_palettes". It also removes the metallic shine glTF gives materials that don't say otherwise.
+## `painted` (optional, characters): the painted look (PaintedLook), with `detail` px painted detail (256 default).
 
 const MANIFEST_PATH: String = "res://assets/asset_manifest.json"
 
@@ -63,6 +64,8 @@ func _ready() -> void:
 	bind_skins(model)
 	if entry is Dictionary and (entry as Dictionary).has("colors"):
 		_recolor(model, (entry as Dictionary)["colors"])
+	if entry is Dictionary and bool((entry as Dictionary).get("painted", false)):
+		PaintedLook.apply(model, &"", int((entry as Dictionary).get("detail", 256)))
 
 	var parent_node := get_parent()
 	for placeholder_name: String in placeholder_names:

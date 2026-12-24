@@ -1,16 +1,16 @@
 {
-  "_readme": "Maps asset ids to model files. If a file is missing the placeholder primitives stay. Entry = path string or {path, scale, y_offset, yaw_degrees, offset, colors}. colors = material name -> sRGB colour, or the name of a set in _palettes; a recoloured model also loses its metallic shine. Values were measured from each model's bounds: y_offset puts the lowest point on the ground, offset recentres off-centre pivots, yaw makes the model face +Z in its slot (the player faces -Z, its forward).",
+  "_readme": "Maps asset ids to model files. If a file is missing the placeholder primitives stay. Entry = path string or {path, scale, y_offset, yaw_degrees, offset, colors, painted, detail}. painted = the painted character look (PaintedLook), detail = its painted detail size in px (256 default). colors = material name -> sRGB colour, or the name of a set in _palettes; a recoloured model also loses its metallic shine. Values were measured from each model's bounds: y_offset puts the lowest point on the ground, offset recentres off-centre pivots, yaw makes the model face +Z in its slot (the player faces -Z, its forward).",
   "_palettes": {
     "nature": {"leafsGreen": [0.40, 0.57, 0.20], "leafsDark": [0.22, 0.42, 0.22], "woodBark": [0.46, 0.31, 0.19], "woodBarkDark": [0.38, 0.26, 0.17], "woodInner": [0.80, 0.63, 0.42], "grass": [0.40, 0.54, 0.21]},
     "rock": {"dirt": [0.57, 0.52, 0.45], "_defaultMat": [0.70, 0.65, 0.56], "grass": [0.40, 0.50, 0.21]},
     "mushroom": {"colorRed": [0.72, 0.20, 0.13], "_defaultMat": [0.90, 0.83, 0.70]}
   },
-  "player": {"path": "res://assets/models/characters/Elf.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 180.0},
-  "npc_worker_male": {"path": "res://assets/models/characters/Worker_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
-  "npc_worker_female": {"path": "res://assets/models/characters/Worker_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
-  "npc_elder": {"path": "res://assets/models/characters/OldClassy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
-  "npc_knight": {"path": "res://assets/models/characters/Knight_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
-  "npc_ranger": {"path": "res://assets/models/characters/Cowboy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0},
+  "player": {"path": "res://assets/models/characters/Elf.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 180.0, "painted": true, "detail": 512},
+  "npc_worker_male": {"path": "res://assets/models/characters/Worker_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0, "painted": true},
+  "npc_worker_female": {"path": "res://assets/models/characters/Worker_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0, "painted": true},
+  "npc_elder": {"path": "res://assets/models/characters/OldClassy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0, "painted": true},
+  "npc_knight": {"path": "res://assets/models/characters/Knight_Male.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0, "painted": true},
+  "npc_ranger": {"path": "res://assets/models/characters/Cowboy_Female.gltf", "scale": 0.54, "y_offset": 0.01, "yaw_degrees": 0.0, "painted": true},
   "tree": {"path": "res://assets/models/nature/tree_oak.glb", "scale": 4.5, "y_offset": 0.22, "yaw_degrees": 0.0, "colors": "nature"},
   "tree_alt": {"path": "res://assets/models/nature/tree_detailed.glb", "scale": 4.2, "y_offset": 0.21, "yaw_degrees": 0.0, "colors": "nature"},
   "slot_machine": {"path": "res://assets/models/slot_machine.glb", "scale": 1.0, "y_offset": 0.0, "yaw_degrees": 0.0},

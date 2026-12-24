@@ -577,7 +577,7 @@ func _make_reveal_object(result: GachaSystem.PullResult, _style: SummonStyle) ->
 	var root := Node3D.new()
 	root.name = "Reveal"
 	var height: float = FIT_SIZE
-	var model := CreatureModel.instance_fitted(result.data.model_scene, FIT_SIZE)
+	var model := CreatureModel.instance_fitted(result.data.model_scene, FIT_SIZE, 0.0, result.data.paint_preset)
 	if model != null:
 		model.name = "Model"
 		root.add_child(model)

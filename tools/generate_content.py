@@ -75,6 +75,23 @@ KITS = {
 }
 
 # id, name, tier, element, hp, atk, def, spd, moves, color, catch_rate, wild_weight
+# Looks in the world: (model_scale, painted preset). The HP bar height is measured from the models: the species'
+# height when fitted to 1.3 m on its longest side (rest pose; Quaternius flyers hover in it), times the scale, plus
+# PLATE_MARGIN. Re-measure HEIGHT_AT_FIT if a model changes.
+VISUALS = {
+    "emberpup": (1.0, "fur"), "leafkit": (0.95, "fur"), "pebblepup": (1.0, "skin"), "sparkmouse": (1.0, "fur"),
+    "splashling": (0.9, "scale"), "cinderfox": (1.15, "scale"), "reefclaw": (1.15, "skin"),
+    "thornstag": (1.05, "leather"), "voltlynx": (1.2, "fur"), "duskwolf": (1.4, "leather"),
+    "magmadrake": (1.5, "scale"), "tideserpent": (1.25, "scale"), "aurelion": (1.6, "fur"),
+    "nyxara": (1.4, "crystal"), "stormgeist": (1.4, "crystal"),
+}
+HEIGHT_AT_FIT = {
+    "aurelion": 0.96, "cinderfox": 0.46, "duskwolf": 0.40, "emberpup": 1.11, "leafkit": 1.20, "magmadrake": 0.68,
+    "nyxara": 0.73, "pebblepup": 0.46, "reefclaw": 0.47, "sparkmouse": 0.57, "splashling": 1.26, "stormgeist": 0.73,
+    "thornstag": 1.14, "tideserpent": 1.12, "voltlynx": 0.64,
+}
+PLATE_MARGIN = 0.45
+
 CREATURES = [
     # Commons
     ("emberpup", "Emberpup", "common", "fire", 45, 52, 43, 55, ["tackle", "ember"], (0.95, 0.42, 0.2), 0.55, 6.0),
@@ -198,12 +215,16 @@ def main():
             "wild_weight = %g\n"
             "in_gacha_pool = true\n"
             "placeholder_color = %s\n"
+            "model_scale = %g\n"
+            "plate_height = %g\n"
+            'paint_preset = &"%s"\n'
         ) % (
             3 if model else 2,
             '[ext_resource type="PackedScene" path="%s" id="2_model"]\n' % model if model else "",
             'model_scene = ExtResource("2_model")\n' if model else "",
             cid, name, TIER[tier], ELEM[elem], ROLE[role], hp, atk, df, spd, move_list, kit_list, catch,
-            "attack_range = %g\n" % reach if reach else "", wild, color(col))
+            "attack_range = %g\n" % reach if reach else "", wild, color(col),
+            VISUALS[cid][0], round(HEIGHT_AT_FIT[cid] * VISUALS[cid][0] + PLATE_MARGIN, 2), VISUALS[cid][1])
         write(path, text)
 
     print("Generated %d moves, %d roles and %d creatures." % (len(MOVES) + len(ABILITIES), len(ROLES), len(CREATURES)))

@@ -21,3 +21,6 @@ catch_rate = 0.35
 wild_weight = 2.5
 in_gacha_pool = true
 placeholder_color = Color(0.25, 0.65, 0.3, 1)
+model_scale = 1.05
+plate_height = 1.65
+paint_preset = &"leather"

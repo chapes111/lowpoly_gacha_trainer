@@ -22,3 +22,6 @@ attack_range = 15
 wild_weight = 10
 in_gacha_pool = true
 placeholder_color = Color(0.3, 0.6, 0.95, 1)
+model_scale = 0.9
+plate_height = 1.58
+paint_preset = &"scale"
