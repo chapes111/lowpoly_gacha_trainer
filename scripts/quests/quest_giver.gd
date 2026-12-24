@@ -74,6 +74,7 @@ func _build() -> void:
 	var slot := ModelSlot.new()
 	slot.name = "ModelSlot"
 	slot.asset_id = npc.model_id if npc != null else &""
+	slot.skin_tone = npc.skin_tone if npc != null else Color(0, 0, 0, 0)
 	slot.placeholder_names = PackedStringArray(["Placeholder"])
 	add_child(slot)
 	_play_idle(slot)

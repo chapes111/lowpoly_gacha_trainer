@@ -10,3 +10,4 @@ model_id = &"npc_knight"
 hub = "East Gate"
 position = Vector3(491, 8.49, 4)
 placeholder_color = Color(0.35, 0.35, 0.45, 1)
+skin_tone = Color(0.96, 0.8, 0.69, 1)

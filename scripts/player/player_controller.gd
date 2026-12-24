@@ -56,7 +56,7 @@ func _add_character_light() -> void:
 	var light := DirectionalLight3D.new()
 	light.name = "CharacterLight"
 	light.light_color = Color(1.0, 0.9, 0.78)
-	light.light_energy = 0.38
+	light.light_energy = 0.26
 	light.light_cull_mask = PaintedLook.CHAR_LAYER
 	light.shadow_enabled = false
 	light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY

@@ -5193,11 +5193,15 @@ func _check_companions(wc: WorldCombat, player: PlayerController, spawner: MobSp
 		u.focus = 0.0
 	wc.combat_text.set_process(false)
 	wc._process(0.05)
+	# Count only after deferred frees have run: on a busy machine frees queued by earlier steps (or by the fight)
+	# can still be pending when the count is taken, which read as a leak (+59) that wasn't one.
+	await _frames(2)
 	var objects: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	for i: int in 400:
 		foe.unit.hp = foe.unit.max_hp
 		foe.threat.tick(0.05)
 		wc._process(0.05)
+	await _frames(2)
 	var grown: int = int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects
 	_check(grown <= 2, "20 s of party combat leaves no objects behind (%+d)" % grown)
 	wc.combat_text.set_process(true)
@@ -5791,7 +5795,7 @@ func _test_map_framework() -> void:
 ## mobs, the companion), the CharacterLight, the A/B and outline toggles, hit flash and status tints, and the
 ## per-species size and HP-bar height.
 func _test_painted_look() -> void:
-	# Baked at import: every character and creature mesh has AO in COLOR and the smoothed normal in TANGENT.
+	# Baked at import: every character and creature mesh has AO in COLOR.
 	var unbaked: Array[String] = []
 	var meshes_seen: int = 0
 	for dir: String in ["res://assets/models/characters/", "res://assets/models/monsters/"]:
@@ -5902,6 +5906,27 @@ func _test_painted_look() -> void:
 	mob.unit.burst.clear()
 	_check(guard_tint == PaintedLook.TINT_GUARD and tinted == PaintedLook.TINT_GUARD and burst_tint == PaintedLook.TINT_BURST
 		and PaintedLook.status_color(mob.unit).a == 0.0, "Guard and Burst tint the creature that carries them; none, no tint")
+	# Skin: the trainer's from the manifest, each NPC's own (NpcData.skin_tone); never the glTF's near-black.
+	var skin_of := func(model: Node3D) -> Color:
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for i: int in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_material(i) != null and mi.mesh.surface_get_material(i).resource_name == "Skin":
+					var sm := mi.get_surface_override_material(i) as ShaderMaterial
+					return sm.get_shader_parameter(&"albedo_color") if sm != null else Color.BLACK
+		return Color.BLACK
+	var maren_npc: NpcData = load("res://resources/npcs/route1.elder_maren.tres")
+	var tones: Dictionary = {}
+	for npc_path: String in DirAccess.get_files_at("res://resources/npcs/"):
+		if npc_path.ends_with(".tres"):
+			tones[(load("res://resources/npcs/" + npc_path) as NpcData).skin_tone] = true
+	var trainer_skin: Color = skin_of.call(trainer_model)
+	var maren_skin: Color = skin_of.call(maren_model)
+	_check(trainer_skin.get_luminance() > 0.4 and maren_skin.is_equal_approx(maren_npc.skin_tone) and maren_npc.skin_tone.a > 0.0
+		and tones.size() >= 5, "the trainer and every NPC have a natural skin tone, varied (%d tones)" % tones.size())
+	_check(PaintedLook.clean_kind("Face") == 3 and PaintedLook.clean_kind("Eyes_White") == 1 and PaintedLook.clean_kind("Eyes_Pupil") == 2
+		and PaintedLook.clean_kind("Skin") == 0 and bool((mob_mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"atlas_cells")),
+		"eyes, noses, teeth and claws are kept clean (by atlas column on creatures, by material name on characters)")
 	spawner.release(mob)
 	main.queue_free()
 	await _frames(2)

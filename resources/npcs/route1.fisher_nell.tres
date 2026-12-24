@@ -10,3 +10,4 @@ model_id = &"npc_worker_male"
 hub = "Saltmarsh Landing"
 position = Vector3(251.5, 0.74, 306)
 placeholder_color = Color(0.3, 0.45, 0.6, 1)
+skin_tone = Color(0.87, 0.67, 0.52, 1)

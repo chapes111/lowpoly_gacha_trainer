@@ -243,7 +243,17 @@ Branch `feature/map-framework` (2026-12-21):
   presets, 256 and 512 px, `--check`). Settings > Outlines (off by default), F1 > Painted look (A/B).
   CreatureData `model_scale`, `plate_height` (replaces the fixed 1.9 m HP bar and nameplate) and `paint_preset`,
   set for all 15 species in `tools/generate_content.py`. Bench `only=paint_ab` (A/B shots) and `only=crowd` (40
-  mobs). Review pending.
+  mobs).
+- [x] Stage 1 tuning pass (2026-12-23, after the A/B review): lit band and fill lowered so sunlit parts keep their hue
+  (`tools/look_check.py`: under 5 % of a model's pixels clipped); painted detail darkens half as much, with broader,
+  softer strokes (scale kept); eyes, noses, teeth and claws clean (atlas columns 0-1 on creatures, material names on
+  characters), eye whites with one painted highlight; natural skin tones for the trainer (manifest `skin`) and every
+  NPC (`NpcData.skin_tone` from `maplib.skin_tone`), the characters' eyes painted dark; outlines along the vertex
+  normal (the baked TANGENT copy pushed the hull sideways), still off by default. Older issues: the target ring lies
+  just above the ground and is depth-tested; creature nameplates and the goal label are limited on screen and the
+  label keeps clear of the zone banner; HP bars 0.22 m over each species' head; the zone name updates right after a
+  teleport or whiteout; the leak check waits for deferred frees. Bench `only=lookfix` (masked shots, species
+  heights) and `only=model_check`. Review pending.
 - [ ] Stage 2: trainer and NPCs (pack comparison with the upgraded Elf as baseline, shared rig and AnimationTree,
   outfits, faces, NPC looks from data). Review.
 - [ ] Stage 3: creature spec, Pebblepup options, pilot of 3 with LODs. Review.

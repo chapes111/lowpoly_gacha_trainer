@@ -20,9 +20,9 @@ const SHADER_1S: Shader = preload("res://scripts/fx/painted_character.gdshader")
 const SHADER_2S: Shader = preload("res://scripts/fx/painted_character_2s.gdshader")
 const OUTLINE: Shader = preload("res://scripts/fx/painted_outline.gdshader")
 const PRESETS: Array[StringName] = [&"skin", &"cloth", &"leather", &"metal", &"fur", &"scale", &"crystal"]
-## Humanoid material names (Quaternius characters) -> preset; anything else is cloth.
+## Humanoid material names (Quaternius characters) -> preset; anything else is cloth. ("Face" is the eyes: clean.)
 const MATERIAL_PRESETS: Dictionary = {
-	"skin": &"skin", "face": &"skin", "hair": &"fur", "belt": &"leather", "detail": &"leather", "vest": &"leather",
+	"skin": &"skin", "hair": &"fur", "belt": &"leather", "detail": &"leather", "vest": &"leather",
 	"gold": &"metal", "armor": &"metal", "armor_dark": &"metal",
 }
 ## Status tints (rgb, a = amount).
@@ -111,10 +111,27 @@ static func material_for(base: BaseMaterial3D, preset: StringName, size: int) ->
 	if base.albedo_texture != null:
 		mat.set_shader_parameter(&"albedo_tex", base.albedo_texture)
 	mat.set_shader_parameter(&"detail_tex", detail_texture(p, size))
+	# A creature's palette atlas marks its eyes, nose, teeth and claws by column; flat-colour models by name.
+	mat.set_shader_parameter(&"atlas_cells", preset != &"" and base.albedo_texture != null)
+	mat.set_shader_parameter(&"clean_kind", clean_kind(base.resource_name))
 	if outlined:
 		mat.next_pass = outline_material()
 	_cache[key] = mat
 	return mat
+
+
+## 1 for eye whites (no painted detail, a clean white with a highlight), 2 for pupils and other dark details (no
+## detail), 3 for a whole eye painted dark with a highlight, else 0. By material name: Quaternius characters ("Face"
+## is their eyes: white on the old near-black skin, dark on a natural one) and animals ("Eyes_White" ...).
+static func clean_kind(material_name: String) -> int:
+	var n: String = material_name.to_lower()
+	if n == "face":
+		return 3
+	if n == "eyes_white":
+		return 1
+	if n.begins_with("eye") or n == "black":
+		return 2
+	return 0
 
 
 static func preset_for_material(material_name: String) -> StringName:
