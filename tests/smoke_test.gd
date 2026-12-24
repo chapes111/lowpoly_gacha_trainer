@@ -1705,6 +1705,34 @@ func _test_zones() -> void:
 const OLD_SAVE_FIXTURE: String = "res://tests/fixtures/pre_xp_save.tres"
 
 
+## Catching an owned species at a higher level raises yours to it, keeping the +5% duplicate bonus.
+func _test_catch_raises_level() -> void:
+	GameManager.save_data.roster.clear()
+	var mine := _make(&"leafkit", 5)
+	mine.xp = 7
+	mine.current_hp = 3
+	GameManager.save_data.roster.append(mine)
+	var lines: Array[String] = []
+	var max_before: int = _make(&"leafkit", 5).get_max_hp()
+	var result := BattleRewards.capture(_make(&"leafkit", 19), [] as Array[CreatureInstance], lines)
+	var want := _make(&"leafkit", 19)
+	want.duplicates = 1
+	_check(result.caught == mine and mine.level == 19 and mine.duplicates == 1 and mine.xp == 7 and GameManager.get_roster().size() == 1
+		and mine.get_max_hp() == want.get_max_hp() and mine.current_hp >= 3 + want.get_max_hp() - ceili(max_before * 1.05) and mine.current_hp < mine.get_max_hp(),
+		"catching an owned species at a higher level raises yours and keeps the +5%% (Lv %d, HP %d/%d)" % [mine.level, mine.current_hp, mine.get_max_hp()])
+	_check(result.raised_to == 19 and lines.has("Your Leafkit is now Lv 19, like the one you caught!") and result.level_ups.size() == 1
+		and result.level_ups[0]["old_level"] == 5 and result.level_ups[0]["new_level"] == 19, "the catch message says the new level")
+	lines.clear()
+	result = BattleRewards.capture(_make(&"leafkit", 8), [] as Array[CreatureInstance], lines)
+	_check(mine.level == 19 and mine.duplicates == 2 and result.raised_to == 0 and result.level_ups.is_empty()
+		and not lines.any(func(l: String) -> bool: return l.contains("is now Lv")), "a lower-level catch only adds the duplicate bonus")
+	mine.current_hp = 0
+	BattleRewards.capture(_make(&"leafkit", 25), [] as Array[CreatureInstance], lines)
+	_check(mine.level == 25 and mine.current_hp == 0, "a fainted creature is raised but stays fainted")
+	GameManager.add_creature(mine.data, 40)
+	_check(mine.level == 25 and mine.duplicates == 4, "a summon duplicate doesn't change the level")
+
+
 func _make(id: StringName, level: int) -> CreatureInstance:
 	return CreatureInstance.create(CreatureDB.get_creature(id), level)
 
@@ -1847,6 +1875,7 @@ func _test_leveling() -> void:
 	_check(state.phase == BattleState.Phase.CAUGHT and catcher.xp == state.xp_awarded
 		and state.xp_awarded >= floori(base_catch * 0.9) and state.xp_awarded <= ceili(base_catch * 1.1),
 		"capture gives 50%% (%d XP vs full ~%.0f)" % [state.xp_awarded, Leveling.base_reward(target)])
+	_test_catch_raises_level()
 	var runner := _make(&"voltlynx", 30)
 	GameManager.save_data.roster.clear()
 	GameManager.save_data.roster.append(runner)
@@ -4819,6 +4848,28 @@ func _test_open_world_party() -> void:
 	_check(_roster_ids()[0] == &"pebblepup" and wc.unit.inst.data.id == &"pebblepup" and GameManager.get_active() == GameManager.get_party()[0],
 		"Set as active moves the creature to slot 1 and puts it in the world")
 	party.close()
+	# A world catch of the fighting creature's own species, at a higher level.
+	var fighter: CombatUnit = wc.unit
+	var prey := _place_mob(spawner, 2, &"pebblepup", 12, wc.avatar.global_position + Vector3(0.0, 0.0, -3.0))
+	prey.set_physics_process(false)
+	var said: Array[String] = []
+	var on_text := func(_at: Vector3, text: String, _kind: int, _crit: bool) -> void: said.append(text)
+	wc.floating_text.connect(on_text)
+	notices.clear()
+	for attempt: int in 40:
+		if not prey.is_alive():
+			break
+		GameManager.add_item(&"ultra_orb", 1)
+		prey.unit.hp = 1.0
+		wc.orb_item = CreatureDB.get_item(&"ultra_orb")
+		wc._orb_target = prey
+		wc._finish_orb()
+	wc.floating_text.disconnect(on_text)
+	var normal: int = fighter.inst.get_max_hp()
+	_check(fighter.inst.level == 12 and said.has("Gotcha! Pebblepup - yours is now Lv 12") and notices.has("Pebblepup grew to Lv 12!")
+		and is_equal_approx(fighter.max_hp, float(normal) * CombatConfig.HP_SCALE * fighter.role.hp_mult) and fighter.inst.current_hp <= normal,
+		"a world catch raises the fighting creature, updates its HP and says so")
+	wc.end_possession()
 	_check(GameManager._input_locks == 0, "no input lock left after the open-world checks")
 	WildMob.aggro_enabled = true
 	main.queue_free()
