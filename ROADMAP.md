@@ -249,6 +249,9 @@ Branch `feature/map-framework` (2026-12-21):
 - [ ] Stage 3: creature spec, Pebblepup options, pilot of 3 with LODs. Review.
 - [ ] Stage 4: roll-out plan for the other 12 species (with a species/model mismatch audit).
 
+Branch `feature/catch-up-xp`:
+- [x] Catching an owned species at a higher level raises yours to it (+5% kept; summons don't change levels)
+
 ## Test checklist
 Slots, shrine, battle, party, levelling, zones and the shop are re-checked automatically by `tests/smoke_test.tscn`; the rest were verified by hand (2026-12-17).
 - [x] Walk, jump, orbit (RMB/LMB), zoom; camera does not clip through the tavern walls
