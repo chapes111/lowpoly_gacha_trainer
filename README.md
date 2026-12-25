@@ -152,6 +152,15 @@ locked inside, and a creature that faints in a won fight gets up at 25% HP. No d
   (`tests/world_bench.tscn -- only=ortho`, then `bake_map.py --render`). Lossless WebP masters in git, imported
   as lossy WebP (0.9 and 0.85). Rerun both when the ground changes.
 
+**The Mournbriar** (dungeon, stage 2: walk only, no creatures yet). The Briar Gate on Larkhaven's north edge opens
+after "Thinning the Moor" (or F1: "Open all gates", or pick the map and Travel). You go in with party slots 1-3. A
+forest maze with a chest loop and two dead ends; glowing mushrooms mark the main path. F1 "Dungeon light" switches
+between dim and bright. A save made inside loads you at the entrance. The layout is `tools/maps/mournbriar.py`
+(`walkable()` drives the banks, the trees and the path grid); rebuild with `generate_heightmap.py`,
+`generate_quests.py`, `tools/bake_terrain3d.tscn`, `generate_camps.py` and `generate_world.py`, then the map images.
+`godot --resolution 1920x1080 res://tests/world_bench.tscn -- only=dungeon novsync shots=DIR` takes screenshots and
+measures fps.
+
 ## Where things are
 - **Tavern** (west, door faces south): 3 slot machines against the back wall.
 - **Shrine** (plaza, east of the tavern): summon creatures, view roster, free team heal.
@@ -189,7 +198,7 @@ res://
 │   ├── wild_zone_data.gd          # WildZoneData: a wild area's encounter table (+ wild_entry.gd: species, weight, levels)
 │   ├── quest_data.gd, objective_data.gd, npc_data.gd  # quests, their objectives, quest givers
 │   ├── map_data.gd, map_poi.gd    # MapData (bounds, texture, places) and MapPoi (village, hub, gate)
-│   ├── maps/<id>.tres             # each map's data: Route 1, Larkhaven (tools/generate_quests.py)
+│   ├── maps/<id>.tres             # each map's data: Route 1, Larkhaven, the Mournbriar (tools/generate_quests.py)
 │   ├── save_data.gd               # SaveData (saved to user://savegame.tres)
 │   ├── creatures/*.tres           # 15 species (5 Common, 4 Rare, 3 Epic, 3 Legendary)
 │   ├── moves/*.tres               # 17 moves

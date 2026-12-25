@@ -34,6 +34,9 @@ const ROCK_SLOPE: float = 45.0
 const TREE_GAP: float = 3.4
 ## Collider sizes come in steps of this much scale, so cells share a handful of shapes.
 const SIZE_STEP: float = 0.1
+## Group of the meshes of trees whose crowns hang over a way.
+const OVERHANG: StringName = &"overhang_trees"
+const OVER_SUFFIX: String = "|over"
 
 var instance_total: int = 0
 var collider_total: int = 0
@@ -52,13 +55,17 @@ func _ready() -> void:
 	_rng.seed = SCATTER_SEED
 	_map = MapRoot.data_of(self)
 	_place_groves(load_groves(_map))
+	_place_trees(load_trees(_map))
 	_place_lone_trees()
 	_place_rocks()
-	for id: String in _placed:
+	for key: String in _placed:
+		var id: String = key.trim_suffix(OVER_SUFFIX)
 		var parts: Array[Dictionary] = _mesh_parts(id)
-		for cell: Vector2i in _placed[id]:
+		for cell: Vector2i in _placed[key]:
 			for part: Dictionary in parts:
-				_add_cell(_placed[id][cell], part, _cell_origin(cell), float(KINDS[id]["range"]))
+				var node := _add_cell(_placed[key][cell], part, _cell_origin(cell), float(KINDS[id]["range"]))
+				if key.ends_with(OVER_SUFFIX):
+					node.add_to_group(OVERHANG)
 	_placed.clear()
 
 
@@ -68,6 +75,34 @@ static func load_groves(map: MapData = null) -> Array:
 	var path: String = m.terrain_dir.path_join("terrain.json")
 	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	return (meta as Dictionary).get("groves", []) if meta is Dictionary else []
+
+
+## [x, z, kind, scale, overhangs] each: a map's explicit trees (a maze's walls of forest), from terrain.json.
+static func load_trees(map: MapData = null) -> Array:
+	var m: MapData = map if map != null else MapManager.current()
+	var path: String = m.terrain_dir.path_join("terrain.json")
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return (meta as Dictionary).get("trees", []) if meta is Dictionary else []
+
+
+## The explicit trees stand exactly where they are listed, with no colliders (the ground under them can't be reached).
+## Those whose crowns hang over a way go into their own meshes (group OVERHANG), so the map render can leave them out.
+func _place_trees(trees: Array) -> void:
+	for t: Array in trees:
+		var x: float = float(t[0])
+		var z: float = float(t[1])
+		var id: String = t[2]
+		var turn := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(t[3]))
+		var light: float = _rng.randf_range(0.66, 0.9)
+		var tint := Color(light * 0.9, light, light * _rng.randf_range(0.86, 1.0))
+		var cell := Vector2i(floori(x / CELL), floori(z / CELL))
+		var key: String = id + OVER_SUFFIX if int(t[4]) == 1 else id
+		if not _placed.has(key):
+			_placed[key] = {}
+		if not (_placed[key] as Dictionary).has(cell):
+			_placed[key][cell] = []
+		(_placed[key][cell] as Array).append([Transform3D(turn, Vector3(x, WorldTerrain.height_at(x, z) - 0.2, z)), tint])
+		instance_total += 1
 
 
 ## Nothing grows this close to a quest giver (the hub's props stand within about 6 m).
@@ -206,7 +241,7 @@ func _add_collider(cell: Vector2i, id: String, at: Vector3, size: float) -> void
 	collider_total += 1
 
 
-func _add_cell(items: Array, part: Dictionary, origin: Vector3, view_range: float) -> void:
+func _add_cell(items: Array, part: Dictionary, origin: Vector3, view_range: float) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -222,6 +257,7 @@ func _add_cell(items: Array, part: Dictionary, origin: Vector3, view_range: floa
 	node.position = origin
 	node.visibility_range_end = view_range
 	add_child(node)
+	return node
 
 
 ## The model's meshes with their transforms (manifest scale and offsets applied), or a primitive if missing.

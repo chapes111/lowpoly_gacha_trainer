@@ -190,6 +190,10 @@ func _run() -> void:
 		await _phase_map()
 	if _only.has("ortho"):
 		await _phase_ortho()
+	if _only.has("dungeon"):
+		await _phase_dungeon()
+		_finish()
+		return
 	if _only.has("gates"):
 		await _phase_gates()
 	if _only.has("larkhaven"):
@@ -968,6 +972,73 @@ func _phase_map() -> void:
 	await _wait(1.0)  # let the close sound finish before the bench quits
 
 
+## only=dungeon (asked for by name): a dungeon map (map=<id>, default mournbriar) with the test trio. Shots of every
+## clearing and three lanes in both light settings, then the fps of every view down a way and four ways round each
+## clearing, and a long measure of the worst. Run with --resolution 1920x1080 and novsync.
+func _phase_dungeon() -> void:
+	_status("dungeon")
+	var id: StringName = _map_id if _map_id != &"" else &"mournbriar"
+	GameManager.use_test_trio()
+	(world.get_node("MapManager") as MapManager).load_initial(id)
+	await _wait(3.0)
+	var map: MapData = MapManager.current()
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(map.terrain_dir.path_join("terrain.json")))["layout"]
+	var views: Array = []  # [name, position, yaw]
+	var looks: Array = []
+	for c: Array in layout["clearings"]:
+		var centre := Vector2(c[1], c[2])
+		var target := centre + Vector2(0.0, -1.0)
+		for mark: Array in layout["landmarks"]:
+			if mark[0] == c[0]:
+				target = Vector2(mark[1], mark[2])
+		var to := (target - centre).normalized()
+		var at := centre - to * float(c[3]) * 0.55
+		looks.append([String(c[0]), _on_ground(at.x, at.y, 0.3), atan2(-to.x, -to.y)])
+		if target != centre + Vector2(0.0, -1.0):  # its landmark from close by, the trainer off to one side
+			var near := target - to * 9.0 + to.orthogonal() * 3.0
+			var face := (target - near).normalized()
+			looks.append(["%s_mark" % c[0], _on_ground(near.x, near.y, 0.3), atan2(-face.x, -face.y)])
+		for k: int in 4:
+			views.append(["%s_%d" % [c[0], k], _on_ground(c[1], c[2], 0.3), k * PI * 0.5])
+	for i: int in (layout["lanes"] as Array).size():
+		var lane: Array = layout["lanes"][i]
+		for k: int in lane.size() - 1:
+			var a := Vector2(lane[k][0], lane[k][1])
+			var b := Vector2(lane[k + 1][0], lane[k + 1][1])
+			var mid := a.lerp(b, 0.35)
+			var dir := (b - a).normalized()
+			views.append(["lane%d_%d" % [i, k], _on_ground(mid.x, mid.y, 0.3), atan2(-dir.x, -dir.y)])
+			views.append(["lane%d_%d_back" % [i, k], _on_ground(mid.x, mid.y, 0.3), atan2(dir.x, dir.y)])
+			if i < 3 and k == 1:
+				looks.append(["lane%d" % i, _on_ground(mid.x, mid.y, 0.3), atan2(-dir.x, -dir.y)])
+	var wc := world.get_node("WorldCombat") as WorldCombat
+	for bright: bool in [false, true]:
+		MapLight.bright = bright
+		get_tree().call_group(MapLight.GROUP, &"apply")
+		var light: String = "bright" if bright else "dim"
+		for look: Array in looks:
+			_place(look[1], look[2], -14.0, 8.0)
+			wc.avatar.snap_to_trainer()
+			await _wait(2.2)
+			await _shot("%s_%s" % [look[0], light])
+		var worst: Array = []
+		var worst_fps: float = INF
+		for view: Array in views:
+			_place(view[1], view[2], -10.0, 9.0)
+			await _wait(0.35)
+			_begin()
+			await _wait(0.6)
+			var fps: float = _end("sweep")["fps"]
+			if fps < worst_fps:
+				worst_fps = fps
+				worst = view
+		_place(worst[1], worst[2], -10.0, 9.0)
+		await _measure("dungeon_worst_%s_%s" % [light, worst[0]], 6.0)
+		await _shot("worst_%s" % light)
+	MapLight.bright = false
+	GameManager.end_test()
+
+
 ## A top-down orthographic render of the whole map in ORTHO_TILE m tiles, saved as <shots>/ortho.png (2 px per
 ## metre) for tools/bake_map.py --render. Run with --resolution 512x512; the player, mobs, beam, 3D labels, the
 ## mountain backdrop and the HUD are hidden and the fog is off.
@@ -986,7 +1057,12 @@ func _phase_ortho() -> void:
 	for n: Node in world.find_children("*", "Node3D", true, false):
 		if n is WildMob or n is GoalMarker or n is Label3D or n == player:
 			(n as Node3D).visible = false
-	(world.get_node("Map/Backdrop") as Node3D).visible = false  # the mountain ring reaches inside the map's edge
+	var backdrop := world.get_node_or_null("Map/Backdrop") as Node3D
+	if backdrop != null:
+		backdrop.visible = false  # the mountain ring reaches inside the map's edge
+	get_tree().call_group(WorldScatter.OVERHANG, &"hide")  # crowns over a way would hide it on the minimap
+	MapLight.bright = true
+	get_tree().call_group(MapLight.GROUP, &"apply")
 	(world.get_node("WorldCombat") as WorldCombat).avatar.visible = false
 	var env: Environment = (world.get_node("Map/WorldEnvironment") as WorldEnvironment).environment
 	env.fog_enabled = false

@@ -12966,6 +12966,81 @@ text = "Road closed, coming soon"
 font_size = 44
 outline_size = 12
 
+[node name="Gate_briar_gate" type="Area3D" parent="Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -40, 14.5, -246)
+script = ExtResource("ext_19")
+gate_id = &"larkhaven.briar_gate"
+
+[node name="Arch" type="Node3D" parent="Gates/Gate_briar_gate"]
+
+[node name="PostL" type="StaticBody3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Arch/PostL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_483")
+material_override = SubResource("StandardMaterial3D_165")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_briar_gate/Arch/PostL"]
+shape = SubResource("BoxShape3D_484")
+
+[node name="PostR" type="StaticBody3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Arch/PostR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_483")
+material_override = SubResource("StandardMaterial3D_165")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_briar_gate/Arch/PostR"]
+shape = SubResource("BoxShape3D_484")
+
+[node name="Beam" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 0)
+mesh = SubResource("BoxMesh_485")
+material_override = SubResource("StandardMaterial3D_152")
+
+[node name="CapL" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_486")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="CapR" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_486")
+material_override = SubResource("StandardMaterial3D_143")
+
+[node name="NameFront" type="Label3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4.3, 0.67)
+pixel_size = 0.011
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Briar Gate"
+font_size = 56
+outline_size = 12
+
+[node name="NameBack" type="Label3D" parent="Gates/Gate_briar_gate/Arch"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0, 4.3, -0.67)
+pixel_size = 0.011
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Briar Gate"
+font_size = 56
+outline_size = 12
+
+[node name="Barrier" type="Node3D" parent="Gates/Gate_briar_gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+
+[node name="LogA" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Barrier"]
+transform = Transform3D(0.951057, -0.309017, 0, 0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_487")
+material_override = SubResource("StandardMaterial3D_152")
+
+[node name="LogB" type="MeshInstance3D" parent="Gates/Gate_briar_gate/Barrier"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_487")
+material_override = SubResource("StandardMaterial3D_152")
+
 [node name="West Gate" type="Marker3D" parent="TeleportPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -230, 0.932, -7)
 

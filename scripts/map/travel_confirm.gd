@@ -5,6 +5,8 @@ extends ModalUI
 signal answered(travel: bool)
 
 var title_label: Label
+## The team going into a dungeon, or what leaving one does; hidden when there is nothing to say.
+var details_label: Label
 var travel_button: Button
 var stay_button: Button
 var _answered: bool = false
@@ -29,6 +31,9 @@ func _build_ui() -> void:
 	title_label = UIKit.make_label("", 22, Color(1.0, 0.9, 0.62), true)
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(title_label)
+	details_label = UIKit.make_label("", 17, Color(0.9, 0.86, 0.76), true)
+	details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(details_label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
@@ -42,8 +47,10 @@ func _build_ui() -> void:
 
 
 ## Asks about travelling to `destination` (the map's name with its level band).
-func ask(destination: String) -> void:
+func ask(destination: String, details: String = "") -> void:
 	title_label.text = "Travel to %s?" % destination
+	details_label.text = details
+	details_label.visible = not details.is_empty()
 	_answered = false
 	open()
 

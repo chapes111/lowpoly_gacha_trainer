@@ -64,6 +64,27 @@ def quest_hubs(s):
                 solid_prop(s, "Logs", p, 0, 0, 0, "log_stack", (1.25, 1.05, 2.1), TIMBER)
 
 
+def light_settings(s, lights):
+    """The map's own light and fog settings (tools/maps/<id>.py LIGHTS): a MapLight node holds one Environment per
+    setting and applies the chosen one to WorldEnvironment, the sun and the characters' fill light."""
+    props = {"script": 'ExtResource("%s")' % s.ext_resource("Script", "res://scripts/world/map_light.gd")}
+    for name, l in lights.items():
+        sky_mat = s.sub("ProceduralSkyMaterial", {
+            "sky_top_color": color(l["sky_top"]), "sky_horizon_color": color(l["sky_horizon"]), "sky_curve": "0.2",
+            "ground_horizon_color": color(l["sky_horizon"]), "ground_bottom_color": color(l["fog"])})
+        env = s.sub("Environment", {
+            "background_mode": "2", "sky": 'SubResource("%s")' % s.sub("Sky", {"sky_material": 'SubResource("%s")' % sky_mat}),
+            "ambient_light_source": "2", "ambient_light_color": color(l["ambient"]),
+            "ambient_light_energy": "%g" % l["ambient_energy"], "tonemap_mode": "2",
+            "tonemap_exposure": "%g" % l["exposure"], "tonemap_white": "6.0", "fog_enabled": "true",
+            "fog_light_color": color(l["fog"]), "fog_density": "%g" % l["fog_density"], "fog_sky_affect": "0.6"})
+        props["%s_environment" % name] = 'SubResource("%s")' % env
+        props["%s_sun_color" % name] = color(l["sun"])
+        props["%s_sun_energy" % name] = "%g" % l["sun_energy"]
+        props["%s_character_energy" % name] = "%g" % l["character_energy"]
+    s.node("MapLight", "Node", ".", props)
+
+
 def build_map():
     """scenes/maps/<id>.tscn: everything of one map."""
     s = SceneBuilder()
@@ -107,6 +128,7 @@ def build_map():
         "fog_height_density": "0.03",
     })
 
+    lights = getattr(M, "LIGHTS", None)
     s.node(M.ID.capitalize(), "Node3D", None, {"script": 'ExtResource("%s")' % r_root, "map_id": '&"%s"' % M.ID})
     s.node("WorldEnvironment", "WorldEnvironment", ".", {"environment": 'SubResource("%s")' % env})
     s.node("Sun", "DirectionalLight3D", ".", {
@@ -117,6 +139,8 @@ def build_map():
         "directional_shadow_max_distance": "110.0",
     })
     s.node("SpawnPoint", "Marker3D", ".", {"transform": xform(*M.SPAWN)})
+    if lights:
+        light_settings(s, lights)
 
     # Terrain -------------------------------------------------------------
     s.group("Terrain")
@@ -142,7 +166,8 @@ def build_map():
         shape = s.sub("BoxShape3D", {"size": vec3(*size)})
         s.node("Wall%d" % i, "CollisionShape3D", "Terrain/WorldBounds", {
             "transform": xform(*pos), "shape": 'SubResource("%s")' % shape})
-    mountains(s)
+    if getattr(M, "BACKDROP", True):
+        mountains(s)
     for _ in range(112):  # draws the old backdrop used: keeps every tree and rock where it was
         rng.random()
 

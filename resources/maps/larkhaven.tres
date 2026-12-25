@@ -31,6 +31,15 @@ position = Vector2(235, 8)
 hub = "East Gate"
 always_known = false
 
+[sub_resource type="Resource" id="Poi_3"]
+script = ExtResource("2_poi")
+id = &"larkhaven.briar_gate"
+display_name = "Briar Gate"
+kind = 2
+position = Vector2(-40, -246)
+hub = ""
+always_known = false
+
 [sub_resource type="Resource" id="Gate_0"]
 script = ExtResource("3_gate")
 id = &"larkhaven.west_gate"
@@ -57,6 +66,19 @@ arrival_yaw = 1.5708
 unlock_quest = &""
 closed_text = "Road closed, coming soon"
 
+[sub_resource type="Resource" id="Gate_2"]
+script = ExtResource("3_gate")
+id = &"larkhaven.briar_gate"
+display_name = "Briar Gate"
+position = Vector3(-40, 14.5, -246)
+radius = 3.5
+target_map = &"mournbriar"
+target_gate = &"mournbriar.exit"
+arrival_position = Vector3(-40, 15.028, -236)
+arrival_yaw = 3.14159
+unlock_quest = &"larkhaven.thinning_moor"
+closed_text = ""
+
 [resource]
 script = ExtResource("1_map")
 id = &"larkhaven"
@@ -71,12 +93,12 @@ ground_scene = "res://assets/terrain/larkhaven/ground.tscn"
 spawn = Vector3(0, 0.5, -10)
 safe_zones = PackedVector4Array(0, 0, 72, 1e+06)
 scatter_half = 244
-scatter_clear_circles = PackedVector3Array(0, 0, 82, -246, 0, 18, 246, 0, 18)
+scatter_clear_circles = PackedVector3Array(0, 0, 82, -246, 0, 18, 246, 0, 18, -40, -246, 18)
 scatter_clear_boxes = PackedVector4Array()
 place_circles = PackedVector3Array(-215, 0, 34, 215, 0, 34)
 place_names = PackedStringArray("West Road", "East Road")
 terrain_collision_radius = 192
 texture_path = "res://assets/map/larkhaven.webp"
 minimap_texture_path = "res://assets/map/larkhaven_minimap.webp"
-pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1"), SubResource("Poi_2")])
-gates = Array[ExtResource("3_gate")]([SubResource("Gate_0"), SubResource("Gate_1")])
+pois = Array[ExtResource("2_poi")]([SubResource("Poi_0"), SubResource("Poi_1"), SubResource("Poi_2"), SubResource("Poi_3")])
+gates = Array[ExtResource("3_gate")]([SubResource("Gate_0"), SubResource("Gate_1"), SubResource("Gate_2")])

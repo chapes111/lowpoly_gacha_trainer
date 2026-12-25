@@ -60,7 +60,7 @@ func _ready() -> void:
 
 func _apply_texture() -> void:
 	var tex := map.get_texture() if map != null else null
-	image.texture = tex
+	image.texture = _view_texture(tex) if tex != null else null
 	image.self_modulate = Color.WHITE
 	if tex == null:
 		image.self_modulate = Color(0.78, 0.7, 0.52)
@@ -203,7 +203,7 @@ func layout_labels(side: Vector2) -> Array[Rect2]:
 		var label := area_labels[i]
 		var name_text: String = area.display_name if known else "???"
 		var full_text: String = name_text + ("\n" + area.level_text() if known else "")
-		var center: Vector2 = MapMath.world_to_uv(map, area.center) * side
+		var center: Vector2 = _view_uv(area.center) * side
 		var full := _inside(_text_rect(font, full_text, center), side)
 		var short := _inside(_text_rect(font, name_text, center), side)
 		var use_full: bool = known and _is_free(full, rects) and _is_free(full, fixed)
@@ -266,11 +266,30 @@ static func is_area_discovered(area: AreaData) -> bool:
 
 
 func world_to_overlay(world: Vector2) -> Vector2:
-	return MapMath.world_to_uv(map, world) * overlay.size
+	return _view_uv(world) * overlay.size
 
 
 func overlay_to_world(px: Vector2) -> Vector2:
-	return MapMath.uv_to_world(map, px / overlay.size)
+	var view := map.view_rect()
+	return view.position + px / overlay.size * view.size
+
+
+## A world position in the shown square: (0, 0) its north-west corner, (1, 1) its south-east (MapData.view_rect).
+func _view_uv(world: Vector2) -> Vector2:
+	var view := map.view_rect()
+	return (world - view.position) / view.size
+
+
+## The part of the baked texture (which covers the whole map) inside the shown square.
+func _view_texture(tex: Texture2D) -> Texture2D:
+	var view := map.view_rect()
+	if view == Rect2(map.world_min, map.size()):
+		return tex
+	var part := AtlasTexture.new()
+	part.atlas = tex
+	var per_m: Vector2 = tex.get_size() / map.size()
+	part.region = Rect2((view.position - map.world_min) * per_m, view.size * per_m)
+	return part
 
 
 ## The area under an overlay point, or null.
@@ -382,7 +401,7 @@ func _draw_overlay() -> void:
 	if map == null:
 		return
 	_draw_frame_art()
-	var px_per_m: float = overlay.size.x / map.size().x
+	var px_per_m: float = overlay.size.x / map.view_rect().size.x
 	for area: AreaData in _areas:
 		var c := world_to_overlay(area.center)
 		var r: float = area.radius * px_per_m

@@ -259,6 +259,12 @@ def map_tres(spots):
     lines += gate_subs()
     half = M.SIZE // 2  # the baked textures cover the whole heightmap (tools/bake_map.py)
     circles = ", ".join("%g, %g, %g" % c for c in M.SCATTER_CLEAR_CIRCLES)
+    extra = []  # only for maps that set them
+    if hasattr(M, "LEVEL_BAND"):
+        extra.append("band = Vector2i(%d, %d)" % M.LEVEL_BAND)
+    if hasattr(M, "MAP_VIEW"):
+        x0, z0, x1, z1 = M.MAP_VIEW
+        extra.append("view = Rect2(%g, %g, %g, %g)" % (x0, z0, x1 - x0, z1 - z0))
     lines += ["[resource]", 'script = ExtResource("1_map")', 'id = &"%s"' % MAP, "display_name = %s" % q(M.NAME),
               "kind = %d" % MAP_KIND[M.KIND], "town_name = %s" % q(M.TOWN_NAME),
               "world_min = Vector2(%g, %g)" % (-half, -half), "world_max = Vector2(%g, %g)" % (half, half),
@@ -269,6 +275,7 @@ def map_tres(spots):
               "scatter_clear_boxes = %s" % packed4(M.SCATTER_CLEAR_BOXES),
               "place_circles = PackedVector3Array(%s)" % ", ".join("%g, %g, %g" % (x, z, r) for _, x, z, r in PLACES),
               "place_names = PackedStringArray(%s)" % ", ".join(q(n) for n, _, _, _ in PLACES),
+              *extra,
               "terrain_collision_radius = %d" % getattr(M, "TERRAIN_COLLISION_RADIUS", DEFAULT_COLLISION_RADIUS),
               "texture_path = %s" % q("res://assets/map/%s.webp" % MAP),
               "minimap_texture_path = %s" % q("res://assets/map/%s_minimap.webp" % MAP),

@@ -46,6 +46,10 @@ enum Kind { ROUTE, TOWN, DUNGEON }
 ## builds it for the whole map at once (FULL_GAME, Route 1 only). tools/bake_terrain3d.gd writes it into the ground
 ## scene. Keep it above CombatConfig.CAMP_SLEEP_RADIUS. Why: docs/spikes/terrain.md, "Problems found", item 5.
 @export var terrain_collision_radius: int = 192
+## The map's level range (lowest, highest) for a map without wild areas (a dungeon); zero = read from the areas.
+@export var band: Vector2i = Vector2i.ZERO
+## The square the world map shows, in world x/z; empty = the whole map. Game bounds stay world_min/max.
+@export var view: Rect2 = Rect2()
 
 var _texture: Texture2D = null
 var _texture_loaded: bool = false
@@ -55,6 +59,11 @@ var _minimap_loaded: bool = false
 
 func size() -> Vector2:
 	return world_max - world_min
+
+
+## What the world map shows: `view`, else the whole map.
+func view_rect() -> Rect2:
+	return view if view.has_area() else Rect2(world_min, size())
 
 
 func get_gate(gate_id: StringName) -> GateData:
@@ -75,8 +84,8 @@ func place_at(pos: Vector3) -> String:
 
 
 func level_band() -> String:
-	var lo: int = 0
-	var hi: int = 0
+	var lo: int = band.x
+	var hi: int = band.y
 	for area: AreaData in get_areas():
 		lo = area.min_level if lo == 0 else mini(lo, area.min_level)
 		hi = maxi(hi, area.max_level)

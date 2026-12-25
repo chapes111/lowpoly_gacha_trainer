@@ -10,7 +10,7 @@ Add a line here whenever you add an asset from a new source, and list which fold
 | Quaternius | Fantasy Props MegaKit (Standard) | CC0 | `assets/models/props/` (barrel, crate, banner, table, stool, bench, stalls) |
 | Quaternius | Medieval Village MegaKit (Standard) | CC0 | `assets/models/village/` (wagon, fence) |
 | Quaternius | Ultimate Monsters | CC0 | `assets/models/monsters/` (all 15 creatures) |
-| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, pines, rocks, flowers, bush, mushrooms, log stack) |
+| Kenney ([kenney.nl](https://kenney.nl)) | Nature Kit | CC0 | `assets/models/nature/` (trees, pines, rocks, flowers, bush, mushrooms, log stack, logs, stumps, obelisk, dead tree) |
 
 Textures in `props/` and `village/` were downscaled from 2048 to 1024 px. No other changes were made.
 

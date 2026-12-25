@@ -44,7 +44,7 @@ OUT_DIR = os.path.join(ROOT, "assets", "map")
 MAP_ID = M.ID
 SIZE = M.SIZE        # metres across (= samples in the heightmap)
 HALF = SIZE // 2
-SCALE = 2            # texels per metre
+SCALE = getattr(M, "MAP_SCALE", 2)  # texels per metre
 N = SIZE * SCALE
 SOURCES = ["heightmap.r16", "layers.rgb", "terrain.json"]
 SEED = 1024
@@ -348,7 +348,7 @@ def glyph_layer(meta, h_tex, crags, rng):
                 size = rng.uniform(8.0, 10.5) * SCALE
                 items.append((py, lambda d, px=px, py=py, size=size, pine=pine, col=col:
                               draw_tree(d, px, py, size, "pine" if pine else "broad", col, ss)))
-    for _ in range(140):
+    for _ in range(0 if meta.get("trees") else 140):
         wx, wz = rng.uniform(-480, 480), rng.uniform(-480, 480)
         if math.hypot(wx, wz) < 80.0 or (wx > 20.0 and abs(wz) < 30.0):
             continue
@@ -359,7 +359,14 @@ def glyph_layer(meta, h_tex, crags, rng):
     items.sort(key=lambda it: it[0])
     for _, call in items:
         call(d)
-    draw_village(d, ss)
+    for tx, tz, kind, scale, _ in meta.get("trees", []):  # a map's explicit trees, one glyph each
+        px, py = tex(tx, tz)
+        pine = kind.startswith("pine")
+        cols = CANOPY_PINE if pine else CANOPY_BROAD
+        col = to8(cols[rng.integers(len(cols))])
+        draw_tree(d, px * 1.0, py * 1.0, (2.2 + 1.1 * scale) * SCALE, "pine" if pine else "broad", col, ss)
+    if PLAZA is not None:
+        draw_village(d, ss)
     return layer.resize((N, N), Image.LANCZOS)
 
 

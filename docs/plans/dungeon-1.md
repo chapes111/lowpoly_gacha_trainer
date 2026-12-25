@@ -1,6 +1,6 @@
 # Dungeon 1: The Mournbriar
 
-Status: plan agreed 2026-12-23. **Stage 1 done** and accepted after its playtest; stage 2 is next, on `feature/dungeon-1`. Map id `mournbriar`.
+Status: plan agreed 2026-12-23. **Stage 1 done** and accepted after its playtest; **stage 2 built**, its playtest open; then stage 3, on `feature/dungeon-1`. Map id `mournbriar`.
 
 ## Goal
 Larkhaven (Lv 18-20) is the end of the game today. The Mournbriar is the first dungeon: a Lv 20-22 forest maze, 15-20 minutes for a first clear, with four packs, a mini-boss and a boss whose attacks you can see coming. You bring three creatures and control one; the other two fight on their own by role. Real-time combat only, existing species, CC0 assets.
@@ -88,7 +88,8 @@ entrance camp (safe) -> pack 1 -> pack 2 -> Old Bramble -> pack 3 -> pack 4 -> T
 - Your team is party slots 1-3, locked while inside. No reserves, no catching.
 - After a won fight, fainted creatures get up at 25% HP; normal regen does the rest.
 - When the Queen's fight starts, roots close the clearing and **the whole team, trainer included, is pulled inside**. It opens again when she falls or you wipe.
-- A wipe costs the usual 20 tokens and returns you to the entrance, healed. Beaten packs and Old Bramble stay beaten.
+- A wipe costs the usual 20 tokens and returns you, healed, to the last clearing you beat, or to the entrance if you
+  haven't beaten one (decided 2026-12-23; stage 4). Beaten packs and Old Bramble stay beaten.
 - Leaving, or quitting the game, resets the dungeon. Loading puts you at the entrance. No save format change.
 
 ### Rewards
@@ -131,6 +132,8 @@ Every stage ends with the CLAUDE.md checks (import, smoke test with new checks, 
 - `SpawnCamp` gains a list of members (species, level, rank) and "never respawns"; `generate_camps.py` reads hand-placed `PACKS` from the config.
 - `WildMob.partner` becomes a pack: pull one, get all.
 - The pack healer. The four packs with their jobs.
+- One elite in front of the chest (decided 2026-12-23).
+- After a wipe you come back at the last clearing you beat (see "Rules inside").
 - *Check:* killing the healer first is clearly faster in the sim; Route 1's camps are unchanged.
 
 ### 5. Markers and Old Bramble
@@ -155,7 +158,24 @@ Every stage ends with the CLAUDE.md checks (import, smoke test with new checks, 
 ### Later, with Route 2
 Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock (`GateData.unlock_quest` already does this).
 
-## Stage notes (handoff for stage 2)
+## Stage 2 notes (handoff for stage 3)
+
+**Built** (map id `mournbriar`, `tools/maps/mournbriar.py`)
+- Layout as designed, plus: the chest path is a loop that rejoins before Old Bramble; each clearing has a landmark in a
+  bay outside its fighting circle; some crowns hang up to 2 m over the lanes; no mountain ring.
+- Banks rise over 1.2 m (not 2), so the narrow Vs between lanes can't be walked up.
+- Two light settings (`MapLight`, F1 "Dungeon light"); dim is the default.
+- `terrain.json` carries `walk` (2 m grid, for stage 3's path finding), `trees` and `layout`.
+- World map framed on the maze (`MapData.view`, painted at 4 texels/m). The minimap render hides overhanging trees.
+- Briar Gate at (-40, -246) on Larkhaven, unlocked by "Thinning the Moor". No camp or quest giver moved.
+- Checks: walk grid and ground flood, jumping at Vs, banks and landmarks, props, gate, travel 1 -> 3 -> 1, save,
+  light, world map. `world_bench only=dungeon` measures fps: about 85-90 in the densest views at 1920x1080 (M2 Pro,
+  no creatures).
+
+**Open:** the playtest (look, light, finding the way, camera in the 9 m lanes and under the crowns). The camera pulls
+in close in the small chest nook.
+
+## Stage 1 notes
 
 **What stage 1 changed** (commit `7e3a3d8`)
 - `WorldCombat.apply_party_mode()` runs on `map_changed`: a `Kind.DUNGEON` map gives 3 creatures and a locked team (party slots 1-3, no reserves, order can't change). The fallen get up at 25% after a won fight, not if a mob got away.

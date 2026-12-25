@@ -1,0 +1,15 @@
+{
+ "map": "mournbriar",
+ "size": 2048,
+ "texels_per_metre": 4,
+ "world_min": [
+  -256,
+  -256
+ ],
+ "world_max": [
+  256,
+  256
+ ],
+ "source_hash": "25db0515cbf87b0596e2f6450e371b5665707960",
+ "minimap_render_hash": "520878585d0c84456745856507f9f48f23db71c1"
+}

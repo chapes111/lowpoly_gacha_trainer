@@ -20,7 +20,7 @@ SCENE = "res://scenes/maps/larkhaven.tscn"
 SPAWN = (0.0, 0.5, -10.0)        # the respawn point: the square, at the foot of the inn's steps
 SAFE_ZONES = [(0.0, 0.0, 72.0, 1.0e6)]
 SCATTER_HALF = 244.0
-SCATTER_CLEAR_CIRCLES = [(0.0, 0.0, 82.0), (-246.0, 0.0, 18.0), (246.0, 0.0, 18.0)]
+SCATTER_CLEAR_CIRCLES = [(0.0, 0.0, 82.0), (-246.0, 0.0, 18.0), (246.0, 0.0, 18.0), (-40.0, -246.0, 18.0)]
 SCATTER_CLEAR_BOXES = []         # the road: WorldScatter keeps off the dirt by itself (layers.rgb)
 PLACES = [("West Road", -215.0, 0.0, 34.0), ("East Road", 215.0, 0.0, 34.0)]
 
@@ -34,6 +34,8 @@ FLOOR, CEIL = -10.0, 28.0
 OCTAVES = [(160.0, 22.0), (70.0, 7.0), (30.0, 1.4)]  # wavelength m, amplitude m
 CLIFFS = 3
 ROAD_HALF, ROAD_SOFT = 2.6, 1.6
+BRIAR_X = -40.0                   # the Briar Gate, on the north edge past the North Moor (to the Mournbriar)
+BRIAR_Y = 14.5
 GROVES = 16
 TINT_LUSH, TINT_MID, TINT_GOLD = (0.76, 0.92, 0.72), (0.90, 0.93, 0.78), (1.0, 0.92, 0.64)
 TINT_SHADE = (0.72, 0.80, 0.72)
@@ -54,7 +56,9 @@ def shape(x, z, y):
     y += 8.0 * smooth(90.0, 210.0, r)
     lane = smooth(4.0, 28.0, abs(z - path_z(x)))
     gate = 1.0 - (1.0 - smooth(10.0, 40.0, math.hypot(abs(x) - 246.0, z))) * 0.85
-    return y * (0.2 + 0.8 * lane) * gate
+    y *= (0.2 + 0.8 * lane) * gate
+    briar = 1.0 - smooth(7.0, 26.0, math.hypot(x - BRIAR_X, z + 246.0))  # level ground at the Briar Gate,
+    return y + (BRIAR_Y - y) * briar                                     # at the height of the land around it
 
 
 def cliff_ok(x, z):
@@ -77,7 +81,8 @@ def path_dirt(x, z):
     half = ROAD_HALF + 1.4 * (1.0 - smooth(16.0, 26.0, abs(x)))
     road = 1.0 - smooth(half, half + ROAD_SOFT, abs(z - path_z(x)) / slant)
     lane = (1.0 - smooth(0.9, 1.9, abs(x))) * smooth(8.0, 10.0, z) * (1.0 - smooth(14.0, 17.0, z))
-    return max(road, lane)
+    trail = (1.0 - smooth(1.2, 2.6, abs(x - BRIAR_X))) * smooth(-252.0, -249.0, z) * (1.0 - smooth(-222.0, -214.0, z))
+    return max(road, lane, trail)
 
 
 # --- Areas and camps (tools/generate_camps.py --map larkhaven) -----------------------------------------------------
@@ -161,6 +166,8 @@ GATES = [
     ("west_gate", "West Gate", (-246.0, 0.0), 3.5, 180.0, "route1", "east_gate", (-236.0, 0.0), -90.0, "", ""),
     ("east_gate", "East Gate", (246.0, 0.0), 3.5, 0.0, "route2", "west_gate", (236.0, 0.0), 90.0, "",
      "Road closed, coming soon"),
+    ("briar_gate", "Briar Gate", (-40.0, -246.0), 3.5, 90.0, "mournbriar", "exit", (-40.0, -236.0), 180.0,
+     "thinning_moor", ""),
 ]
 
 # --- The town (tools/generate_world.py; tools/bake_map.py reads the layout) -----------------------------------------

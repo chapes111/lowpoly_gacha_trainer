@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Terrain3DMaterial" path="res://assets/terrain/mournbriar/t3d_material.tres" id="2"]
+[ext_resource type="Terrain3DAssets" path="res://assets/terrain/mournbriar/t3d_assets.tres" id="3"]
+
+[node name="Terrain3D" type="Terrain3D"]
+data_directory = "res://assets/terrain/mournbriar/t3d"
+material = ExtResource("2")
+assets = ExtResource("3")
+save_16_bit = true
+collision_layer = 1
+collision_mode = 1
+collision_radius = 192

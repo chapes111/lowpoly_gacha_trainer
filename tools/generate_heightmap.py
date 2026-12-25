@@ -39,6 +39,7 @@ TINT_PLAIN = M.TINT_PLAIN
 path_z = M.path_z
 SHAPE = getattr(M, "shape", None)
 RELIEF = getattr(M, "relief", None)
+LAYERS = getattr(M, "ground_layers", None)
 
 def mix(a, b, t):
     return [p + (q - p) * t for p, q in zip(a, b)]
@@ -146,6 +147,8 @@ def main():
             slopes.append(s)
             rock = smooth(26.0, 34.0, s)
             dirt = M.path_dirt(x, z)
+            if LAYERS is not None:  # the map's own ground (a maze's earth banks instead of rock)
+                dirt, rock = LAYERS(x, z, dirt, rock)
             r8 = round(rock * (1.0 - dirt) * 255)
             d8 = round(dirt * 255)
             rgb += bytes((255 - r8 - d8, d8, r8))
@@ -177,10 +180,11 @@ def main():
         "share_under_25_deg": round(sum(s < 25 for s in slopes) / len(slopes), 4),
         "groves": groves,
     }
+    stats.update(getattr(M, "terrain_extra", dict)())
     with open(os.path.join(OUT, "terrain.json"), "w", newline="\n") as fh:
         json.dump(stats, fh)
         fh.write("\n")
-    print({k: v for k, v in stats.items() if k != "groves"}, "groves", len(groves))
+    print({k: v for k, v in stats.items() if isinstance(v, (int, float))}, "groves", len(groves))
     plateau = max(abs(h[j][i] - (RELIEF(i - HALF, j - HALF) if RELIEF is not None else 0.0))  # flat but for the relief
                   for j in range(SIZE) for i in range(SIZE) if math.hypot(i - HALF, j - HALF) <= PLATEAU)
     (lo0, lo1), (hi0, hi1) = M.HEIGHT_TARGETS

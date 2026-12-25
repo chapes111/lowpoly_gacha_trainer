@@ -77,6 +77,8 @@ def check(ground, files):
             if fh.read() != text:
                 print("DIFFERS", name)
                 return False
+    if not AREAS:  # a map without wild areas has no camp to lock
+        return True
     global read_locked
     keep, area = read_locked, AREAS[0]
     mine = {"id": area[0] + "_03", "x": float(area[3]), "z": float(area[4]), "count": 1, "body": "locked = true"}

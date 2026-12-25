@@ -24,6 +24,8 @@ var _tp_row: GridContainer
 var _gates_check: CheckBox
 var _map_picker: OptionButton
 var _slow_check: CheckBox
+## Switches a dungeon's light between dim and bright (MapLight).
+var light_button: Button
 var _scroll: ScrollContainer
 var _test_mobs: Array[WildMob] = []
 ## Height left for the title, the status line, the bottom buttons and the panel's margins.
@@ -113,6 +115,11 @@ func _build_ui() -> void:
 	var go := UIKit.make_button("Travel", Vector2(90.0, 40.0))
 	go.pressed.connect(_on_travel_pressed)
 	maps_row.add_child(go)
+	light_button = UIKit.make_button("", Vector2(0.0, 40.0))
+	light_button.focus_mode = Control.FOCUS_NONE
+	light_button.pressed.connect(_on_light_pressed)
+	left.add_child(light_button)
+	_label_light()
 
 	# Onboarding tutorial.
 	left.add_child(UIKit.make_label("Tutorial", 16))
@@ -366,6 +373,16 @@ func _refresh_status() -> void:
 		GameManager.get_roster().size(), GameManager.save_data.total_pulls,
 		"goal %d" % (step + 1) if TutorialSteps.is_active(step) else "done"
 	]
+
+
+func _on_light_pressed() -> void:
+	MapLight.bright = not MapLight.bright
+	get_tree().call_group(MapLight.GROUP, &"apply")
+	_label_light()
+
+
+func _label_light() -> void:
+	light_button.text = "Dungeon light: %s (switch)" % ("Bright" if MapLight.bright else "Dim")
 
 
 func _on_restart_tutorial() -> void:

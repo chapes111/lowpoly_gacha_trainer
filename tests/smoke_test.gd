@@ -46,7 +46,7 @@ func _run() -> void:
 	for test: Callable in [_test_data, _test_audio, _test_slots, _test_gacha, _test_battles, _test_combat_core,
 			_test_save_load, _test_models, _test_party, _test_leveling, _test_zones, _test_shop, _test_reels,
 			_test_summon_cinematic, _test_onboarding, _test_world_terrain, _test_long_teleport, _test_areas, _test_mobs, _test_world_combat,
-			_test_party_combat, _test_party_mode, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_painted_look, _test_world_tutorial, _test_scene_ui]:
+			_test_party_combat, _test_party_mode, _test_open_world_party, _test_quests, _test_quest_rewards, _test_quest_givers, _test_quest_ui, _test_quest_content, _test_maps, _test_minimap, _test_world_map, _test_map_framework, _test_gates, _test_map_save, _test_dungeon_map, _test_painted_look, _test_world_tutorial, _test_scene_ui]:
 		if only.is_empty() or only.has(String(test.get_method()).trim_prefix("_test_")):
 			await test.call()
 	_cleanup()
@@ -3544,6 +3544,329 @@ func _off_path(p: Vector3) -> float:
 	return best
 
 
+## The Mournbriar: the maze (walk grid, banks, clearings, trees, props), jumping at its walls, the Briar Gate, real
+## travel 1 -> 3 -> 1, the gate question, saving inside, the light switch and the framed world map.
+func _test_dungeon_map() -> void:
+	var map := CreatureDB.get_map(&"mournbriar")
+	var lark := CreatureDB.get_map(&"larkhaven")
+	_check(map != null and map.kind == MapData.Kind.DUNGEON and map.title_with_band() == "The Mournbriar, Lv 20–22"
+		and map.get_areas().is_empty(), "the Mournbriar is a dungeon map with its level band and no areas yet")
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(map.terrain_dir.path_join("terrain.json")))
+	var layout: Dictionary = meta["layout"]
+	var walk: Dictionary = meta["walk"]
+	var origin := Vector2(walk["origin"][0], walk["origin"][1])
+	var cell: float = walk["cell"]
+	var rows: Array = walk["rows"]
+	var open_at := func(c: Vector2i) -> bool:
+		return c.y >= 0 and c.y < rows.size() and c.x >= 0 and c.x < String(rows[c.y]).length() and String(rows[c.y])[c.x] == "1"
+	var cell_of := func(p: Vector2) -> Vector2i: return Vector2i(((p - origin) / cell).floor())
+	var centre_of := func(c: Vector2i) -> Vector2: return origin + (Vector2(c) + Vector2(0.5, 0.5)) * cell
+	var dirs: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
+	var seen: Dictionary = {cell_of.call(Vector2(map.spawn.x, map.spawn.z)): true}
+	var queue: Array = seen.keys()
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_back()
+		for d: Vector2i in dirs:
+			if not seen.has(at + d) and open_at.call(at + d):
+				seen[at + d] = true
+				queue.append(at + d)
+	var lost: Array = (layout["clearings"] as Array).filter(func(c: Array) -> bool: return not seen.has(cell_of.call(Vector2(c[1], c[2])))).map(func(c: Array) -> String: return c[0])
+	_check(lost.is_empty() and (layout["clearings"] as Array).size() == 8, "the entrance reaches every clearing and the chest on the walk grid %s" % str(lost))
+	var v := func(p: Array) -> Vector2: return Vector2(p[0], p[1])
+	var lanes: Array = layout["lanes"]
+	var loop: Array = lanes[int(layout["main_lanes"])]
+	var before_bramble: Array = lanes[2]
+	var rejoin: Vector2 = v.call(loop[-1])
+	var on_lane: bool = false
+	for k: int in before_bramble.size() - 1:
+		on_lane = on_lane or Geometry2D.get_closest_point_to_segment(rejoin, v.call(before_bramble[k]), v.call(before_bramble[k + 1])).distance_to(rejoin) < 0.1
+	_check(on_lane and v.call(loop[0]) == v.call(before_bramble[0]), "the chest loop leaves pack 2 and rejoins the lane before Old Bramble")
+
+	_fresh_game(100)
+	GameManager.set_tutorial_step(SaveData.TUTORIAL_DONE)
+	for id: StringName in [&"pebblepup", &"leafkit", &"sparkmouse"]:
+		GameManager.add_creature(CreatureDB.get_creature(id), 20)
+	MapManager.gates_forced_open = false
+	WorldCombat.enabled = true
+	CompanionDriver.enabled = false
+	var main: Node3D = await _spawn_main()
+	var maps := main.get_node("MapManager") as MapManager
+	var wc := main.get_node("WorldCombat") as WorldCombat
+	var player := main.get_node("Player") as PlayerController
+	var dbg := main.get_node("DebugPanel") as DebugPanel
+	maps.fade_seconds = 0.02
+	maps.load_initial(&"larkhaven")
+	await _frames(6)
+
+	# The Briar Gate.
+	var north: GateData = lark.get_gate(&"larkhaven.briar_gate")
+	var way_out: GateData = map.get_gate(&"mournbriar.exit")
+	_check(north != null and way_out != null and north.target_map == map.id and north.target_gate == way_out.id
+		and way_out.target_map == lark.id and way_out.target_gate == north.id and north.unlock_quest == &"larkhaven.thinning_moor",
+		"the Briar Gate and the dungeon's way out lead to each other; the gate waits for Thinning the Moor")
+	var closest: float = INF
+	for area: AreaData in CreatureDB.get_areas(&"larkhaven"):
+		for camp: SpawnCamp in area.camps:
+			closest = minf(closest, Vector2(camp.position.x - north.position.x, camp.position.z - north.position.z).length())
+	_check(closest >= 25.0, "no Larkhaven camp within 25 m of the Briar Gate (nearest %.0f m)" % closest)
+	_check(maps.refusal(north).contains("Thinning the Moor"), "the Briar Gate is locked before the quest: %s" % maps.refusal(north))
+	GameManager.save_data.completed_quests.append("larkhaven.thinning_moor")
+	_check(maps.refusal(north).is_empty(), "and open after it")
+	for pair: Array in [[north, way_out], [way_out, north]]:
+		var from: GateData = pair[0]
+		var to: GateData = pair[1]
+		_check(Vector2(to.arrival_position.x - to.position.x, to.arrival_position.z - to.position.z).length() > to.radius + 1.0,
+			"coming through %s you arrive outside the trigger of %s" % [from.display_name, to.display_name])
+
+	# The gate question.
+	GameManager.get_party()[1].current_hp = 0
+	var text: String = MapManager.gate_details(map)
+	_check(text.contains("1. ") and text.contains("Lv 20") and text.contains("(fainted)") and text.split("\n").size() == 4,
+		"the question into the dungeon lists the team, the fainted one marked: %s" % text.replace("\n", " | "))
+	var roster: Array[CreatureInstance] = GameManager.save_data.roster.duplicate()
+	GameManager.save_data.roster.resize(2)
+	_check(MapManager.gate_details(map).contains("3. (empty place)"), "an empty place is marked")
+	GameManager.save_data.roster.assign(roster)
+	GameManager.get_party()[1].current_hp = GameManager.get_party()[1].get_max_hp()
+
+	_check(wc.units.size() == 1, "one creature in Larkhaven")
+	maps.travel(north)
+	await maps.travelled
+	await _frames(6)
+	_check(MapManager.current_id() == map.id and wc.units.size() == 3, "through the gate: three creatures walk into the dungeon")
+	_check(MapManager.gate_details(lark) == "Leaving resets the dungeon.", "the way out says leaving resets the dungeon")
+
+	# Terrain: banks all round, level clearings, trees up on the banks, props clear of the banks.
+	# Flood from the entrance over the ground's triangles (1 m grid), only those gentler than 45 degrees (what a body
+	# can stand on): it must never get up a bank. Both ways of splitting a square into triangles.
+	for flip: int in [1, -1]:
+		var climb: Dictionary = _flood_ground(Vector2i(int(map.spawn.x) * flip, int(map.spawn.z)), flip)
+		var reached: Dictionary = climb["cells"]
+		var missed: Array = (layout["clearings"] as Array).filter(func(c: Array) -> bool: return not reached.has(Vector2i(int(c[1]) * flip, int(c[2])))).map(func(c: Array) -> String: return c[0])
+		_check(climb["top"] == null and missed.is_empty() and reached.size() > 8000,
+			"no walkable way up the banks from the entrance, and every clearing is on foot (%d m2; up at %s; missed %s)" % [reached.size(), str(climb["top"]), str(missed)])
+	var bumpy: Array[String] = []
+	for c: Array in layout["clearings"]:
+		for i: int in 60:
+			var p: Vector2 = v.call([c[1], c[2]]) + Vector2.from_angle(i * 2.4) * (float(c[3]) - 1.5) * sqrt(i / 60.0)  # the outer metre blends into the bank
+			if absf(WorldTerrain.height_at(p.x, p.y)) > 0.1:
+				bumpy.append(String(c[0]))
+				break
+	_check(bumpy.is_empty(), "every fighting circle is level %s" % str(bumpy))
+	var reach: float = 0.0
+	var low_trunks: int = 0
+	for t: Array in meta["trees"]:
+		var p := Vector2(t[0], t[1])
+		if WorldTerrain.height_at(p.x, p.y) < 2.5:
+			low_trunks += 1
+		var crown: float = float(layout["crowns"][t[2]]) * float(t[3])
+		for lane: Array in lanes:
+			for k: int in lane.size() - 1:
+				var near: float = Geometry2D.get_closest_point_to_segment(p, v.call(lane[k]), v.call(lane[k + 1])).distance_to(p)
+				reach = maxf(reach, float(layout["lane_half"]) - (near - crown))
+	var hanging: int = (meta["trees"] as Array).filter(func(t: Array) -> bool: return int(t[4]) == 1).size()
+	_check(low_trunks == 0 and (meta["trees"] as Array).size() > 1000, "%d trees, every trunk up on a bank (%d low)" % [(meta["trees"] as Array).size(), low_trunks])
+	_check(hanging > 80 and reach <= 2.05, "%d crowns hang over the ways, at most %.2f m, so 5 m stays open" % [hanging, reach])
+	_check(get_tree().get_nodes_in_group(WorldScatter.OVERHANG).size() > 0, "overhanging trees have their own meshes for the map render to hide")
+	var near_bank: Array[String] = []
+	var steps: Array[String] = []
+	var checked: int = 0
+	for body: Node in maps.map_node.get_node("Town").find_children("*", "StaticBody3D", true, false):
+		for shape: Node in body.find_children("*", "CollisionShape3D", false, false):
+			var box := (shape as CollisionShape3D).shape as BoxShape3D
+			if box == null:
+				continue
+			checked += 1
+			var at: Transform3D = (shape as CollisionShape3D).global_transform
+			var top: float = at.origin.y + box.size.y * 0.5 - WorldTerrain.height_at(at.origin.x, at.origin.z)
+			if top > 1.55 and top < 4.0:
+				steps.append("%s %.1f" % [body.name, top])
+			for sx: float in [-0.5, 0.5]:
+				for sz: float in [-0.5, 0.5]:
+					var corner: Vector3 = at * Vector3(box.size.x * sx, 0.0, box.size.z * sz)
+					for i: int in 8:
+						var q := Vector2(corner.x, corner.z) + Vector2.from_angle(i * TAU / 8.0) * 3.0
+						if WorldTerrain.height_at(q.x, q.y) > 2.0 and not near_bank.has(String(body.name)):
+							near_bank.append(String(body.name))
+	_check(checked >= 15 and steps.is_empty() and near_bank.is_empty(),
+		"%d prop colliders are low or out of reach, and 3 m from any bank (steps %s, near %s)" % [checked, str(steps), str(near_bank)])
+
+	await _jump_at_walls(player, wc, layout)
+
+	# Saving inside stores the entrance.
+	player.teleport(Vector3(-70.0, 0.5, 82.0))
+	await _frames(20)
+	GameManager.save_game()
+	var sd: SaveData = GameManager.save_data
+	_check(sd.current_map == "mournbriar" and Vector2(sd.map_position.x, sd.map_position.z).distance_to(Vector2(map.spawn.x, map.spawn.z)) < 0.5,
+		"a save made inside puts you at the entrance (%s)" % str(sd.map_position))
+
+	# The F1 light switch.
+	var world := maps.map_node.get_node("WorldEnvironment") as WorldEnvironment
+	var lamp := player.get_node("CameraRig/CharacterLight") as DirectionalLight3D
+	var light := maps.map_node.get_node("MapLight") as MapLight
+	var dim: Environment = world.environment
+	dbg.light_button.pressed.emit()
+	_check(MapLight.bright and world.environment == light.bright_environment and dim == light.dim_environment and dim != world.environment
+		and is_equal_approx(lamp.light_energy, light.bright_character_energy), "F1 switches to the bright light")
+	dbg.light_button.pressed.emit()
+	_check(not MapLight.bright and world.environment == dim and is_equal_approx(lamp.light_energy, light.dim_character_energy), "and back to dim")
+
+	# The world map is framed on the maze.
+	var world_map := main.get_node("WorldMap") as WorldMap
+	world_map.open()
+	await _frames(3)
+	var view: Rect2 = map.view_rect()
+	_check(view == Rect2(-140, -140, 280, 280) and world_map.image.texture is AtlasTexture
+		and world_map.world_to_overlay(view.position).length() < 0.01
+		and world_map.overlay_to_world(world_map.world_to_overlay(Vector2(30.0, -40.0))).distance_to(Vector2(30.0, -40.0)) < 0.01,
+		"the world map shows the maze's square, and points on it map back")
+	world_map.close()
+
+	maps.travel(way_out)
+	await maps.travelled
+	await _frames(6)
+	_check(MapManager.current_id() == lark.id and wc.units.size() == 1 and is_equal_approx(lamp.light_energy, 0.26),
+		"back through the way out: one creature, the fill light as it was")
+	_check(GameManager._input_locks == 0, "no input lock left after the dungeon checks")
+	CompanionDriver.enabled = true
+	main.queue_free()
+	await _frames(2)
+
+
+## Floods the current map's ground from grid square `from` over triangles of at most 45 degrees. x is mirrored when
+## `flip` is -1, which splits each square the other way. Returns {"cells": squares reached, "top": the first spot more
+## than 3 m up (or far off the maze), else null}.
+func _flood_ground(from: Vector2i, flip: int) -> Dictionary:
+	var heights: Dictionary = {}
+	var h := func(x: int, z: int) -> float:
+		var key := Vector2i(x, z)
+		if not heights.has(key):
+			heights[key] = WorldTerrain.height_at(x * flip, z)
+		return heights[key]
+	var first := Vector3i(from.x, from.y, 0)
+	var seen: Dictionary = {first: true}
+	var front: Array[Vector3i] = [first]
+	var cells: Dictionary = {}
+	while not front.is_empty():
+		var t: Vector3i = front.pop_back()
+		var x: int = t.x
+		var z: int = t.y
+		cells[Vector2i(x, z)] = true
+		var top: float = maxf(h.call(x + 1, z), h.call(x, z + 1))
+		top = maxf(top, h.call(x, z) if t.z == 0 else h.call(x + 1, z + 1))
+		if top > 3.0 or absi(x) > 150 or absi(z) > 150:
+			return {"cells": cells, "top": Vector2i(x * flip, z)}
+		var around: Array[Vector3i] = [Vector3i(x, z, 1 - t.z)]
+		if t.z == 0:
+			around.append_array([Vector3i(x, z - 1, 1), Vector3i(x - 1, z, 1)])
+		else:
+			around.append_array([Vector3i(x + 1, z, 0), Vector3i(x, z + 1, 0)])
+		for n: Vector3i in around:
+			if seen.has(n):
+				continue
+			seen[n] = true
+			var gx: float
+			var gz: float
+			if n.z == 0:
+				gx = h.call(n.x + 1, n.y) - h.call(n.x, n.y)
+				gz = h.call(n.x, n.y + 1) - h.call(n.x, n.y)
+			else:
+				gx = h.call(n.x + 1, n.y + 1) - h.call(n.x, n.y + 1)
+				gz = h.call(n.x + 1, n.y + 1) - h.call(n.x + 1, n.y)
+			if Vector2(gx, gz).length() <= 1.0:
+				front.append(n)
+	return {"cells": cells, "top": null}
+
+
+## Runs and jumps at the walls of the maze on real physics: into every narrow V between two ways, at both sides of
+## every straight stretch, and at every landmark. The trainer must never get up on top; the creature you steer (it
+## can't jump) is pushed into the Vs too.
+func _jump_at_walls(player: PlayerController, wc: WorldCombat, layout: Dictionary) -> void:
+	var v := func(p: Array) -> Vector2: return Vector2(p[0], p[1])
+	var ways: Dictionary = {}  # junction or bend -> the directions its ways leave in
+	var straight: Array = []
+	for lane: Array in layout["lanes"]:
+		for k: int in lane.size() - 1:
+			var a: Vector2 = v.call(lane[k])
+			var b: Vector2 = v.call(lane[k + 1])
+			for end: Array in [[a, b], [b, a]]:
+				if not ways.has(end[0]):
+					ways[end[0]] = []
+				(ways[end[0]] as Array).append((end[1] as Vector2 - end[0] as Vector2).angle())
+			var mid: Vector2 = a.lerp(b, 0.5)
+			for side: float in [-1.0, 1.0]:
+				straight.append([mid, (b - a).normalized().orthogonal() * side])
+	var wedges: Array = []  # [start, direction]
+	for at: Vector2 in ways:
+		var angles: Array = ways[at]
+		angles.sort()
+		for i: int in angles.size():
+			var gap: float = fposmod(float(angles[(i + 1) % angles.size()]) - float(angles[i]), TAU)
+			if angles.size() > 1 and gap > 0.01 and gap < deg_to_rad(125.0):
+				wedges.append([at, Vector2.from_angle(float(angles[i]) + gap * 0.5)])
+	var props: Array = []
+	for mark: Array in layout["landmarks"]:
+		for i: int in 8:
+			var d := Vector2.from_angle(i * TAU / 8.0)
+			props.append([Vector2(mark[1], mark[2]) - d * 5.0, d])
+	var speed: float = 8.0
+	Engine.physics_ticks_per_second = roundi(60.0 * speed)
+	Engine.max_physics_steps_per_frame = 64
+	Engine.time_scale = speed
+	var rig := player.get_node("CameraRig") as CameraRig
+	var climbed: Array[Vector2] = []
+	var highest: float = 0.0
+	var runs: Array = wedges + straight + props
+	for run: Array in runs:
+		var start: Vector2 = run[0]
+		var dir: Vector2 = run[1]
+		player.teleport(Vector3(start.x, WorldTerrain.height_at(start.x, start.y) + 0.3, start.y))
+		rig.rotation.y = atan2(-dir.x, -dir.y)
+		for i: int in 6:
+			await get_tree().physics_frame
+		for i: int in 200:
+			Input.action_press(&"move_forward")
+			if i % 6 == 0:
+				Input.action_press(&"jump")
+			elif i % 6 == 3:
+				Input.action_release(&"jump")
+			await get_tree().physics_frame
+			var y: float = player.global_position.y
+			if player.is_on_floor():
+				highest = maxf(highest, y)
+			if (player.is_on_floor() and y > 3.0) or y < -3.0:
+				climbed.append(player.global_position.snappedf(0.1).x * Vector2.RIGHT + player.global_position.snappedf(0.1).z * Vector2.DOWN)
+				break
+		Input.action_release(&"jump")
+		Input.action_release(&"move_forward")
+	_check(wedges.size() >= 10 and climbed.is_empty(), "jumping at %d narrow Vs, %d straight banks and %d landmark sides never gets on top (highest footing %.1f m; %s)" % [
+		wedges.size(), straight.size(), props.size(), highest, str(climbed.slice(0, 4))])
+	wc.begin_possession()
+	await get_tree().physics_frame
+	var body: CreatureAvatar = wc.avatar
+	var up: Array[Vector2] = []
+	for run: Array in wedges:
+		var start: Vector2 = run[0]
+		var dir: Vector2 = run[1]
+		player.teleport(Vector3(start.x, WorldTerrain.height_at(start.x, start.y) + 0.3, start.y))
+		body.global_position = player.global_position
+		body.velocity = Vector3.ZERO
+		rig.rotation.y = atan2(-dir.x, -dir.y)
+		for i: int in 150:
+			Input.action_press(&"move_forward")
+			await get_tree().physics_frame
+			if body.global_position.y > 3.0:
+				up.append(start)
+				break
+		Input.action_release(&"move_forward")
+	wc.end_possession()
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
+	_check(up.is_empty(), "the creature you steer can't climb out of a V either %s" % str(up.slice(0, 4)))
+
+
 ## In a crowd only the target and hurt mobs keep their names; fighting ones show just a bar, idle ones nothing.
 func _check_crowded_plates(main: Node3D, spawner: MobSpawner) -> void:
 	spawner.set_physics_process(false)
@@ -5463,7 +5786,7 @@ func _test_maps() -> void:
 		var out: Array = []
 		if OS.execute("python3", ["-B", root + "tools/bake_map.py", "--check", "--map", String(each.id)], out, true) != 0:
 			art_bad.append("%s stale: %s" % [each.id, str(out).strip_edges().right(120)])
-	_check(art_bad.is_empty() and CreatureDB.get_maps().size() == 2,
+	_check(art_bad.is_empty() and CreatureDB.get_maps().size() == 3,
 		"every map's world map and minimap are baked at its bounds and up to date (%d maps) %s" % [CreatureDB.get_maps().size(), art_bad])
 	var no_tex := MapData.new()
 	no_tex.texture_path = "res://assets/map/missing.png"

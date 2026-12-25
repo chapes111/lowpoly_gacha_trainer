@@ -1,0 +1,2771 @@
+[gd_scene load_steps=99 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="ext_1"]
+[ext_resource type="Script" path="res://scripts/world/spinner.gd" id="ext_2"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/slot_machine_station.tscn" id="ext_3"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/gacha_shrine.tscn" id="ext_4"]
+[ext_resource type="PackedScene" path="res://scenes/world/tall_grass_zone.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://scenes/props/lowpoly_tree.tscn" id="ext_6"]
+[ext_resource type="Script" path="res://scripts/world/model_slot.gd" id="ext_7"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/merchant.tscn" id="ext_8"]
+[ext_resource type="Script" path="res://scripts/world/map_light.gd" id="ext_9"]
+[ext_resource type="Script" path="res://scripts/world/terrain3d_backend.gd" id="ext_10"]
+[ext_resource type="Script" path="res://scripts/quests/quest_giver.gd" id="ext_11"]
+[ext_resource type="Script" path="res://scripts/map/gate.gd" id="ext_12"]
+[ext_resource type="Script" path="res://scripts/world/world_scatter.gd" id="ext_13"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.21, 0.46, 0.8, 1)
+sky_horizon_color = Color(0.94, 0.87, 0.71, 1)
+sky_curve = 0.2
+energy_multiplier = 1.3
+ground_horizon_color = Color(0.94, 0.87, 0.71, 1)
+ground_bottom_color = Color(0.32, 0.38, 0.26, 1)
+sun_angle_max = 40.0
+
+[sub_resource type="Sky" id="Sky_2"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_3"]
+background_mode = 2
+sky = SubResource("Sky_2")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.76, 0.84, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 2
+tonemap_exposure = 0.88
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.77, 0.8, 0.74, 1)
+fog_density = 0.0009
+fog_aerial_perspective = 0.25
+fog_sky_affect = 0.0
+fog_height = -6.0
+fog_height_density = 0.03
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_4"]
+sky_top_color = Color(0.1, 0.17, 0.2, 1)
+sky_horizon_color = Color(0.3, 0.42, 0.38, 1)
+sky_curve = 0.2
+ground_horizon_color = Color(0.3, 0.42, 0.38, 1)
+ground_bottom_color = Color(0.28, 0.4, 0.37, 1)
+
+[sub_resource type="Sky" id="Sky_5"]
+sky_material = SubResource("ProceduralSkyMaterial_4")
+
+[sub_resource type="Environment" id="Environment_6"]
+background_mode = 2
+sky = SubResource("Sky_5")
+ambient_light_source = 2
+ambient_light_color = Color(0.52, 0.7, 0.66, 1)
+ambient_light_energy = 0.62
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.28, 0.4, 0.37, 1)
+fog_density = 0.012
+fog_sky_affect = 0.6
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7"]
+sky_top_color = Color(0.24, 0.4, 0.46, 1)
+sky_horizon_color = Color(0.66, 0.77, 0.66, 1)
+sky_curve = 0.2
+ground_horizon_color = Color(0.66, 0.77, 0.66, 1)
+ground_bottom_color = Color(0.56, 0.68, 0.58, 1)
+
+[sub_resource type="Sky" id="Sky_8"]
+sky_material = SubResource("ProceduralSkyMaterial_7")
+
+[sub_resource type="Environment" id="Environment_9"]
+background_mode = 2
+sky = SubResource("Sky_8")
+ambient_light_source = 2
+ambient_light_color = Color(0.68, 0.82, 0.74, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 2
+tonemap_exposure = 0.98
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.56, 0.68, 0.58, 1)
+fog_density = 0.007
+fog_sky_affect = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_10"]
+size = Vector3(2600, 0.1, 2600)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_11"]
+albedo_color = Color(0.31, 0.43, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_12"]
+size = Vector3(2, 120, 512)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_13"]
+size = Vector3(512, 120, 2)
+
+[sub_resource type="SphereMesh" id="SphereMesh_14"]
+radius = 0.22
+height = 0.44
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_15"]
+albedo_color = Color(0.41, 0.38, 0.35, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_16"]
+top_radius = 0
+bottom_radius = 0.35
+height = 0.8
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_17"]
+albedo_color = Color(1, 0.55, 0.12, 1)
+roughness = 1.0
+emission_enabled = true
+emission = Color(1, 0.55, 0.12, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_18"]
+size = Vector3(0.9, 0.9, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_19"]
+albedo_color = Color(0.55, 0.4, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_20"]
+size = Vector3(0.9, 0.9, 0.9)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_21"]
+top_radius = 0.36
+bottom_radius = 0.4
+height = 0.9
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22"]
+albedo_color = Color(0.43, 0.26, 0.14, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_23"]
+radius = 0.4
+height = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_24"]
+top_radius = 0.07
+bottom_radius = 0.09
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_25"]
+top_radius = 0.2
+bottom_radius = 0.12
+height = 0.25
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_26"]
+radius = 0.18
+height = 0.504
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_27"]
+top_radius = 0.09
+bottom_radius = 0.11
+height = 2.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_28"]
+albedo_color = Color(0.5, 0.34, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_29"]
+size = Vector3(1.9, 0.75, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_30"]
+size = Vector3(1.8, 1.35, 5.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_31"]
+albedo_color = Color(0.34, 0.24, 0.15, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_32"]
+size = Vector3(1.8, 1.35, 5.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_33"]
+size = Vector3(1.7, 1.3, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_34"]
+albedo_color = Color(0.2, 0.15, 0.11, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_35"]
+size = Vector3(1.7, 1.3, 1.7)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_36"]
+top_radius = 3.6
+bottom_radius = 3.8
+height = 0.06
+radial_segments = 20
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37"]
+albedo_color = Color(0.24, 0.3, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_38"]
+top_radius = 3
+bottom_radius = 3
+height = 0.02
+radial_segments = 20
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_39"]
+albedo_color = Color(0.13, 0.3, 0.33, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_40"]
+radius = 0.31
+height = 0.372
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_41"]
+albedo_color = Color(0.42, 0.47, 0.38, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_42"]
+radius = 0.43
+height = 0.516
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_43"]
+radius = 0.41
+height = 0.492
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_44"]
+radius = 0.29
+height = 0.348
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_45"]
+radius = 0.3
+height = 0.36
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_46"]
+radius = 0.35
+height = 0.42
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_47"]
+radius = 0.38
+height = 0.456
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_48"]
+radius = 0.39
+height = 0.468
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="BoxMesh_49"]
+size = Vector3(1.6, 4.8, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_50"]
+size = Vector3(1.6, 4.8, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_51"]
+size = Vector3(1.9, 1.4, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_52"]
+size = Vector3(1.9, 1.4, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_53"]
+size = Vector3(2.6, 4.6, 2.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_54"]
+size = Vector3(2.6, 4.6, 2.6)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_55"]
+top_radius = 0
+bottom_radius = 0.7
+height = 1.8
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_56"]
+albedo_color = Color(0.04, 0.03, 0.02, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_57"]
+size = Vector3(1.2, 8, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_58"]
+size = Vector3(1.2, 8, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_59"]
+size = Vector3(0.6, 0.45, 2.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_60"]
+size = Vector3(0.6, 0.45, 2.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_61"]
+size = Vector3(1.6, 0.6, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_62"]
+albedo_color = Color(0.55, 0.36, 0.16, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_63"]
+size = Vector3(1.6, 0.6, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_64"]
+top_radius = 0.05
+bottom_radius = 0.07
+height = 0.55
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_65"]
+albedo_color = Color(0.75, 0.8, 0.68, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_66"]
+radius = 0.187
+height = 0.2057
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_67"]
+albedo_color = Color(0.35, 1, 0.8, 1)
+roughness = 1.0
+emission_enabled = true
+emission = Color(0.35, 1, 0.8, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_68"]
+top_radius = 0.05
+bottom_radius = 0.07
+height = 0.34
+radial_segments = 5
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_69"]
+radius = 0.116
+height = 0.1276
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_70"]
+top_radius = 0.05
+bottom_radius = 0.07
+height = 0.25
+radial_segments = 5
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_71"]
+radius = 0.085
+height = 0.0935
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_72"]
+top_radius = 0.07
+bottom_radius = 0.1
+height = 2.9
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_73"]
+size = Vector3(0.85, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_74"]
+size = Vector3(0.5, 0.06, 0.06)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_75"]
+top_radius = 0.015
+bottom_radius = 0.015
+height = 0.12
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_76"]
+size = Vector3(0.28, 0.08, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_77"]
+size = Vector3(0.2, 0.3, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_78"]
+albedo_color = Color(1, 0.78, 0.4, 1)
+roughness = 1.0
+emission_enabled = true
+emission = Color(1, 0.78, 0.4, 1)
+emission_energy_multiplier = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_79"]
+size = Vector3(0.26, 0.06, 0.26)
+
+[sub_resource type="BoxMesh" id="BoxMesh_80"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_81"]
+albedo_color = Color(0.6, 0.56, 0.49, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_82"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_83"]
+size = Vector3(8.4, 0.6, 1.3)
+
+[sub_resource type="PrismMesh" id="PrismMesh_84"]
+size = Vector3(1.4, 0.8, 1.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_85"]
+size = Vector3(6.6, 0.35, 0.35)
+
+[node name="Mournbriar" type="Node3D"]
+script = ExtResource("ext_1")
+map_id = &"mournbriar"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, 0.75, -0.433013, 0, 12, 0)
+light_color = Color(1, 0.96, 0.84, 1)
+light_energy = 0.7
+shadow_enabled = true
+directional_shadow_max_distance = 110.0
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 110)
+
+[node name="MapLight" type="Node" parent="."]
+script = ExtResource("ext_9")
+dim_environment = SubResource("Environment_6")
+dim_sun_color = Color(0.7, 0.84, 0.9, 1)
+dim_sun_energy = 0.38
+dim_character_energy = 0.6
+bright_environment = SubResource("Environment_9")
+bright_sun_color = Color(1, 0.94, 0.8, 1)
+bright_sun_energy = 0.68
+bright_character_energy = 0.42
+
+[node name="Terrain" type="Node3D" parent="."]
+
+[node name="WorldTerrain" type="Node3D" parent="Terrain"]
+script = ExtResource("ext_10")
+
+[node name="FarGround" type="MeshInstance3D" parent="Terrain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -19, 0)
+mesh = SubResource("BoxMesh_10")
+material_override = SubResource("StandardMaterial3D_11")
+
+[node name="WorldBounds" type="StaticBody3D" parent="Terrain"]
+
+[node name="Wall0" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -252, 20, 0)
+shape = SubResource("BoxShape3D_12")
+
+[node name="Wall1" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 251, 20, 0)
+shape = SubResource("BoxShape3D_12")
+
+[node name="Wall2" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -252)
+shape = SubResource("BoxShape3D_13")
+
+[node name="Wall3" type="CollisionShape3D" parent="Terrain/WorldBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 251)
+shape = SubResource("BoxShape3D_13")
+
+[node name="Town" type="Node3D" parent="."]
+
+[node name="Fire" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 110)
+
+[node name="Stone0" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.1, 0)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone1" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.57, 0.1, 0.57)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone2" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.8)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone3" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.57, 0.1, 0.57)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone4" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.1, 0)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone5" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.57, 0.1, -0.57)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone6" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 0.1, -0.8)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Stone7" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.57, 0.1, -0.57)
+mesh = SubResource("SphereMesh_14")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("CylinderMesh_16")
+material_override = SubResource("StandardMaterial3D_17")
+
+[node name="Glow" type="OmniLight3D" parent="Town/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.6
+omni_range = 9
+
+[node name="Crate0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.45, 111)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Crate0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_18")
+material_override = SubResource("StandardMaterial3D_19")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Crate0"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Crate0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_7")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Crate1" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.9, 0.45, 110.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Crate1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_18")
+material_override = SubResource("StandardMaterial3D_19")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Crate1"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Crate1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_7")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Barrel0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.45, 112.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Barrel0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_21")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Barrel0"]
+shape = SubResource("CylinderShape3D_23")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Barrel0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_7")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="TorchL" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, 119)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/TorchL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_24")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/TorchL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_25")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/TorchL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_26")
+material_override = SubResource("StandardMaterial3D_17")
+
+[node name="Glow" type="OmniLight3D" parent="Town/TorchL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="TorchR" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, 119)
+
+[node name="Pole" type="MeshInstance3D" parent="Town/TorchR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_24")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Bowl" type="MeshInstance3D" parent="Town/TorchR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("CylinderMesh_25")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="Flame" type="MeshInstance3D" parent="Town/TorchR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("SphereMesh_26")
+material_override = SubResource("StandardMaterial3D_17")
+
+[node name="Glow" type="OmniLight3D" parent="Town/TorchR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Sign" type="Node3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 100)
+
+[node name="Post" type="MeshInstance3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_27")
+material_override = SubResource("StandardMaterial3D_28")
+
+[node name="Board" type="MeshInstance3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("BoxMesh_29")
+material_override = SubResource("StandardMaterial3D_28")
+
+[node name="Label" type="Label3D" parent="Town/Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+pixel_size = 0.012
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "THE MOURNBRIAR"
+font_size = 48
+outline_size = 12
+billboard = 1
+
+[node name="Glow_pack_1" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84.3, 2.4, 82)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="FallenLog0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -86.5, 0.675, 79.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/FallenLog0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_30")
+material_override = SubResource("StandardMaterial3D_31")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/FallenLog0"]
+shape = SubResource("BoxShape3D_32")
+
+[node name="ModelSlot" type="Node3D" parent="Town/FallenLog0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.675, 0)
+script = ExtResource("ext_7")
+asset_id = &"fallen_log"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="FallenLog1" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.994522, 0, 0.104528, 0, 1, 0, -0.104528, 0, 0.994522, -86.5, 0.675, 84.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/FallenLog1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_30")
+material_override = SubResource("StandardMaterial3D_31")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/FallenLog1"]
+shape = SubResource("BoxShape3D_32")
+
+[node name="ModelSlot" type="Node3D" parent="Town/FallenLog1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.675, 0)
+script = ExtResource("ext_7")
+asset_id = &"fallen_log"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="FallenStump" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -84.5, 0.65, 78.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/FallenStump"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_33")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/FallenStump"]
+shape = SubResource("BoxShape3D_35")
+
+[node name="ModelSlot" type="Node3D" parent="Town/FallenStump"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.65, 0)
+script = ExtResource("ext_7")
+asset_id = &"old_stump"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Glow_pack_2" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.3, 2.4, 48)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="PondRim" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.5, 0.02, 48)
+mesh = SubResource("CylinderMesh_36")
+material_override = SubResource("StandardMaterial3D_37")
+
+[node name="Pond" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.5, 0.07, 48)
+mesh = SubResource("CylinderMesh_38")
+material_override = SubResource("StandardMaterial3D_39")
+
+[node name="PondStone0" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.99, 0.1, 47.76)
+mesh = SubResource("SphereMesh_40")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone1" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.96, 0.1, 50.49)
+mesh = SubResource("SphereMesh_42")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone2" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.24, 0.1, 51.42)
+mesh = SubResource("SphereMesh_43")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone3" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.2, 0.1, 50.63)
+mesh = SubResource("SphereMesh_44")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone4" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.09, 0.1, 48.81)
+mesh = SubResource("SphereMesh_42")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone5" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.12, 0.1, 47.08)
+mesh = SubResource("SphereMesh_45")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone6" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.99, 0.1, 44.84)
+mesh = SubResource("SphereMesh_46")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone7" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.64, 0.1, 44.5)
+mesh = SubResource("SphereMesh_47")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="PondStone8" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.26, 0.1, 45.85)
+mesh = SubResource("SphereMesh_48")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="Glow_bramble" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -69.3, 2.4, 6)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="Stone0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.697165, 0, -0.716911, 0, 1, 0, 0.716911, 0, 0.697165, -70.9, 2.4, 2.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Stone0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_49")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Stone0"]
+shape = SubResource("BoxShape3D_50")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Stone0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -2.4, 0)
+script = ExtResource("ext_7")
+asset_id = &"standing_stone"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Stone1" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.955793, 0, 0.29404, 0, 1, 0, -0.29404, 0, 0.955793, -72.2, 2.4, 4.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Stone1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_49")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Stone1"]
+shape = SubResource("BoxShape3D_50")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Stone1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -2.4, 0)
+script = ExtResource("ext_7")
+asset_id = &"standing_stone"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Stone2" type="StaticBody3D" parent="Town"]
+transform = Transform3D(-0.253758, 0, 0.967268, 0, 1, 0, -0.967268, 0, -0.253758, -72.2, 2.4, 7.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Stone2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_49")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Stone2"]
+shape = SubResource("BoxShape3D_50")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Stone2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -2.4, 0)
+script = ExtResource("ext_7")
+asset_id = &"standing_stone"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Stone3" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.495459, 0, 0.868632, 0, 1, 0, -0.868632, 0, 0.495459, -70.9, 2.4, 9.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Stone3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_49")
+material_override = SubResource("StandardMaterial3D_41")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Stone3"]
+shape = SubResource("BoxShape3D_50")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Stone3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -2.4, 0)
+script = ExtResource("ext_7")
+asset_id = &"standing_stone"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Glow_pack_3" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.3, 2.4, -30)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="Cart" type="StaticBody3D" parent="Town"]
+transform = Transform3D(-0.469472, 0, 0.882948, 0, 1, 0, -0.882948, 0, -0.469472, 80.5, 0.7, -30)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Cart"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_51")
+material_override = SubResource("StandardMaterial3D_31")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Cart"]
+shape = SubResource("BoxShape3D_52")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Cart"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.7, 0)
+script = ExtResource("ext_7")
+asset_id = &"wagon"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Spill0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.1, 0.45, -27.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Spill0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_18")
+material_override = SubResource("StandardMaterial3D_19")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Spill0"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Spill0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_7")
+asset_id = &"crate"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Spill1" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.1, 0.45, -32.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Spill1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_21")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Spill1"]
+shape = SubResource("CylinderShape3D_23")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Spill1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.45, 0)
+script = ExtResource("ext_7")
+asset_id = &"barrel"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Glow_pack_4" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67.3, 2.4, -64)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="Stump" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, -69.5, 2.3, -64)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Stump"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_53")
+material_override = SubResource("StandardMaterial3D_31")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Stump"]
+shape = SubResource("BoxShape3D_54")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Stump"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -2.3, 0)
+script = ExtResource("ext_7")
+asset_id = &"hollow_stump"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Hollow" type="MeshInstance3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.25, 0.9, -64)
+mesh = SubResource("CylinderMesh_55")
+material_override = SubResource("StandardMaterial3D_56")
+
+[node name="Glow_queen" type="OmniLight3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.4, -127.3)
+light_color = Color(0.35, 1, 0.8, 1)
+light_energy = 1.3
+omni_range = 9
+
+[node name="DeadTree" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 10, 4, -129.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/DeadTree"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_57")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/DeadTree"]
+shape = SubResource("BoxShape3D_58")
+
+[node name="ModelSlot" type="Node3D" parent="Town/DeadTree"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -4, 0)
+script = ExtResource("ext_7")
+asset_id = &"dead_tree"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Root0" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, 11.15, 0.225, -127.86)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Root0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_59")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Root0"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Root0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.225, 0)
+script = ExtResource("ext_7")
+asset_id = &"root"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Root1" type="StaticBody3D" parent="Town"]
+transform = Transform3D(-0.087156, 0, 0.996195, 0, 1, 0, -0.996195, 0, -0.087156, 11.99, 0.225, -129.67)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Root1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_59")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Root1"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Root1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.225, 0)
+script = ExtResource("ext_7")
+asset_id = &"root"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Root2" type="StaticBody3D" parent="Town"]
+transform = Transform3D(-0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866025, 11, 0.225, -131.23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Root2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_59")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Root2"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Root2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.225, 0)
+script = ExtResource("ext_7")
+asset_id = &"root"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Root3" type="StaticBody3D" parent="Town"]
+transform = Transform3D(-0.087156, 0, -0.996195, 0, 1, 0, 0.996195, 0, -0.087156, 8.01, 0.225, -129.67)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Root3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_59")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Root3"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Root3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.225, 0)
+script = ExtResource("ext_7")
+asset_id = &"root"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Root4" type="StaticBody3D" parent="Town"]
+transform = Transform3D(0.819152, 0, -0.573576, 0, 1, 0, 0.573576, 0, 0.819152, 8.85, 0.225, -127.86)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Root4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_59")
+material_override = SubResource("StandardMaterial3D_34")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Root4"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Root4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.225, 0)
+script = ExtResource("ext_7")
+asset_id = &"root"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Chest" type="StaticBody3D" parent="Town"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6, 0.3, 5.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Town/Chest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_61")
+material_override = SubResource("StandardMaterial3D_62")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Town/Chest"]
+shape = SubResource("BoxShape3D_63")
+
+[node name="ModelSlot" type="Node3D" parent="Town/Chest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.3, 0)
+script = ExtResource("ext_7")
+asset_id = &"chest"
+placeholder_names = PackedStringArray("Mesh")
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Shrooms0" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.37, -0.524, 99.27)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms1" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.91, -0.096, 103.59)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms2" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.44, -0.363, 96.65)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post0" type="Node3D" parent="Lights"]
+transform = Transform3D(0.409923, 0, 0.91212, 0, 1, 0, -0.91212, 0, 0.409923, -41.51, 0.657, 98.88)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms4" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, 0.31, 87.62)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms5" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53.39, -0.436, 66.98)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms6" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.39, -0.648, 69.5)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post1" type="Node3D" parent="Lights"]
+transform = Transform3D(0.057564, 0, -0.998342, 0, 1, 0, 0.998342, 0, 0.057564, -30.83, 0.04, 61.48)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms8" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.42, 0.715, 68.24)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms9" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.22, 0.034, 60.07)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms10" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.81, -0.243, 62.54)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post2" type="Node3D" parent="Lights"]
+transform = Transform3D(0.393942, 0, -0.919135, 0, 1, 0, 0.919135, 0, 0.393942, 10, 0.669, 51.4)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms12" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.44, -0.009, 55.01)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms13" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.94, -0.001, 47.06)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms14" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.24, 0.016, 36.26)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post3" type="Node3D" parent="Lights"]
+transform = Transform3D(0.300706, 0, 0.953717, 0, 1, 0, -0.953717, 0, 0.300706, 8.52, 0.454, 39.41)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms16" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.305, 29.05)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms17" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.45, 0.136, 32.79)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms18" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.72, 0.78, 22.42)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post4" type="Node3D" parent="Lights"]
+transform = Transform3D(0.60042, 0, 0.799685, 0, 1, 0, -0.799685, 0, 0.60042, -33.84, -0.113, 24.24)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms20" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.04, 0.026, 0.14)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms21" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.08, -0.16, -11.7)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms22" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.413, -10.19)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post5" type="Node3D" parent="Lights"]
+transform = Transform3D(0.409923, 0, -0.91212, 0, 1, 0, 0.91212, 0, 0.409923, -8.01, 0.184, -21.45)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms24" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.06, -0.375, -19.22)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms25" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.05, -0.676, -30.48)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms26" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.95, 0.166, -26.3)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post6" type="Node3D" parent="Lights"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34.95, 0.557, -33.7)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms28" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.95, 0.175, -26.3)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms29" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.14, -0.003, -38.48)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms30" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.12, -0.018, -51.58)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post7" type="Node3D" parent="Lights"]
+transform = Transform3D(-0.09932, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.09932, 38.81, -0.75, -52.16)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms32" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.13, -0.308, -58.43)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms33" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.92, 0.438, -49.97)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms34" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.24, 0.651, -56.24)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post8" type="Node3D" parent="Lights"]
+transform = Transform3D(0.504528, 0, 0.863396, 0, 1, 0, -0.863396, 0, 0.504528, -6.5, -0.116, -51.51)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms36" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.27, -0.088, -63.44)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms36"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms37" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, -0.148, -62.59)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms37"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms38" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.85, 0.402, -69.72)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms38"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post9" type="Node3D" parent="Lights"]
+transform = Transform3D(-0.071497, 0, 0.997441, 0, 1, 0, -0.997441, 0, -0.071497, -34.29, 0.019, -61.56)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms40" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.3, -0.078, -77.36)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms40"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms41" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.57, 0.075, -90.21)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms41"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms42" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.4, 0.028, -92.43)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms42"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post10" type="Node3D" parent="Lights"]
+transform = Transform3D(0.474088, 0, -0.880477, 0, 1, 0, 0.880477, 0, 0.474088, -27.22, -0.409, -104.16)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms44" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.75, -0.485, -102.3)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="WildZone" type="Node3D" parent="."]
+
+[node name="TeleportPoints" type="Node3D" parent="."]
+
+[node name="Town" type="Marker3D" parent="TeleportPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 110)
+
+[node name="Quests" type="Node3D" parent="."]
+
+[node name="Gates" type="Node3D" parent="."]
+
+[node name="Gate_exit" type="Area3D" parent="Gates"]
+transform = Transform3D(-1, 0, -0, 0, 1, 0, 0, 0, -1, 0, -0.045, 124)
+script = ExtResource("ext_12")
+gate_id = &"mournbriar.exit"
+
+[node name="Arch" type="Node3D" parent="Gates/Gate_exit"]
+
+[node name="PostL" type="StaticBody3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_exit/Arch/PostL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_80")
+material_override = SubResource("StandardMaterial3D_81")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_exit/Arch/PostL"]
+shape = SubResource("BoxShape3D_82")
+
+[node name="PostR" type="StaticBody3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Gates/Gate_exit/Arch/PostR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_80")
+material_override = SubResource("StandardMaterial3D_81")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gates/Gate_exit/Arch/PostR"]
+shape = SubResource("BoxShape3D_82")
+
+[node name="Beam" type="MeshInstance3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 0)
+mesh = SubResource("BoxMesh_83")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="CapL" type="MeshInstance3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_84")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="CapR" type="MeshInstance3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.6, 0)
+mesh = SubResource("PrismMesh_84")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="NameFront" type="Label3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4.3, 0.67)
+pixel_size = 0.011
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Way Out"
+font_size = 56
+outline_size = 12
+
+[node name="NameBack" type="Label3D" parent="Gates/Gate_exit/Arch"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0, 4.3, -0.67)
+pixel_size = 0.011
+modulate = Color(1, 0.9, 0.62, 1)
+outline_modulate = Color(0.05, 0.02, 0, 1)
+text = "Way Out"
+font_size = 56
+outline_size = 12
+
+[node name="Barrier" type="Node3D" parent="Gates/Gate_exit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.2)
+
+[node name="LogA" type="MeshInstance3D" parent="Gates/Gate_exit/Barrier"]
+transform = Transform3D(0.951057, -0.309017, 0, 0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_85")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LogB" type="MeshInstance3D" parent="Gates/Gate_exit/Barrier"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_85")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Scatter" type="Node3D" parent="."]
+script = ExtResource("ext_13")

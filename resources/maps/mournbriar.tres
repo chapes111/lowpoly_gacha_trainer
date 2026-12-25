@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MapData" format=3]
+
+[ext_resource type="Script" path="res://resources/map_data.gd" id="1_map"]
+[ext_resource type="Script" path="res://resources/map_poi.gd" id="2_poi"]
+[ext_resource type="Script" path="res://resources/gate_data.gd" id="3_gate"]
+
+[sub_resource type="Resource" id="Poi_0"]
+script = ExtResource("2_poi")
+id = &"mournbriar.exit"
+display_name = "Way Out"
+kind = 2
+position = Vector2(0, 124)
+hub = ""
+always_known = false
+
+[sub_resource type="Resource" id="Gate_0"]
+script = ExtResource("3_gate")
+id = &"mournbriar.exit"
+display_name = "Way Out"
+position = Vector3(0, -0.045, 124)
+radius = 3.5
+target_map = &"larkhaven"
+target_gate = &"larkhaven.briar_gate"
+arrival_position = Vector3(0, 0.5, 116)
+arrival_yaw = 0
+unlock_quest = &""
+closed_text = ""
+
+[resource]
+script = ExtResource("1_map")
+id = &"mournbriar"
+display_name = "The Mournbriar"
+kind = 2
+town_name = "Briar Camp"
+world_min = Vector2(-256, -256)
+world_max = Vector2(256, 256)
+scene_path = "res://scenes/maps/mournbriar.tscn"
+terrain_dir = "res://assets/terrain/mournbriar"
+ground_scene = "res://assets/terrain/mournbriar/ground.tscn"
+spawn = Vector3(0, 0.5, 110)
+safe_zones = PackedVector4Array(0, 108, 16, 1e+06)
+scatter_half = 244
+scatter_clear_circles = PackedVector3Array()
+scatter_clear_boxes = PackedVector4Array(-140, -140, 140, 140)
+place_circles = PackedVector3Array()
+place_names = PackedStringArray()
+band = Vector2i(20, 22)
+view = Rect2(-140, -140, 280, 280)
+terrain_collision_radius = 192
+texture_path = "res://assets/map/mournbriar.webp"
+minimap_texture_path = "res://assets/map/mournbriar_minimap.webp"
+pois = Array[ExtResource("2_poi")]([SubResource("Poi_0")])
+gates = Array[ExtResource("3_gate")]([SubResource("Gate_0")])

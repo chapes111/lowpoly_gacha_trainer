@@ -23,6 +23,8 @@ const WARM_FRAMES: int = 2
 const TARGET_MS: int = 2000
 ## The trainer steps this far back out of a gate's trigger after "Stay" or a refusal.
 const STEP_BACK: float = 3.0
+## Creatures that go into a dungeon (party slots 1 to this).
+const DUNGEON_TEAM: int = 3
 
 static var _current: MapData = null
 ## F1 "Open all gates": locked gates open (closed ones stay closed). Session only.
@@ -117,7 +119,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## The trainer stands safely at `pos` facing `yaw` on the current map (out of combat; or the respawn point).
+## In a dungeon only the entrance is remembered, so loading puts you there.
 func remember(pos: Vector3, yaw: float) -> void:
+	if current().kind == MapData.Kind.DUNGEON:
+		pos = spawn_point()
+		yaw = 0.0
 	_safe_pos = pos
 	_safe_yaw = yaw
 	_has_safe = true
@@ -295,7 +301,26 @@ func request_travel(gate: Gate, who: Node3D = null) -> void:
 		_step_back(gate, who)
 		return
 	_pending = gate
-	_confirm.ask(CreatureDB.get_map(gate.data.target_map).title_with_band())
+	var target := CreatureDB.get_map(gate.data.target_map)
+	_confirm.ask(target.title_with_band(), gate_details(target))
+
+
+## The second part of a gate's question: the team going into a dungeon (party slots 1-3, the fainted and the empty
+## places marked), or what leaving one does.
+static func gate_details(target: MapData) -> String:
+	if target.kind == MapData.Kind.DUNGEON:
+		var lines: PackedStringArray = ["You bring:"]
+		var party := GameManager.get_party()
+		for i: int in DUNGEON_TEAM:
+			if i >= party.size():
+				lines.append("%d. (empty place)" % (i + 1))
+				continue
+			var inst: CreatureInstance = party[i]
+			var role := CreatureDB.get_role(inst.data.role)
+			lines.append("%d. %s, %s, Lv %d%s" % [i + 1, inst.get_display_name(),
+				role.display_name if role != null else "?", inst.level, " (fainted)" if inst.is_fainted() else ""])
+		return "\n".join(lines)
+	return "Leaving resets the dungeon." if current().kind == MapData.Kind.DUNGEON else ""
 
 
 func _on_answered(go: bool) -> void:
