@@ -3666,7 +3666,7 @@ func _test_dungeon_map() -> void:
 				reach = maxf(reach, float(layout["lane_half"]) - (near - crown))
 	var hanging: int = (meta["trees"] as Array).filter(func(t: Array) -> bool: return int(t[4]) == 1).size()
 	_check(low_trunks == 0 and (meta["trees"] as Array).size() > 1000, "%d trees, every trunk up on a bank (%d low)" % [(meta["trees"] as Array).size(), low_trunks])
-	_check(hanging > 80 and reach <= 2.05, "%d crowns hang over the ways, at most %.2f m, so 5 m stays open" % [hanging, reach])
+	_check(hanging > 80 and reach <= 2.05, "%d crowns hang over the ways, at most %.2f m, so most of each lane stays open" % [hanging, reach])
 	_check(get_tree().get_nodes_in_group(WorldScatter.OVERHANG).size() > 0, "overhanging trees have their own meshes for the map render to hide")
 	var near_bank: Array[String] = []
 	var steps: Array[String] = []

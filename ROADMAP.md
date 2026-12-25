@@ -267,7 +267,7 @@ Branch `feature/catch-up-xp`:
   with no saving. Playtest passed 2026-12-23. Handoff notes are in the plan.
 - [x] Stage 2: the maze map `mournbriar` (chest loop, a landmark per clearing, banks and forest, dim and bright light
   on F1), the Briar Gate north of Larkhaven, the team in the gate question, entrance-only saves. No creatures yet.
-  Playtest open.
+  Playtest passed; lanes then widened to 12 m.
 - [ ] Stages 3-7: see the plan.
 
 ## Test checklist

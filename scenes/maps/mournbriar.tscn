@@ -1057,7 +1057,7 @@ asset_id = &"root"
 placeholder_names = PackedStringArray("Mesh")
 
 [node name="Chest" type="StaticBody3D" parent="Town"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6, 0.3, 5.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6, 0.3, 4)
 
 [node name="Mesh" type="MeshInstance3D" parent="Town/Chest"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -1076,7 +1076,7 @@ placeholder_names = PackedStringArray("Mesh")
 [node name="Lights" type="Node3D" parent="."]
 
 [node name="Shrooms0" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.37, -0.524, 99.27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.98, -0.581, 97.82)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1109,7 +1109,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms1" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.91, -0.096, 103.59)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.29, -0.046, 105.04)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1142,7 +1142,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms2" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.44, -0.363, 96.65)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.82, -0.406, 95.28)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms2"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1175,7 +1175,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post0" type="Node3D" parent="Lights"]
-transform = Transform3D(0.409923, 0, 0.91212, 0, 1, 0, -0.91212, 0, 0.409923, -41.51, 0.657, 98.88)
+transform = Transform3D(0.409923, 0, 0.91212, 0, 1, 0, -0.91212, 0, 0.409923, -42.12, 0.654, 100.25)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1219,7 +1219,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms4" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, 0.31, 87.62)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.88, 0.193, 86.25)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms4"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1252,7 +1252,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms5" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53.39, -0.436, 66.98)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.18, 0, 91.22)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms5"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1285,7 +1285,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms6" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.39, -0.648, 69.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57.86, 0.001, 80.4)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms6"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1318,7 +1318,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post1" type="Node3D" parent="Lights"]
-transform = Transform3D(0.057564, 0, -0.998342, 0, 1, 0, 0.998342, 0, 0.057564, -30.83, 0.04, 61.48)
+transform = Transform3D(0.538771, 0, -0.842452, 0, 1, 0, 0.842452, 0, 0.538771, -54.2, -0.344, 65.71)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1362,7 +1362,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms8" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.42, 0.715, 68.24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.3, -0.671, 71)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms8"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1395,7 +1395,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms9" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.22, 0.034, 60.07)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.91, 0.014, 59.99)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms9"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1428,7 +1428,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms10" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.81, -0.243, 62.54)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.34, 0.768, 69.74)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms10"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1461,7 +1461,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post2" type="Node3D" parent="Lights"]
-transform = Transform3D(0.393942, 0, -0.919135, 0, 1, 0, 0.919135, 0, 0.393942, 10, 0.669, 51.4)
+transform = Transform3D(0.393942, 0, -0.919135, 0, 1, 0, 0.919135, 0, 0.393942, -10.81, -0.045, 58.69)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post2"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1505,7 +1505,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms12" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.44, -0.009, 55.01)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, -0.358, 63.91)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms12"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1538,7 +1538,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms13" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.94, -0.001, 47.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.41, 0.738, 50.02)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms13"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1571,7 +1571,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms14" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.24, 0.016, 36.26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.69, -0.017, 56.49)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms14"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1604,7 +1604,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post3" type="Node3D" parent="Lights"]
-transform = Transform3D(0.300706, 0, 0.953717, 0, 1, 0, -0.953717, 0, 0.300706, 8.52, 0.454, 39.41)
+transform = Transform3D(0.424199, 0, 0.905569, 0, 1, 0, -0.905569, 0, 0.424199, 28.42, -0.008, 47.38)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1648,7 +1648,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms16" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.305, 29.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.88, 0.012, 33.29)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms16"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1681,7 +1681,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms17" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.45, 0.136, 32.79)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.348, 38.04)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms17"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1714,7 +1714,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms18" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.72, 0.78, 22.42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.96, -0.539, 28.12)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms18"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1747,7 +1747,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post4" type="Node3D" parent="Lights"]
-transform = Transform3D(0.60042, 0, 0.799685, 0, 1, 0, -0.799685, 0, 0.60042, -33.84, -0.113, 24.24)
+transform = Transform3D(0.23005, 0, 0.973179, 0, 1, 0, -0.973179, 0, 0.23005, -1.14, 0.049, 35.71)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post4"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1791,7 +1791,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms20" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.04, 0.026, 0.14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.44, 0.371, 23.05)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms20"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1824,7 +1824,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms21" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.08, -0.16, -11.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.55, 0.352, 30.64)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms21"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1857,7 +1857,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms22" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.413, -10.19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.21, 0.311, 17.34)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms22"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1890,7 +1890,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post5" type="Node3D" parent="Lights"]
-transform = Transform3D(0.409923, 0, -0.91212, 0, 1, 0, 0.91212, 0, 0.409923, -8.01, 0.184, -21.45)
+transform = Transform3D(0.60042, 0, 0.799685, 0, 1, 0, -0.799685, 0, 0.60042, -43.25, 0.002, 19.06)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post5"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -1934,7 +1934,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms24" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.06, -0.375, -19.22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.62, 0.015, 1.63)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms24"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -1967,7 +1967,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms25" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.05, -0.676, -30.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.13, -0.083, -12.83)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms25"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2000,7 +2000,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms26" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.95, 0.166, -26.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.72, -0.497, -8.67)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms26"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2033,7 +2033,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post6" type="Node3D" parent="Lights"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34.95, 0.557, -33.7)
+transform = Transform3D(0.409923, 0, -0.91212, 0, 1, 0, 0.91212, 0, 0.409923, -8.96, 0.274, -22.67)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post6"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -2077,7 +2077,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms28" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.95, 0.175, -26.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.34, -0.237, -17.7)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms28"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2110,7 +2110,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms29" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.14, -0.003, -38.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.1, -0.652, -31.7)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms29"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2143,7 +2143,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms30" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.12, -0.018, -51.58)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.58, 0.127, -24.8)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms30"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2176,7 +2176,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post7" type="Node3D" parent="Lights"]
-transform = Transform3D(-0.09932, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.09932, 38.81, -0.75, -52.16)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34.58, 0.437, -35.2)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post7"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -2220,7 +2220,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms32" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.13, -0.308, -58.43)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.58, 0.218, -24.8)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms32"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2253,7 +2253,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms33" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.92, 0.438, -49.97)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.29, -0.003, -37.19)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms33"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2286,7 +2286,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms34" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.24, 0.651, -56.24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.47, 0.097, -52.33)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms34"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2319,7 +2319,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post8" type="Node3D" parent="Lights"]
-transform = Transform3D(0.504528, 0, 0.863396, 0, 1, 0, -0.863396, 0, 0.504528, -6.5, -0.116, -51.51)
+transform = Transform3D(-0.09932, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.09932, 39.32, -0.718, -50.71)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post8"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -2363,7 +2363,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms36" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.27, -0.088, -63.44)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.34, -0.253, -59.96)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms36"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2396,7 +2396,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms37" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, -0.148, -62.59)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.43, 0.364, -48.52)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms37"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2429,7 +2429,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms38" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.85, 0.402, -69.72)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.45, 0.574, -57.77)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms38"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2462,7 +2462,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post9" type="Node3D" parent="Lights"]
-transform = Transform3D(-0.071497, 0, 0.997441, 0, 1, 0, -0.997441, 0, -0.071497, -34.29, 0.019, -61.56)
+transform = Transform3D(0.504528, 0, 0.863396, 0, 1, 0, -0.863396, 0, 0.504528, -6.94, -0.151, -50.03)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post9"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -2506,7 +2506,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms40" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.3, -0.078, -77.36)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, -0.006, -64.55)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms40"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2539,7 +2539,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms41" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.57, 0.075, -90.21)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.94, -0.238, -61.11)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms41"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2572,7 +2572,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Shrooms42" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.4, 0.028, -92.43)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.59, 0.513, -71.24)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms42"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2605,7 +2605,7 @@ mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")
 
 [node name="Post10" type="Node3D" parent="Lights"]
-transform = Transform3D(0.474088, 0, -0.880477, 0, 1, 0, 0.880477, 0, 0.474088, -27.22, -0.409, -104.16)
+transform = Transform3D(-0.071497, 0, 0.997441, 0, 1, 0, -0.997441, 0, -0.071497, -33.82, 0.027, -60.09)
 
 [node name="Post" type="MeshInstance3D" parent="Lights/Post10"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
@@ -2649,7 +2649,7 @@ light_energy = 1
 omni_range = 7
 
 [node name="Shrooms44" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.75, -0.485, -102.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.01, -0.076, -76.51)
 
 [node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms44"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
@@ -2677,6 +2677,182 @@ mesh = SubResource("CylinderMesh_70")
 material_override = SubResource("StandardMaterial3D_65")
 
 [node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms44"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms45" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.1, 0.111, -90.37)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms45"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms46" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.01, 0.008, -90.94)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms46"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Post11" type="Node3D" parent="Lights"]
+transform = Transform3D(0.474088, 0, -0.880477, 0, 1, 0, 0.880477, 0, 0.474088, -28.25, -0.323, -105.31)
+
+[node name="Post" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CylinderMesh_72")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Arm" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.75, 0)
+mesh = SubResource("BoxMesh_73")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="Brace" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 2.55, 0)
+mesh = SubResource("BoxMesh_74")
+material_override = SubResource("StandardMaterial3D_22")
+
+[node name="LanternChain" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.66, 0)
+mesh = SubResource("CylinderMesh_75")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.56, 0)
+mesh = SubResource("BoxMesh_76")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.36, 0)
+mesh = SubResource("BoxMesh_77")
+material_override = SubResource("StandardMaterial3D_78")
+
+[node name="LanternBase" type="MeshInstance3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.18, 0)
+mesh = SubResource("BoxMesh_79")
+material_override = SubResource("StandardMaterial3D_15")
+
+[node name="LanternLight" type="OmniLight3D" parent="Lights/Post11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 2.3, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1
+omni_range = 7
+
+[node name="Shrooms48" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.64, -0.242, -101.37)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms48"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
+mesh = SubResource("SphereMesh_71")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Shrooms49" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.12, -0.21, -111.2)
+
+[node name="Stem0" type="MeshInstance3D" parent="Lights/Shrooms49"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("CylinderMesh_64")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap0" type="MeshInstance3D" parent="Lights/Shrooms49"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("SphereMesh_66")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem1" type="MeshInstance3D" parent="Lights/Shrooms49"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.17, 0.2)
+mesh = SubResource("CylinderMesh_68")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap1" type="MeshInstance3D" parent="Lights/Shrooms49"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.34, 0.2)
+mesh = SubResource("SphereMesh_69")
+material_override = SubResource("StandardMaterial3D_67")
+
+[node name="Stem2" type="MeshInstance3D" parent="Lights/Shrooms49"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.125, 0.3)
+mesh = SubResource("CylinderMesh_70")
+material_override = SubResource("StandardMaterial3D_65")
+
+[node name="Cap2" type="MeshInstance3D" parent="Lights/Shrooms49"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.25, 0.3)
 mesh = SubResource("SphereMesh_71")
 material_override = SubResource("StandardMaterial3D_67")

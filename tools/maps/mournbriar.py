@@ -22,7 +22,7 @@ SPAWN = (0.0, 0.5, 110.0)        # the entrance camp: where a wipe, a load and a
 LEVEL_BAND = (20, 22)            # shown at the gate (the map has no areas yet)
 
 # --- The layout ------------------------------------------------------------------------------------------------------
-LANE_HALF = 4.5
+LANE_HALF = 6.0
 BANK_HEIGHT = 5.0
 BANK_RUN = 1.2                   # metres from the foot of a bank to its top: steep even along a narrow wedge
 MAZE_HALF = 140.0                # trees, the walk grid and the world map cover this square
@@ -37,13 +37,13 @@ CLEARINGS = [
     ("pack_3", 64.0, -30.0, 13.0, (1.0, 0.0), "broken_cart"),
     ("pack_4", -52.0, -64.0, 14.0, (-1.0, 0.0), "hollow_stump"),
     ("queen", 10.0, -106.0, 20.0, (0.0, -1.0), "dead_tree"),
-    ("chest", 6.0, 8.0, 6.0, None, "chest"),
+    ("chest", 6.0, 8.0, 8.0, None, "chest"),
 ]
 # The main path, entrance to the Queen.
 MAIN = [
     [(0.0, 108.0), (-30.0, 100.0), (-70.0, 82.0)],
     [(-70.0, 82.0), (-45.0, 66.0), (-10.0, 64.0), (18.0, 52.0), (42.0, 48.0)],
-    [(42.0, 48.0), (10.0, 36.0), (-28.0, 24.0), (-52.0, 6.0)],
+    [(42.0, 48.0), (10.0, 33.0), (-28.0, 24.0), (-52.0, 6.0)],
     [(-52.0, 6.0), (-20.0, -12.0), (20.0, -30.0), (64.0, -30.0)],
     [(64.0, -30.0), (40.0, -56.0), (0.0, -52.0), (-24.0, -66.0), (-52.0, -64.0)],
     [(-52.0, -64.0), (-42.0, -92.0), (-16.0, -106.0), (10.0, -106.0)],
@@ -278,7 +278,7 @@ def landmark_at(c):
     """Where a clearing's landmark stands: in its bay, just outside the fighting circle (the chest: its nook's end)."""
     _, x, z, r, to, _ = c
     if to is None:
-        return (x, z - 2.2)
+        return (x, z - 4.0)
     return (x + to[0] * (r + LANDMARK_OUT), z + to[1] * (r + LANDMARK_OUT))
 
 
@@ -361,7 +361,8 @@ def build_town(s, rng, refs):
             ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
             t = 9.0 - walked
             while t < length:
-                px, pz = a[0] + ux * t - uz * side * 3.7, a[1] + uz * t + ux * side * 3.7
+                edge = LANE_HALF - 0.8
+                px, pz = a[0] + ux * t - uz * side * edge, a[1] + uz * t + ux * side * edge
                 in_clearing = any(math.hypot(px - c[1], pz - c[2]) < c[3] - 1.0 for c in CLEARINGS)
                 if not in_clearing and walkable(px, pz):
                     if count % 4 == 3:

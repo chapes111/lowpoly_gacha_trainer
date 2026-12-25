@@ -1,6 +1,6 @@
 # Dungeon 1: The Mournbriar
 
-Status: plan agreed 2026-12-23. **Stage 1 done** and accepted after its playtest; **stage 2 built**, its playtest open; then stage 3, on `feature/dungeon-1`. Map id `mournbriar`.
+Status: plan agreed 2026-12-23. **Stage 1 done** and accepted after its playtest; **stage 2 done** and accepted after its playtest; stage 3 is next, on `feature/dungeon-1`. Map id `mournbriar`.
 
 ## Goal
 Larkhaven (Lv 18-20) is the end of the game today. The Mournbriar is the first dungeon: a Lv 20-22 forest maze, 15-20 minutes for a first clear, with four packs, a mini-boss and a boss whose attacks you can see coming. You bring three creatures and control one; the other two fight on their own by role. Real-time combat only, existing species, CC0 assets.
@@ -48,7 +48,7 @@ entrance camp (safe) -> pack 1 -> pack 2 -> Old Bramble -> pack 3 -> pack 4 -> T
                                      \-> side path: chest
 ```
 - All four packs are on the main path, because pack 4 combines what packs 2 and 3 teach.
-- A 512 m map like Larkhaven, with the maze in the middle 260 m or so. Lanes about 9 m wide, two or three short dead ends.
+- A 512 m map like Larkhaven, with the maze in the middle 260 m or so. Lanes about 12 m wide (9 m until the stage 2 playtest), two or three short dead ends.
 - Fights happen in round, level clearings: 12-14 m radius for packs, 20 m for the Queen.
 - Walls are 5 m earth banks, too steep to climb, with dense trees on top. The trees need no colliders, so only the banks affect the camera.
 - One `walkable(x, z)` function in the map config drives the banks, the trees and the path grid, so they can't disagree.
@@ -172,8 +172,8 @@ Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock 
   light, world map. `world_bench only=dungeon` measures fps: about 85-90 in the densest views at 1920x1080 (M2 Pro,
   no creatures).
 
-**Open:** the playtest (look, light, finding the way, camera in the 9 m lanes and under the crowns). The camera pulls
-in close in the small chest nook.
+**Playtest (done):** the look is good, dim is preferred (it stays the default), and the lanes needed widening: now
+12 m (`LANE_HALF`), with the chest nook 8 m.
 
 ## Stage 1 notes
 
@@ -206,5 +206,5 @@ in close in the small chest nook.
 
 ## Risks
 - **Finding the way (stage 3)** touches every mob in the game. The smoke test must prove that maps without a grid behave as now.
-- **The camera** may pull in close in 9 m lanes. Stage 2's playtest is the time to widen them, before packs are placed.
+- **The camera** may pull in close in tight spots. Lanes were widened to 12 m after stage 2's playtest.
 - **Dim light** can hide markers and mobs. Check both again in stage 5.
