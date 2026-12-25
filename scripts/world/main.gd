@@ -2,7 +2,7 @@ extends Node3D
 ## Shell root (scenes/main.tscn): places the player at the current map's spawn point, wires the HUD prompt and shows
 ## WoW-style zone banners for the area the player is actually in: an AreaData's name inside its circle, the map's
 ## town name (MapData.town_name) inside its safe zone, a named place (MapData.place_at) inside its circle, "Wilds"
-## elsewhere.
+## elsewhere (in a dungeon: the map's own name).
 
 const WILDS_NAME: String = "Wilds"
 ## Seconds outside every area before the banner switches to "Wilds" (no flicker on the path).
@@ -46,7 +46,8 @@ func _process(delta: float) -> void:
 	else:
 		_outside_time += delta
 		if _outside_time >= WILDS_DELAY or _area == town or _area.is_empty() or _area == _last_place:
-			_set_area(WILDS_NAME, "", null)
+			var map := MapManager.current()
+			_set_area(map.display_name if map.kind == MapData.Kind.DUNGEON else WILDS_NAME, "", null)
 
 
 ## A new map: the banner shows wherever the trainer arrives.

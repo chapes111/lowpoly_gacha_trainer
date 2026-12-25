@@ -977,6 +977,7 @@ func _phase_map() -> void:
 ## clearing, and a long measure of the worst. Run with --resolution 1920x1080 and novsync.
 func _phase_dungeon() -> void:
 	_status("dungeon")
+	get_window().always_on_top = true  # a covered window stops drawing: false fps, and screenshots never finish
 	var id: StringName = _map_id if _map_id != &"" else &"mournbriar"
 	GameManager.use_test_trio()
 	(world.get_node("MapManager") as MapManager).load_initial(id)
@@ -1012,30 +1013,33 @@ func _phase_dungeon() -> void:
 			if i < 3 and k == 1:
 				looks.append(["lane%d" % i, _on_ground(mid.x, mid.y, 0.3), atan2(-dir.x, -dir.y)])
 	var wc := world.get_node("WorldCombat") as WorldCombat
-	for bright: bool in [false, true]:
-		MapLight.bright = bright
-		get_tree().call_group(MapLight.GROUP, &"apply")
-		var light: String = "bright" if bright else "dim"
-		for look: Array in looks:
-			_place(look[1], look[2], -14.0, 8.0)
-			wc.avatar.snap_to_trainer()
-			await _wait(2.2)
-			await _shot("%s_%s" % [look[0], light])
-		var worst: Array = []
-		var worst_fps: float = INF
-		for view: Array in views:
-			_place(view[1], view[2], -10.0, 9.0)
-			await _wait(0.35)
-			_begin()
-			await _wait(0.6)
-			var fps: float = _end("sweep")["fps"]
-			if fps < worst_fps:
-				worst_fps = fps
-				worst = view
-		_place(worst[1], worst[2], -10.0, 9.0)
-		await _measure("dungeon_worst_%s_%s" % [light, worst[0]], 6.0)
-		await _shot("worst_%s" % light)
-	MapLight.bright = false
+	# The camp from its fire and sign, a bank from across a lane, the Hollow Court from its way in.
+	looks.append(["camp", _on_ground(0.0, 113.0, 0.3), 0.0])
+	looks.append(["sign", _on_ground(-3.5, 106.0, 0.3), atan2(1.5, 6.0)])
+	looks.append(["bank", _on_ground(-13.0, -12.0, 0.3), atan2(-1.0, -0.2)])
+	looks.append(["court", _on_ground(-6.0, -101.0, 0.3), atan2(-16.0, 28.0)])
+	for look: Array in looks:
+		_place(look[1], look[2], -14.0, 8.0)
+		wc.avatar.snap_to_trainer()
+		await _wait(2.2)
+		await _shot(String(look[0]))
+	if _only.has("looks"):  # screenshots only
+		GameManager.end_test()
+		return
+	var worst: Array = []
+	var worst_fps: float = INF
+	for view: Array in views:
+		_place(view[1], view[2], -10.0, 9.0)
+		await _wait(0.35)
+		_begin()
+		await _wait(0.6)
+		var fps: float = _end("sweep")["fps"]
+		if fps < worst_fps:
+			worst_fps = fps
+			worst = view
+	_place(worst[1], worst[2], -10.0, 9.0)
+	await _measure("dungeon_worst_%s" % worst[0], 6.0)
+	await _shot("worst")
 	GameManager.end_test()
 
 
@@ -1061,8 +1065,6 @@ func _phase_ortho() -> void:
 	if backdrop != null:
 		backdrop.visible = false  # the mountain ring reaches inside the map's edge
 	get_tree().call_group(WorldScatter.OVERHANG, &"hide")  # crowns over a way would hide it on the minimap
-	MapLight.bright = true
-	get_tree().call_group(MapLight.GROUP, &"apply")
 	(world.get_node("WorldCombat") as WorldCombat).avatar.visible = false
 	var env: Environment = (world.get_node("Map/WorldEnvironment") as WorldEnvironment).environment
 	env.fog_enabled = false

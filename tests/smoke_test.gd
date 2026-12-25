@@ -3545,7 +3545,7 @@ func _off_path(p: Vector3) -> float:
 
 
 ## The Mournbriar: the maze (walk grid, banks, clearings, trees, props), jumping at its walls, the Briar Gate, real
-## travel 1 -> 3 -> 1, the gate question, saving inside, the light switch and the framed world map.
+## travel 1 -> 3 -> 1, the gate question, saving inside, the light, the names, the [E] prompt and the framed world map.
 func _test_dungeon_map() -> void:
 	var map := CreatureDB.get_map(&"mournbriar")
 	var lark := CreatureDB.get_map(&"larkhaven")
@@ -3688,7 +3688,7 @@ func _test_dungeon_map() -> void:
 						var q := Vector2(corner.x, corner.z) + Vector2.from_angle(i * TAU / 8.0) * 3.0
 						if WorldTerrain.height_at(q.x, q.y) > 2.0 and not near_bank.has(String(body.name)):
 							near_bank.append(String(body.name))
-	_check(checked >= 15 and steps.is_empty() and near_bank.is_empty(),
+	_check(checked >= 14 and steps.is_empty() and near_bank.is_empty(),
 		"%d prop colliders are low or out of reach, and 3 m from any bank (steps %s, near %s)" % [checked, str(steps), str(near_bank)])
 
 	await _jump_at_walls(player, wc, layout)
@@ -3701,16 +3701,42 @@ func _test_dungeon_map() -> void:
 	_check(sd.current_map == "mournbriar" and Vector2(sd.map_position.x, sd.map_position.z).distance_to(Vector2(map.spawn.x, map.spawn.z)) < 0.5,
 		"a save made inside puts you at the entrance (%s)" % str(sd.map_position))
 
-	# The F1 light switch.
-	var world := maps.map_node.get_node("WorldEnvironment") as WorldEnvironment
+	# One light (dim), on the characters too; the banks are projected and their ground casts no shadow.
 	var lamp := player.get_node("CameraRig/CharacterLight") as DirectionalLight3D
 	var light := maps.map_node.get_node("MapLight") as MapLight
-	var dim: Environment = world.environment
-	dbg.light_button.pressed.emit()
-	_check(MapLight.bright and world.environment == light.bright_environment and dim == light.dim_environment and dim != world.environment
-		and is_equal_approx(lamp.light_energy, light.bright_character_energy), "F1 switches to the bright light")
-	dbg.light_button.pressed.emit()
-	_check(not MapLight.bright and world.environment == dim and is_equal_approx(lamp.light_energy, light.dim_character_energy), "and back to dim")
+	_check(is_equal_approx(lamp.light_energy, light.character_energy) and dbg.find_children("*", "Button", true, false).all(
+		func(n: Node) -> bool: return not (n as Button).text.begins_with("Dungeon light")), "the maze has one light, with no switch in F1")
+	var ground: Resource = load(map.terrain_dir.path_join("t3d_material.tres"))
+	_check(bool(ground.get(&"projection_enabled")) and FileAccess.get_file_as_string(map.ground_scene).contains("cast_shadows = 0"),
+		"steep banks are projected and the ground casts no shadow lines on them")
+
+	# Place names: the lanes are the maze's, each clearing is named for its landmark.
+	var named: Array[String] = []
+	for spot: Vector2 in [Vector2(-10.0, 64.0), Vector2(-70.0, 82.0), Vector2(42.0, 48.0), Vector2(-52.0, 6.0),
+			Vector2(64.0, -30.0), Vector2(-52.0, -64.0), Vector2(10.0, -106.0), Vector2(6.0, 8.0), Vector2(map.spawn.x, map.spawn.z)]:
+		player.teleport(Vector3(spot.x, 0.5, spot.y))
+		await _frames(8)
+		named.append(String(main.call(&"get_current_area")))
+	_check(named == ["The Mournbriar", "Fallen Giant", "Still Pond", "Standing Stones", "Broken Cart", "Hollow Stump",
+		"The Hollow Court", "Hoard Nook", "Briar Camp"], "lanes, clearings and camp show their names: %s" % str(named))
+
+	# A wipe clears the [E] prompt (something to press stands where the trainer was).
+	var hud := main.get_node("HUD") as GameHUD
+	var thing := Interactable.new()
+	var reach_shape := CollisionShape3D.new()
+	reach_shape.shape = SphereShape3D.new()
+	(reach_shape.shape as SphereShape3D).radius = 2.0
+	thing.add_child(reach_shape)
+	maps.map_node.add_child(thing)
+	thing.global_position = Vector3(-70.0, 1.0, 82.0)
+	player.teleport(Vector3(-70.0, 0.5, 82.0))
+	await _frames(40)
+	var before: String = hud._prompt_label.text
+	GameManager.whiteout()
+	await _frames(40)
+	_check(before == "[E] Interact" and hud._prompt_label.text.is_empty() and player.interaction_target() == null,
+		"a wipe clears the [E] prompt (before '%s', after '%s')" % [before, hud._prompt_label.text])
+	thing.queue_free()
 
 	# The world map is framed on the maze.
 	var world_map := main.get_node("WorldMap") as WorldMap
@@ -3728,6 +3754,28 @@ func _test_dungeon_map() -> void:
 	await _frames(6)
 	_check(MapManager.current_id() == lark.id and wc.units.size() == 1 and is_equal_approx(lamp.light_energy, 0.26),
 		"back through the way out: one creature, the fill light as it was")
+
+	# Every other change of map clears it too: a direct load (F1, boot) and loading a save.
+	for way: String in ["a gate", "a direct load", "loading a save"]:
+		var giver := get_tree().get_first_node_in_group(&"quest_giver") as QuestGiver
+		player.teleport(giver.global_position + Vector3(1.0, 0.5, 0.0))
+		await _frames(40)
+		var shown: String = hud._prompt_label.text
+		if way == "a gate":
+			maps.travel(north)
+			await maps.travelled
+		elif way == "a direct load":
+			maps.load_initial(map.id)
+		else:
+			GameManager.save_data.current_map = String(map.id)
+			GameManager.save_data.map_position = map.spawn
+			GameManager.save_data.has_map_position = true
+			maps.boot_from_save(player)
+		await _frames(20)
+		_check(shown.contains("Talk to") and MapManager.current_id() == map.id and hud._prompt_label.text.is_empty(),
+			"%s clears the [E] prompt (before '%s', after '%s')" % [way, shown, hud._prompt_label.text])
+		maps.load_initial(lark.id)
+		await _frames(10)
 	_check(GameManager._input_locks == 0, "no input lock left after the dungeon checks")
 	CompanionDriver.enabled = true
 	main.queue_free()

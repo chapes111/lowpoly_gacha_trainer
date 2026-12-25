@@ -11,3 +11,4 @@ save_16_bit = true
 collision_layer = 1
 collision_mode = 1
 collision_radius = 192
+cast_shadows = 0

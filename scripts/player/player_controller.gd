@@ -120,12 +120,14 @@ func teleport(pos: Vector3) -> void:
 
 
 ## True while the trainer stands still after a teleport or respawn.
-## Forgets every interactable in range (the map they belong to is about to go) and clears the prompt.
+## Forgets every interactable in range and clears the prompt (map changes, loading a save, a wipe). The sensor is
+## switched off and on, so one that really is still in range is reported again.
 func clear_interactions() -> void:
 	_nearby.clear()
-	if _current != null:
-		_current = null
-		prompt_changed.emit("")
+	_current = null
+	prompt_changed.emit("")
+	_sensor.monitoring = false
+	_sensor.monitoring = true
 
 
 ## The interactable whose prompt is showing, or null.

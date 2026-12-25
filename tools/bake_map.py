@@ -473,7 +473,24 @@ def from_render(path, heights):
     # straight down, the sun shows no relief: add the hillshade from the heights
     col = col * np.clip(1.0 + hillshade(upsample(blur(heights, 1.0)), 1.0 / SCALE) * 0.9, 0.72, 1.25)[..., None]
     col = mix(col, (0.30, 0.20, 0.10), contour_alpha(h_soft, 1.0 / SCALE) * 0.38)
+    if getattr(M, "MINIMAP_GRADE", None):
+        col = grade(col, *M.MINIMAP_GRADE)
     return frame(col, rng)
+
+
+def grade(col, gain, lift, open_light, shut_light):
+    """A dim map's minimap: brought down to the forest's own brightness and colour, the walkable ground (the walk
+    grid in terrain.json) a little lighter than the woods so the ways still read."""
+    with open(os.path.join(ROOT, M.TERRAIN_DIR, "terrain.json")) as fh:
+        walk = json.load(fh)["walk"]
+    cells = np.array([[255 if c == "1" else 0 for c in row] for row in walk["rows"]], np.uint8)
+    px = int(round(walk["cell"] * len(walk["rows"]) * N / float(M.SIZE)))
+    at = int(round((walk["origin"][0] + M.SIZE / 2.0) * N / float(M.SIZE)))
+    mask = Image.new("L", (N, N), 0)
+    mask.paste(Image.fromarray(cells).resize((px, px), Image.BILINEAR), (at, at))
+    open_ = np.asarray(mask, np.float32)[..., None] / 255.0
+    col = col * np.array(gain, np.float32) + np.array(lift, np.float32)
+    return col * (shut_light + (open_light - shut_light) * open_)
 
 
 # --- Main -----------------------------------------------------------------------------------------------------------

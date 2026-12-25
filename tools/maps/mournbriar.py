@@ -157,11 +157,12 @@ def path_dirt(x, z):
 
 
 def ground_layers(x, z, dirt, rock):
-    """(dirt, rock) weights: the banks are mossy earth, never grey rock."""
+    """(dirt, rock) weights: the banks are mossy earth, never grey rock. The change from grass to earth happens on
+    the flat at a bank's foot: half blended on the slope itself it shows as streaks and teeth."""
     d = outside(x, z)
     if d > 0.0:
-        return 0.75 * (1.0 - smooth(BANK_RUN, BANK_RUN + 1.5, d)), 0.0
-    return dirt, 0.0
+        return 1.0 - smooth(BANK_RUN + 0.5, BANK_RUN + 2.0, d), 0.0
+    return max(dirt, smooth(-2.0, -0.6, d)), 0.0
 
 
 def terrain_extra():
@@ -241,7 +242,12 @@ def near_path(x, z, clear):
 
 
 # --- Quests, NPCs, hubs (tools/generate_quests.py): the quest comes in stage 7 ---------------------------------------
-QUEST_ITEMS, NPCS, HUBS, QUESTS, PLACES = [], [], [], [], []
+QUEST_ITEMS, NPCS, HUBS, QUESTS = [], [], [], []
+# The zone banner: each clearing by its landmark (the lanes show the map's name, the entrance TOWN_NAME).
+PLACE_NAMES = {"fallen_tree": "Fallen Giant", "pond": "Still Pond", "standing_stones": "Standing Stones",
+               "broken_cart": "Broken Cart", "hollow_stump": "Hollow Stump", "dead_tree": "The Hollow Court",
+               "chest": "Hoard Nook"}
+PLACES = [(PLACE_NAMES[c[5]], c[1], c[2], c[3]) for c in CLEARINGS if c[5] in PLACE_NAMES]
 HUB_SEARCH, HUB_CAMP_CLEAR, HUB_PATH_CLEAR, HUB_BESIDE_PATH, HUB_MAP_EDGE = 15.0, 30.0, 20.0, (7.0, 12.0), 236.0
 POI_KIND, POI_IDS = {}, {}
 GIVERS_FACE = (0.0, 110.0)
@@ -252,6 +258,8 @@ SCATTER_HALF = 244.0
 SCATTER_CLEAR_CIRCLES = []
 SCATTER_CLEAR_BOXES = [(-MAZE_HALF, -MAZE_HALF, MAZE_HALF, MAZE_HALF)]
 MAP_VIEW = (-MAZE_HALF, -MAZE_HALF, MAZE_HALF, MAZE_HALF)   # the world map shows this square
+# The minimap, as dim and cool as the forest (tools/bake_map.py): gain, lift, then walkable ground and woods.
+MINIMAP_GRADE = ((0.56, 0.54, 0.75), (0.03, 0.02, 0.07), 1.22, 0.90)
 MAP_SCALE = 4                                               # texels per metre of the painted map, so the crop is sharp
 BACKDROP = False                                            # no mountain ring: fog and trees close the horizon
 PLAZA, FOUNTAIN, BUILDINGS, WINDMILL = None, None, [], None
@@ -262,15 +270,9 @@ GATES = [
 ]
 
 # --- Light and fog (tools/generate_world.py, scripts/world/map_light.gd) ----------------------------------------------
-# The first is the default; F1 switches to the second.
-LIGHTS = {
-    "dim": {"sky_top": (0.10, 0.17, 0.20), "sky_horizon": (0.30, 0.42, 0.38), "ambient": (0.52, 0.70, 0.66),
-            "ambient_energy": 0.62, "fog": (0.28, 0.40, 0.37), "fog_density": 0.012, "sun": (0.70, 0.84, 0.90),
-            "sun_energy": 0.38, "character_energy": 0.60, "exposure": 0.95},
-    "bright": {"sky_top": (0.24, 0.40, 0.46), "sky_horizon": (0.66, 0.77, 0.66), "ambient": (0.68, 0.82, 0.74),
-               "ambient_energy": 0.72, "fog": (0.56, 0.68, 0.58), "fog_density": 0.007, "sun": (1.0, 0.94, 0.80),
-               "sun_energy": 0.68, "character_energy": 0.42, "exposure": 0.98},
-}
+LIGHT = {"sky_top": (0.10, 0.17, 0.20), "sky_horizon": (0.30, 0.42, 0.38), "ambient": (0.52, 0.70, 0.66),
+         "ambient_energy": 0.62, "fog": (0.28, 0.40, 0.37), "fog_density": 0.012, "sun": (0.70, 0.84, 0.90),
+         "sun_energy": 0.38, "character_energy": 0.60, "exposure": 0.95}
 
 
 # --- The set dressing (tools/generate_world.py) ------------------------------------------------------------------------
@@ -290,9 +292,117 @@ STONE_MOSS = (0.42, 0.47, 0.38)
 GLOW_TEAL, GLOW_STEM = (0.35, 1.0, 0.80), (0.75, 0.80, 0.68)
 
 
+FIRELIGHT = (1.0, 0.40, 0.08)
+TORCHLIGHT = (3.6, 10.0, 0.7)    # energy, range, attenuation
+
+
+def camp_sign(s, x, z):
+    """The maze's name painted on both faces of the board."""
+    from worldkit import SIGN_WOOD, ground, xform
+    s.node("Sign", "Node3D", "Town", {"transform": xform(x, ground(x, z), z)})
+    s.cyl("Post", "Town/Sign", (0, 0.85, 0), 0.09, 0.11, 1.7, SIGN_WOOD, 6)
+    s.box("Board", "Town/Sign", (0, 2.0, 0), (2.3, 0.75, 0.1), SIGN_WOOD)
+    for name, face, turned in (("Label", 0.07, ""), ("LabelBack", -0.07, "Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 2, -0.07)")):
+        s.label3d(name, "Town/Sign", (0, 2.0, face), "THE MOURNBRIAR", 48, (1.0, 0.9, 0.62), 0.005)
+        if turned:
+            s.nodes[-1] = s.nodes[-1].replace("Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -0.07)", turned)
+
+
+# --- The Hollow Court: the Queen's clearing -----------------------------------------------------------------------
+DEAD_WOOD, DEAD_WOOD_DARK = (0.36, 0.32, 0.38), (0.30, 0.25, 0.31)
+VIOLET, VIOLET_GLOW = (0.55, 0.30, 1.0), (0.62, 0.36, 1.0)
+PALE_CAP, PALE_STEM = (0.84, 0.80, 0.98), (0.80, 0.78, 0.80)
+RING_RADIUS = 18.6           # the mushroom ring, just inside the fighting circle's edge (no colliders)
+
+
+def limb(s, parent, name, p0, p1, r0, r1, col):
+    """A tapered branch or root from p0 (radius r0) to p1 (radius r1). Drawn only."""
+    d = [b - a for a, b in zip(p0, p1)]
+    length = math.sqrt(sum(c * c for c in d))
+    y = [c / length for c in d]
+    ref = (1.0, 0.0, 0.0) if abs(y[0]) < 0.9 else (0.0, 0.0, 1.0)
+    z = [ref[1] * y[2] - ref[2] * y[1], ref[2] * y[0] - ref[0] * y[2], ref[0] * y[1] - ref[1] * y[0]]
+    n = math.sqrt(sum(c * c for c in z))
+    z = [c / n for c in z]
+    x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]
+    mid = [(a + b) / 2 for a, b in zip(p0, p1)]
+    basis = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]
+    mesh = s.sub("CylinderMesh", {"top_radius": "%g" % r1, "bottom_radius": "%g" % r0, "height": "%.3f" % length,
+                                  "radial_segments": "7", "rings": "1"})
+    s.node(name, "MeshInstance3D", parent, {
+        "transform": "Transform3D(%s)" % ", ".join("%.4f" % v for v in basis + mid),
+        "mesh": 'SubResource("%s")' % mesh, "material_override": 'SubResource("%s")' % s.material(col)})
+
+
+def chain(s, parent, name, points, col):
+    """Limbs end to end through (x, y, z, radius) points."""
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        limb(s, parent, "%s_%d" % (name, i), a[:3], b[:3], a[3], b[3], col)
+
+
+def hollow_court(s, x, z, centre):
+    """A huge dead tree at (x, z), its roots running up the banks behind it, a ring of pale mushrooms round the
+    clearing and a violet glow. The fighting circle stays flat and clear."""
+    from worldkit import ground
+    r = random.Random(HEIGHT_SEED + 31)
+    y = ground(x, z)
+    s.group("Court", "Town")
+    p = "Town/Court"
+    s.node("Trunk", "StaticBody3D", p, {"transform": "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %g, %g, %g)" % (x, y + 5.0, z)})
+    s.node("CollisionShape3D", "CollisionShape3D", p + "/Trunk", {
+        "shape": 'SubResource("%s")' % s.sub("BoxShape3D", {"size": "Vector3(3, 10, 3)"})})
+    chain(s, p, "Bole", [(x, y - 0.3, z, 2.6), (x, y + 1.6, z, 1.9), (x + 0.3, y + 8.0, z - 0.2, 1.55),
+                         (x - 0.4, y + 14.0, z - 0.5, 1.1), (x + 0.2, y + 19.0, z - 0.4, 0.6),
+                         (x + 1.2, y + 23.0, z - 0.8, 0.08)], DEAD_WOOD)
+    # Bare branches: (from height, out x, out z, rise, thickness).
+    for i, (h, dx, dz, rise, w) in enumerate(((9.0, -8.0, 1.5, 4.0, 0.75), (11.0, 8.5, -1.0, 4.5, 0.75),
+                                              (14.0, -6.0, -3.0, 6.0, 0.6), (15.5, 6.0, 2.0, 5.0, 0.55),
+                                              (18.0, -3.5, 1.0, 5.0, 0.35), (12.5, 2.0, -6.0, 3.0, 0.5))):
+        a = (x, y + h, z - 0.3, w)
+        b = (x + dx * 0.55, y + h + rise * 0.35, z - 0.3 + dz * 0.55, w * 0.62)
+        c = (x + dx, y + h + rise, z - 0.3 + dz, 0.06)
+        chain(s, p, "Branch%d" % i, [a, b, c], DEAD_WOOD)
+        limb(s, p, "Twig%d" % i, b[:3], (b[0] + dx * 0.12, b[1] + 2.6, b[2] - 0.8), w * 0.35, 0.04, DEAD_WOOD)
+    # Roots: out from the foot of the trunk to the sides and back, following the ground up the banks.
+    for i, (angle, length) in enumerate(((100, 11.0), (133, 13.0), (162, 12.0), (197, 13.0), (226, 12.0),
+                                         (260, 11.0), (62, 4.5), (298, 4.5))):
+        a = math.radians(angle)        # 180 = straight back (-z)
+        points = [(x + math.sin(a) * 1.0, y + 2.4, z + math.cos(a) * 1.0, 1.15)]
+        steps = int(length / 1.4) + 1
+        for k in range(1, steps + 1):
+            t = k / steps
+            a += r.uniform(-0.12, 0.12)
+            px, pz = x + math.sin(a) * (1.2 + length * t), z + math.cos(a) * (1.2 + length * t)
+            radius = 1.0 * (1.0 - t) + 0.12
+            points.append((px, ground(px, pz) + radius * 0.55, pz, radius))
+        chain(s, p, "Root%d" % i, points, DEAD_WOOD_DARK)
+    # The hollow: a dark mouth facing the clearing, lit from within.
+    s.sphere("Mouth", p, (x, y + 3.0, z + 1.55), 0.85, (0.03, 0.02, 0.05), False, 8, 5, 1.8)
+    for i, (dx, dy) in enumerate(((-0.28, 0.35), (0.28, 0.35))):
+        s.sphere("Eye%d" % i, p, (x + dx, y + 3.0 + dy, z + 2.38), 0.11, VIOLET_GLOW, True, 6, 3)
+    # The ring, open where the lane comes in from the west.
+    cx, cz = centre
+    for i in range(44):
+        a = i * math.tau / 44
+        px, pz = cx + math.cos(a) * RING_RADIUS, cz + math.sin(a) * RING_RADIUS
+        if px < cx and abs(pz - cz) < LANE_HALF + 0.5:
+            continue
+        h = r.uniform(0.4, 0.75)
+        at = (round(px, 2), round(ground(px, pz), 3), round(pz, 2))
+        s.cyl("Stem%d" % i, p, (at[0], at[1] + h / 2, at[2]), 0.07, 0.11, h, PALE_STEM, 5)
+        s.sphere("Cap%d" % i, p, (at[0], at[1] + h, at[2]), round(h * 0.45, 3), PALE_CAP, True, 8, 4, 0.55)
+    # Cold violet: wisps hanging from the branches, and three wide lamps low over the ground.
+    for i, (dx, dy, dz) in enumerate(((-7.0, 8.0, 2.0), (7.5, 9.5, 0.0), (-4.5, 13.5, -2.0), (4.8, 15.0, 1.0),
+                                      (-2.0, 6.5, 2.8), (3.0, 7.5, 2.6), (1.0, 17.0, -3.0))):
+        s.sphere("Wisp%d" % i, p, (x + dx, y + dy, z + dz), 0.28, VIOLET_GLOW, True, 8, 4)
+    s.omni("GlowTree", p, (x, y + 4.0, z + 5.0), VIOLET, 14.0, 26.0, 0.6)
+    s.omni("GlowWest", p, (cx - 11.0, y + 3.0, cz - 3.0), VIOLET, 7.0, 19.0, 0.6)
+    s.omni("GlowEast", p, (cx + 11.0, y + 3.0, cz - 3.0), VIOLET, 7.0, 19.0, 0.6)
+
+
 def build_town(s, rng, refs):
     """The entrance camp, a landmark in every clearing and the lights along the main path."""
-    from worldkit import FLAME, STONE_DARK, barrel, crate, ground, label_sign, lantern_post, solid_prop, torch
+    from worldkit import FLAME, STONE_DARK, barrel, crate, ground, lantern_post, solid_prop, torch
     r = random.Random(HEIGHT_SEED + 9)
     s.group("Town")
 
@@ -305,13 +415,13 @@ def build_town(s, rng, refs):
         a = i * math.tau / 8
         s.sphere("Stone%d" % i, "Town/Fire", (round(math.cos(a) * 0.8, 2), 0.1, round(math.sin(a) * 0.8, 2)), 0.22, STONE_DARK)
     s.cyl("Flame", "Town/Fire", (0, 0.4, 0), 0.0, 0.35, 0.8, FLAME, 6, True)
-    s.omni("Glow", "Town/Fire", (0, 1.0, 0), (1.0, 0.6, 0.25), 1.6, 9.0)
+    s.omni("Glow", "Town/Fire", (0, 1.5, 0), FIRELIGHT, 5.0, 13.0, 0.7)
     crate(s, "Crate0", "Town", -7.0, 111.0, ground(-7.0, 111.0))
     crate(s, "Crate1", "Town", -7.9, 110.4, ground(-7.9, 110.4))
     barrel(s, "Barrel0", "Town", -6.6, 112.3, ground(-6.6, 112.3))
-    torch(s, "TorchL", "Town", -4.6, 119.0, ground(-4.6, 119.0))
-    torch(s, "TorchR", "Town", 4.6, 119.0, ground(4.6, 119.0))
-    label_sign(s, "Sign", "Town", -5.0, 100.0, "THE MOURNBRIAR")
+    torch(s, "TorchL", "Town", -4.6, 119.0, ground(-4.6, 119.0), TORCHLIGHT, FIRELIGHT)
+    torch(s, "TorchR", "Town", 4.6, 119.0, ground(4.6, 119.0), TORCHLIGHT, FIRELIGHT)
+    camp_sign(s, -5.0, 100.0)
 
     for c in CLEARINGS:
         name, _, _, _, to, kind = c
@@ -319,7 +429,7 @@ def build_town(s, rng, refs):
             continue
         x, z = landmark_at(c)
         y = ground(x, z)
-        if kind != "chest":  # a soft glow in front of it, so it reads in the dim setting
+        if kind not in ("chest", "dead_tree"):  # a soft glow in front of it, so it reads in the dim setting
             gx, gz = x - to[0] * 2.2, z - to[1] * 2.2
             s.omni("Glow_" + name, "Town", (round(gx, 2), round(y + 2.4, 2), round(gz, 2)), GLOW_TEAL, 1.3, 9.0)
         along = 90.0 if to is not None and abs(to[0]) > 0.5 else 0.0  # long things lie across the bay
@@ -345,10 +455,7 @@ def build_town(s, rng, refs):
             solid_model("Stump", x, z, 20.0, "hollow_stump", (2.6, 4.6, 2.6), WOOD)
             s.cyl("Hollow", "Town", (round(x + 1.25, 2), y + 0.9, z), 0.0, 0.7, 1.8, (0.04, 0.03, 0.02), 6)
         elif kind == "dead_tree":
-            solid_model("DeadTree", x, z, 15.0, "dead_tree", (1.2, 8.0, 1.2), WOOD_DARK)
-            for i, yaw in enumerate((35.0, 95.0, 150.0, 265.0, 325.0)):
-                a = math.radians(yaw)
-                solid_model("Root%d" % i, x + math.sin(a) * 2.0, z + math.cos(a) * 2.0, yaw, "root", (0.6, 0.45, 2.6), WOOD_DARK)
+            hollow_court(s, x, z, (c[1], c[2]))
         elif kind == "chest":
             solid_model("Chest", x, z, 0.0, "chest", (1.6, 0.6, 1.0), (0.55, 0.36, 0.16))
 

@@ -153,6 +153,7 @@ func boot_from_save(player: PlayerController) -> void:
 		map_id = DEFAULT_MAP
 	if map_id != current_id():
 		load_initial(map_id)
+	player.clear_interactions()
 	player.spawn_position = spawn_point()
 	if placed:
 		player.teleport(save.map_position)
@@ -168,6 +169,7 @@ func boot_from_save(player: PlayerController) -> void:
 
 
 func _on_respawned(player: PlayerController) -> void:
+	player.clear_interactions()
 	remember(player.global_position, player.facing())
 
 
@@ -190,6 +192,9 @@ func load_initial(map_id: StringName) -> void:
 	root.move_child(next, 0)
 	map_node = next
 	_current = target
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	if player != null:
+		player.clear_interactions()
 	map_changed.emit(target)
 
 

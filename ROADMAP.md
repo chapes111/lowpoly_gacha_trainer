@@ -265,9 +265,9 @@ Branch `feature/catch-up-xp`:
 ### Dungeon 1: The Mournbriar (`docs/plans/dungeon-1.md`)
 - [x] Stage 1: party mode by map (3 in a dungeon, else 1), locked team, getting up at 25%, F1 test trio and test pack
   with no saving. Playtest passed 2026-12-23. Handoff notes are in the plan.
-- [x] Stage 2: the maze map `mournbriar` (chest loop, a landmark per clearing, banks and forest, dim and bright light
-  on F1), the Briar Gate north of Larkhaven, the team in the gate question, entrance-only saves. No creatures yet.
-  Playtest passed; lanes then widened to 12 m.
+- [x] Stage 2: the maze map `mournbriar` (chest loop, a landmark per clearing, banks and forest, a dim light), the Briar Gate north of Larkhaven, the team in the gate question, entrance-only saves. No creatures yet.
+  Playtest passed; lanes widened to 12 m, then a polish pass (one dim light, banks,
+  clearing names, the Hollow Court, firelight, minimap).
 - [ ] Stages 3-7: see the plan.
 
 ## Test checklist

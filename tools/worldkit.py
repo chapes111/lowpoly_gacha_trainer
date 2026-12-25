@@ -248,10 +248,11 @@ class SceneBuilder:
         shape = self.sub("CylinderShape3D", {"radius": f(max(top, bottom)), "height": f(height)})
         self.node("CollisionShape3D", "CollisionShape3D", path, {"shape": 'SubResource("%s")' % shape})
 
-    def omni(self, name, parent, pos, col, energy, rng):
-        self.node(name, "OmniLight3D", parent, {
-            "transform": xform(*pos), "light_color": color(col),
-            "light_energy": f(energy), "omni_range": f(rng)})
+    def omni(self, name, parent, pos, col, energy, rng, attenuation=1.0):
+        props = {"transform": xform(*pos), "light_color": color(col), "light_energy": f(energy), "omni_range": f(rng)}
+        if attenuation != 1.0:
+            props["omni_attenuation"] = f(attenuation)
+        self.node(name, "OmniLight3D", parent, props)
 
     def label3d(self, name, parent, pos, text, size_px, col, pixel_size=0.01):
         self.node(name, "Label3D", parent, {
@@ -292,13 +293,13 @@ class SceneBuilder:
 
 # --- composite props -----------------------------------------------------
 
-def torch(s, name, parent, x, z, y=0.0):
+def torch(s, name, parent, x, z, y=0.0, glow=(1.1, 6.5, 1.0), warm=(1.0, 0.6, 0.25)):
     s.group(name, parent, (x, y, z))
     p = join(parent, name)
     s.cyl("Pole", p, (0, 1.1, 0), 0.07, 0.09, 2.2, TIMBER, 6)
     s.cyl("Bowl", p, (0, 2.3, 0), 0.2, 0.12, 0.25, STONE_DARK, 6)
     s.sphere("Flame", p, (0, 2.6, 0), 0.18, FLAME, True, 6, 3, 1.4)
-    s.omni("Glow", p, (0, 2.9, 0), (1.0, 0.6, 0.25), 1.1, 6.5)
+    s.omni("Glow", p, (0, 2.9, 0), warm, *glow)
 
 
 def banner(s, name, parent, x, z, cloth=CRIMSON, y=0.0):

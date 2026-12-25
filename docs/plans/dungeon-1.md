@@ -164,7 +164,7 @@ Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock 
 - Layout as designed, plus: the chest path is a loop that rejoins before Old Bramble; each clearing has a landmark in a
   bay outside its fighting circle; some crowns hang up to 2 m over the lanes; no mountain ring.
 - Banks rise over 1.2 m (not 2), so the narrow Vs between lanes can't be walked up.
-- Two light settings (`MapLight`, F1 "Dungeon light"); dim is the default.
+- One dim light (`LIGHT`, `MapLight`).
 - `terrain.json` carries `walk` (2 m grid, for stage 3's path finding), `trees` and `layout`.
 - World map framed on the maze (`MapData.view`, painted at 4 texels/m). The minimap render hides overhanging trees.
 - Briar Gate at (-40, -246) on Larkhaven, unlocked by "Thinning the Moor". No camp or quest giver moved.
@@ -172,8 +172,18 @@ Larkhaven's East Gate loses its "closed" text and gets this quest as its unlock 
   light, world map. `world_bench only=dungeon` measures fps: about 85-90 in the densest views at 1920x1080 (M2 Pro,
   no creatures).
 
-**Playtest (done):** the look is good, dim is preferred (it stays the default), and the lanes needed widening: now
-12 m (`LANE_HALF`), with the chest nook 8 m.
+**Playtest (passed):** the look is good, dim is preferred, the camera is fine, and the lanes needed widening.
+
+**Polish pass after it**
+- **Lane width: 12 m** (`LANE_HALF = 6.0`; it was 9 m), chest nook radius 8 m. Trees, path lights, walk grid, minimap
+  and world map are all built from it.
+- One light (the dim one, `LIGHT`); the bright one and its F1 switch are gone.
+- Banks: Terrain3D projection, one material up the slope, and the maze's ground casts no shadow (it striped itself).
+- Banner: the map's name in the lanes; clearings are Fallen Giant, Still Pond, Standing Stones, Broken Cart, Hollow
+  Stump, The Hollow Court (the Queen) and Hoard Nook (the chest).
+- The Hollow Court: a huge dead tree with roots up the banks, a ring of pale mushrooms, violet light.
+- Warmer, wider firelight at the camp; the sign's name is on its board; a darker, cooler minimap (`MINIMAP_GRADE`).
+- The [E] prompt is cleared on every map change, on loading a save and after a wipe.
 
 ## Stage 1 notes
 

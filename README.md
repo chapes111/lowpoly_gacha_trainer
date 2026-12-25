@@ -154,8 +154,7 @@ locked inside, and a creature that faints in a won fight gets up at 25% HP. No d
 
 **The Mournbriar** (dungeon, stage 2: walk only, no creatures yet). The Briar Gate on Larkhaven's north edge opens
 after "Thinning the Moor" (or F1: "Open all gates", or pick the map and Travel). You go in with party slots 1-3. A
-forest maze with a chest loop and two dead ends; glowing mushrooms mark the main path. F1 "Dungeon light" switches
-between dim and bright. A save made inside loads you at the entrance. The layout is `tools/maps/mournbriar.py`
+forest maze with a chest loop and two dead ends; glowing mushrooms mark the main path. A save made inside loads you at the entrance. The layout is `tools/maps/mournbriar.py`
 (`walkable()` drives the banks, the trees and the path grid); rebuild with `generate_heightmap.py`,
 `generate_quests.py`, `tools/bake_terrain3d.tscn`, `generate_camps.py` and `generate_world.py`, then the map images.
 `godot --resolution 1920x1080 res://tests/world_bench.tscn -- only=dungeon novsync shots=DIR` takes screenshots and

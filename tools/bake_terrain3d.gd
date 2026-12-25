@@ -29,6 +29,7 @@ collision_layer = 1
 var _dir: String = ""
 var _ground_scene: String = ""
 var _collision_radius: int = 0
+var _projection: bool = false
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_dir = map.terrain_dir
 	_ground_scene = map.ground_scene
 	_collision_radius = map.terrain_collision_radius
+	_projection = map.kind == MapData.Kind.DUNGEON
 	_bake()
 	get_tree().quit()
 
@@ -114,6 +116,7 @@ func _bake() -> void:
 	t.material.world_background = Terrain3DMaterial.NONE
 	t.material.max_regions = Terrain3DMaterial.MAX_REGIONS_64
 	t.material.auto_shader_enabled = false
+	t.material.projection_enabled = _projection  # steep banks without stretched textures
 	t.material.macro_variation_enabled = true
 	for i: int in LAYERS.size():
 		var ta := Terrain3DTextureAsset.new()
@@ -146,6 +149,9 @@ func _bake() -> void:
 	var collision: String = "collision_mode = 3\n"
 	if _collision_radius > 0:
 		collision = "collision_mode = 1\ncollision_radius = %d\n" % _collision_radius
+	# A dungeon's steep banks shadowed themselves in fine horizontal lines: their ground casts no shadow.
+	if _projection:
+		collision += "cast_shadows = 0\n"
 	out.store_string(GROUND_SCENE % [_dir, _dir, _dir] + collision)
 	out.close()
 	# Coarse copy for the placeholder ground (Terrain3D missing): one sample per 4 m, edges included.

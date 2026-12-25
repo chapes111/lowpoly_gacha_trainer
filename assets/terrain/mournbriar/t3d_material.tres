@@ -28,6 +28,7 @@ _shader_parameters = {
 }
 world_background = 0
 macro_variation_enabled = true
+projection_enabled = true
 max_regions = 64
 shader_override_enabled = true
 shader_override = ExtResource("2_goo8r")
